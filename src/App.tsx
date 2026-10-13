@@ -1,25 +1,30 @@
 import React, { useState, useEffect } from 'react';
 import { AuthProvider, useAuth } from './context/AuthContext.js';
 import { LanguageProvider, useLanguage } from './context/LanguageContext.js';
+import { ThemeProvider, useTheme } from './context/ThemeContext.js';
 import { DesktopTitleBar } from './components/DesktopTitleBar.js';
 import { Navigation, ActiveTab } from './components/Navigation.js';
 import { EmployeeTable } from './components/EmployeeTable.js';
-import { EmployeeDetailModal } from './components/EmployeeDetailModal.js';
-import { EmployeeFormModal } from './components/EmployeeFormModal.js';
-import { EmployeeIdCardModal } from './components/EmployeeIdCardModal.js';
-import { QrVerificationModal } from './components/QrVerificationModal.js';
-import { CustodyAssetModal } from './components/CustodyAssetModal.js';
+import { EmployeeDetailPage } from './components/EmployeeDetailPage.js';
+import { EmployeeFormPage } from './components/EmployeeFormPage.js';
+import { EmployeeCustodyPage } from './components/EmployeeCustodyPage.js';
+import { EmployeeIdCardPage } from './components/EmployeeIdCardPage.js';
+import { QrVerificationPage } from './components/QrVerificationPage.js';
 import { CustodyAssetView } from './components/CustodyAssetView.js';
 import { AttendanceView } from './components/AttendanceView.js';
 import { SalaryView } from './components/SalaryView.js';
 import { AuditLogView } from './components/AuditLogView.js';
-import { SyncSettingsModal } from './components/SyncSettingsModal.js';
-import { ImportExportModal } from './components/ImportExportModal.js';
+import { SyncSettingsPage } from './components/SyncSettingsPage.js';
+import { ImportExportPage } from './components/ImportExportPage.js';
+import { ConfirmDialog } from './components/ConfirmDialog.js';
 import { Employee, SyncConfig } from './types/index.js';
 
 function Dashboard() {
   const { authFetch, user } = useAuth();
   const { t, isRtl } = useLanguage();
+  const { isDark } = useTheme();
+
+  // Navigation tab & page state
   const [activeTab, setActiveTab] = useState<ActiveTab>('employees');
   const [employees, setEmployees] = useState<Employee[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(true);
@@ -27,15 +32,17 @@ function Dashboard() {
   const [isOfflineMode, setIsOfflineMode] = useState<boolean>(false);
   const [isSyncing, setIsSyncing] = useState<boolean>(false);
 
-  // Modals state
+  // Dedicated Page Routing States (Replacing Modals with Pages)
   const [detailEmployee, setDetailEmployee] = useState<Employee | null>(null);
-  const [editingEmployee, setEditingEmployee] = useState<Employee | null | undefined>(undefined); // null = create new, undefined = closed
+  const [editingEmployee, setEditingEmployee] = useState<Employee | null | undefined>(undefined); // null = new, undefined = none
   const [custodyEmployee, setCustodyEmployee] = useState<Employee | null>(null);
   const [cardEmployee, setCardEmployee] = useState<Employee | null>(null);
   const [verifyTarget, setVerifyTarget] = useState<{ empId: string; token: string } | null>(null);
-  const [isVerifyModalOpen, setIsVerifyModalOpen] = useState<boolean>(false);
-  const [isSyncModalOpen, setIsSyncModalOpen] = useState<boolean>(false);
-  const [isImportModalOpen, setIsImportModalOpen] = useState<boolean>(false);
+  const [isSyncPageOpen, setIsSyncPageOpen] = useState<boolean>(false);
+  const [isImportPageOpen, setIsImportPageOpen] = useState<boolean>(false);
+
+  // Custom Themed Confirmation Modal State (Replacing window.confirm / native popups)
+  const [employeeToDelete, setEmployeeToDelete] = useState<Employee | null>(null);
 
   // Toast / notification
   const [notification, setNotification] = useState<{ message: string; type: 'success' | 'info' | 'error' } | null>(null);
@@ -164,16 +171,13 @@ function Dashboard() {
     }
   };
 
-  // Delete Employee
-  const handleDeleteEmployee = async (employee: Employee) => {
-    if (!window.confirm(`${t('action.confirm_delete')}: ${employee.fullName} (${employee.id})?`)) {
-      return;
-    }
-
+  // Delete Employee (Execute after Custom Confirm Dialog)
+  const executeDeleteEmployee = async () => {
+    if (!employeeToDelete) return;
     try {
-      const res = await authFetch(`/api/employees/${employee.id}`, { method: 'DELETE' });
+      const res = await authFetch(`/api/employees/${employeeToDelete.id}`, { method: 'DELETE' });
       if (res.ok) {
-        showToast(isRtl ? `تم حذف سجل الموظف ${employee.id}.` : `Employee ${employee.id} deleted.`, 'info');
+        showToast(isRtl ? `تم حذف سجل الموظف ${employeeToDelete.id}.` : `Employee ${employeeToDelete.id} deleted.`, 'info');
         fetchEmployees();
         fetchSyncStatus();
       } else {
@@ -181,6 +185,8 @@ function Dashboard() {
       }
     } catch (err) {
       showToast('Network error.', 'error');
+    } finally {
+      setEmployeeToDelete(null);
     }
   };
 
@@ -190,183 +196,230 @@ function Dashboard() {
     showToast(isRtl ? 'جاري تصدير جميع السجلات والمهام كملف CSV...' : 'Exporting all 28-field records to CSV...', 'info');
   };
 
+  // Reset all sub-page states when navigating from the top bar
+  const handleSelectPrimaryTab = (tab: ActiveTab) => {
+    setDetailEmployee(null);
+    setEditingEmployee(undefined);
+    setCustodyEmployee(null);
+    setCardEmployee(null);
+    setIsSyncPageOpen(false);
+    setIsImportPageOpen(false);
+    setActiveTab(tab);
+  };
+
+  // Compute active navigation indicator
+  const computedActiveTab: ActiveTab = 
+    isSyncPageOpen 
+      ? 'sync-settings'
+      : isImportPageOpen 
+      ? 'import-csv'
+      : detailEmployee 
+      ? 'employee-detail' 
+      : editingEmployee !== undefined 
+      ? 'employee-form' 
+      : custodyEmployee 
+      ? 'employee-custody' 
+      : cardEmployee 
+      ? 'employee-card' 
+      : activeTab;
+
   return (
-    <div className="flex flex-col h-screen w-screen bg-slate-950 text-slate-100 overflow-hidden font-sans">
+    <div className="flex flex-col h-screen w-screen bg-slate-50 dark:bg-slate-950 text-slate-800 dark:text-slate-100 overflow-hidden font-sans transition-colors duration-200">
       {/* Toast Notification */}
       {notification && (
-        <div className={`fixed top-12 ${isRtl ? 'left-6' : 'right-6'} z-50 px-4 py-2.5 rounded-lg border shadow-xl text-xs flex items-center gap-2 animate-in slide-in-from-top-2 ${
+        <div className={`fixed top-12 ${isRtl ? 'left-6' : 'right-6'} z-50 px-4 py-2.5 rounded-xl border shadow-xl text-xs flex items-center gap-2 animate-in slide-in-from-top-2 ${
           notification.type === 'success' 
-            ? 'bg-cyan-950/90 border-cyan-500 text-cyan-200' 
+            ? 'bg-cyan-50 dark:bg-cyan-950/90 border-cyan-300 dark:border-cyan-500 text-cyan-900 dark:text-cyan-200' 
             : notification.type === 'info'
-            ? 'bg-slate-900 border-slate-700 text-slate-200'
-            : 'bg-rose-950/90 border-rose-500 text-rose-200'
+            ? 'bg-slate-100 dark:bg-slate-900 border-slate-300 dark:border-slate-700 text-slate-800 dark:text-slate-200'
+            : 'bg-rose-50 dark:bg-rose-950/90 border-rose-300 dark:border-rose-500 text-rose-900 dark:text-rose-200'
         }`}>
           <span>{notification.message}</span>
         </div>
       )}
 
-      {/* Desktop Window Title Bar */}
+      {/* Desktop Window Title Bar with Active Buttons & Theme Switcher */}
       <DesktopTitleBar
         syncConfig={syncConfig}
         isOfflineMode={isOfflineMode}
         onToggleOffline={handleToggleOffline}
         onTriggerSync={handleTriggerSync}
-        onOpenSyncSettings={() => setIsSyncModalOpen(true)}
+        onOpenSyncSettings={() => {
+          setIsSyncPageOpen(true);
+          setIsImportPageOpen(false);
+          setDetailEmployee(null);
+          setEditingEmployee(undefined);
+          setCustodyEmployee(null);
+          setCardEmployee(null);
+        }}
         isSyncing={isSyncing}
       />
 
       {/* Top Navigation Bar adhering to Top Bar Contract */}
       <Navigation
-        activeTab={activeTab}
-        onSelectTab={setActiveTab}
-        onOpenCreateEmployee={() => setEditingEmployee(null)}
-        onOpenVerifyModal={() => {
+        activeTab={computedActiveTab}
+        onSelectTab={handleSelectPrimaryTab}
+        onOpenCreateEmployee={() => {
+          setEditingEmployee(null); // null = Create Mode
+          setDetailEmployee(null);
+          setCustodyEmployee(null);
+          setCardEmployee(null);
+          setIsSyncPageOpen(false);
+          setIsImportPageOpen(false);
+        }}
+        onOpenVerify={() => {
           setVerifyTarget(null);
-          setIsVerifyModalOpen(true);
+          handleSelectPrimaryTab('verify');
         }}
       />
 
       {/* Main Content Viewport */}
       <main className="flex-1 overflow-y-auto p-6 max-w-7xl mx-auto w-full">
-        {activeTab === 'employees' && (
-          <EmployeeTable
-            employees={employees}
-            isLoading={isLoading}
-            onViewEmployee={setDetailEmployee}
-            onEditEmployee={setEditingEmployee}
-            onDeleteEmployee={handleDeleteEmployee}
-            onPrintCard={setCardEmployee}
-            onManageAssets={setCustodyEmployee}
-            onOpenImportModal={() => setIsImportModalOpen(true)}
-            onExportCsv={handleExportCsv}
+        {/* ======================================================== */}
+        {/* FULL PAGE VIEWS (Replacing Modals with Dedicated Pages) */}
+        {/* ======================================================== */}
+
+        {/* 1. Full Employee Detail Page */}
+        {detailEmployee ? (
+          <EmployeeDetailPage
+            employee={detailEmployee}
+            onBack={() => setDetailEmployee(null)}
+            onEdit={(emp) => {
+              setDetailEmployee(null);
+              setEditingEmployee(emp);
+            }}
+            onPrintCard={(emp) => {
+              setDetailEmployee(null);
+              setCardEmployee(emp);
+            }}
+            onManageAssets={(emp) => {
+              setDetailEmployee(null);
+              setCustodyEmployee(emp);
+            }}
           />
-        )}
-
-        {activeTab === 'assets' && (
-          <CustodyAssetView
-            employees={employees}
-            onOpenManageEmployeeAssets={setCustodyEmployee}
+        ) : editingEmployee !== undefined ? (
+          /* 2. Full Employee Create / Edit Page */
+          <EmployeeFormPage
+            employee={editingEmployee}
+            onBack={() => setEditingEmployee(undefined)}
+            onSave={handleSaveEmployee}
           />
-        )}
+        ) : custodyEmployee ? (
+          /* 3. Full Custody Assets Management Page for Employee */
+          <EmployeeCustodyPage
+            employee={custodyEmployee}
+            onBack={() => setCustodyEmployee(null)}
+            onAssetUpdated={fetchEmployees}
+          />
+        ) : cardEmployee ? (
+          /* 4. Full Printable Employee ID Card Studio Page */
+          <EmployeeIdCardPage
+            employee={cardEmployee}
+            onBack={() => setCardEmployee(null)}
+            onOpenVerify={(empId, token) => {
+              setCardEmployee(null);
+              setVerifyTarget({ empId, token });
+              setActiveTab('verify');
+            }}
+          />
+        ) : isSyncPageOpen ? (
+          /* 5. Full Hybrid Sync Configuration Page */
+          <SyncSettingsPage
+            syncConfig={syncConfig}
+            onBack={() => setIsSyncPageOpen(false)}
+            onSaveConfig={handleSaveSyncConfig}
+            onTriggerSync={handleTriggerSync}
+            isSyncing={isSyncing}
+          />
+        ) : isImportPageOpen ? (
+          /* 6. Full CSV Bulk Import & Schema Mapping Page */
+          <ImportExportPage
+            onBack={() => setIsImportPageOpen(false)}
+            onImportComplete={() => {
+              fetchEmployees();
+              fetchSyncStatus();
+              setIsImportPageOpen(false);
+            }}
+          />
+        ) : (
+          /* ======================================================== */
+          /* STANDARD DIRECTORY & METRIC VIEWS                        */
+          /* ======================================================== */
+          <>
+            {activeTab === 'employees' && (
+              <EmployeeTable
+                employees={employees}
+                isLoading={isLoading}
+                onViewEmployee={setDetailEmployee}
+                onEditEmployee={setEditingEmployee}
+                onDeleteEmployee={setEmployeeToDelete}
+                onPrintCard={setCardEmployee}
+                onManageAssets={setCustodyEmployee}
+                onOpenImportModal={() => setIsImportPageOpen(true)}
+                onExportCsv={handleExportCsv}
+              />
+            )}
 
-        {activeTab === 'attendance' && (
-          <AttendanceView employees={employees} />
-        )}
+            {activeTab === 'assets' && (
+              <CustodyAssetView
+                employees={employees}
+                onOpenManageEmployeeAssets={setCustodyEmployee}
+              />
+            )}
 
-        {activeTab === 'salaries' && (
-          <SalaryView employees={employees} />
-        )}
+            {activeTab === 'attendance' && (
+              <AttendanceView employees={employees} />
+            )}
 
-        {activeTab === 'audit' && (
-          <AuditLogView />
-        )}
+            {activeTab === 'salaries' && (
+              <SalaryView employees={employees} />
+            )}
 
-        {activeTab === 'verify' && (
-          <div className="max-w-2xl mx-auto py-6">
-            <QrVerificationModal
-              employees={employees}
-              onClose={() => setActiveTab('employees')}
-            />
-          </div>
+            {activeTab === 'audit' && (
+              <AuditLogView />
+            )}
+
+            {activeTab === 'verify' && (
+              <QrVerificationPage
+                initialEmpId={verifyTarget?.empId}
+                initialToken={verifyTarget?.token}
+                employees={employees}
+                onBack={() => setActiveTab('employees')}
+              />
+            )}
+          </>
         )}
       </main>
 
-      {/* MODALS */}
-      {/* 1. Full 28-field Employee Detail with Job Duties and Custody Link */}
-      {detailEmployee && (
-        <EmployeeDetailModal
-          employee={detailEmployee}
-          onClose={() => setDetailEmployee(null)}
-          onEdit={(emp) => {
-            setDetailEmployee(null);
-            setEditingEmployee(emp);
-          }}
-          onPrintCard={(emp) => {
-            setDetailEmployee(null);
-            setCardEmployee(emp);
-          }}
-          onManageAssets={(emp) => {
-            setDetailEmployee(null);
-            setCustodyEmployee(emp);
-          }}
-        />
-      )}
-
-      {/* 2. Employee Create / Edit Modal (With Job Duties & Custody Action Prompt) */}
-      {editingEmployee !== undefined && (
-        <EmployeeFormModal
-          employee={editingEmployee}
-          onClose={() => setEditingEmployee(undefined)}
-          onSave={handleSaveEmployee}
-        />
-      )}
-
-      {/* 3. Employee Custody Assets Modal (Add, Edit, Specs, Serial, Warranty, Handover Receipt) */}
-      {custodyEmployee && (
-        <CustodyAssetModal
-          employee={custodyEmployee}
-          onClose={() => setCustodyEmployee(null)}
-          onAssetUpdated={fetchEmployees}
-        />
-      )}
-
-      {/* 4. Printable Employee ID Card Modal with QR */}
-      {cardEmployee && (
-        <EmployeeIdCardModal
-          employee={cardEmployee}
-          onClose={() => setCardEmployee(null)}
-          onOpenVerify={(empId, token) => {
-            setCardEmployee(null);
-            setVerifyTarget({ empId, token });
-            setIsVerifyModalOpen(true);
-          }}
-        />
-      )}
-
-      {/* 5. Instant QR Validator Modal */}
-      {isVerifyModalOpen && (
-        <QrVerificationModal
-          initialEmpId={verifyTarget?.empId}
-          initialToken={verifyTarget?.token}
-          employees={employees}
-          onClose={() => {
-            setIsVerifyModalOpen(false);
-            setVerifyTarget(null);
-          }}
-        />
-      )}
-
-      {/* 6. Sync Settings Modal (MongoDB + SQLite) */}
-      {isSyncModalOpen && (
-        <SyncSettingsModal
-          syncConfig={syncConfig}
-          onClose={() => setIsSyncModalOpen(false)}
-          onSaveConfig={handleSaveSyncConfig}
-          onTriggerSync={handleTriggerSync}
-          isSyncing={isSyncing}
-        />
-      )}
-
-      {/* 7. Bulk CSV Importer (All 28 Fields + Job Duties) */}
-      {isImportModalOpen && (
-        <ImportExportModal
-          onClose={() => setIsImportModalOpen(false)}
-          onImportComplete={() => {
-            fetchEmployees();
-            fetchSyncStatus();
-          }}
-        />
-      )}
+      {/* ======================================================== */}
+      {/* CUSTOM THEMED CONFIRMATION MODALS (Kept & Themed)         */}
+      {/* ======================================================== */}
+      <ConfirmDialog
+        isOpen={Boolean(employeeToDelete)}
+        variant="danger"
+        title={isRtl ? 'تأكيد حذف سجل الموظف' : 'Confirm Employee Deletion'}
+        message={
+          isRtl
+            ? `هل أنت متأكد تماماً من رغبتك في حذف ملف الموظف "${employeeToDelete?.fullName}" (${employeeToDelete?.id})؟ سيتم توثيق عملية الحذف هذه والتوقيع عليها رقمياً في سجل الرقابة المشفر.`
+            : `Are you sure you want to permanently delete record for "${employeeToDelete?.fullName}" (${employeeToDelete?.id})? This operation will be signed and recorded in the audit trail.`
+        }
+        confirmLabel={isRtl ? 'تأكيد الحذف' : 'Delete Record'}
+        cancelLabel={isRtl ? 'إلغاء' : 'Cancel'}
+        onConfirm={executeDeleteEmployee}
+        onCancel={() => setEmployeeToDelete(null)}
+      />
     </div>
   );
 }
 
 export default function App() {
   return (
-    <LanguageProvider>
-      <AuthProvider>
-        <Dashboard />
-      </AuthProvider>
-    </LanguageProvider>
+    <ThemeProvider>
+      <LanguageProvider>
+        <AuthProvider>
+          <Dashboard />
+        </AuthProvider>
+      </LanguageProvider>
+    </ThemeProvider>
   );
 }

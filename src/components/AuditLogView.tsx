@@ -10,13 +10,17 @@ import {
   Clock, 
   CheckCircle2, 
   FileCheck2, 
-  Lock
+  Lock,
+  X,
+  FileCode
 } from 'lucide-react';
 import { AuditLog } from '../types/index.js';
 import { useAuth } from '../context/AuthContext.js';
+import { useLanguage } from '../context/LanguageContext.js';
 
 export const AuditLogView: React.FC = () => {
   const { authFetch } = useAuth();
+  const { t, isRtl } = useLanguage();
   const [logs, setLogs] = useState<AuditLog[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
@@ -86,22 +90,22 @@ export const AuditLogView: React.FC = () => {
   };
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-4 animate-in fade-in duration-200">
       {/* Top Integrity Status Banner */}
-      <div className="bg-slate-900 border border-slate-800 p-4 rounded-lg flex flex-wrap items-center justify-between gap-4">
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 rounded-xl flex flex-wrap items-center justify-between gap-4 shadow-sm transition-colors">
         <div className="flex items-center gap-3">
-          <div className="p-2.5 bg-cyan-950/70 border border-cyan-800/80 rounded-lg text-cyan-400">
+          <div className="p-2.5 bg-cyan-50 dark:bg-cyan-950/70 border border-cyan-200 dark:border-cyan-800/80 rounded-xl text-cyan-600 dark:text-cyan-400">
             <ShieldCheck className="w-6 h-6" />
           </div>
           <div>
-            <h3 className="text-sm font-bold text-slate-100 flex items-center gap-2">
-              Tamper-Evident Audit Ledger
-              <span className="text-[10px] font-mono text-cyan-300 bg-cyan-950/80 border border-cyan-800 px-2 py-0.5 rounded-full">
+            <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
+              {isRtl ? 'سجل الرقابة الجنائي غير القابل للتلاعب' : 'Tamper-Evident Audit Ledger'}
+              <span className="text-[10px] font-mono text-cyan-700 dark:text-cyan-300 bg-cyan-50 dark:bg-cyan-950/80 border border-cyan-200 dark:border-cyan-800 px-2 py-0.5 rounded-full font-semibold">
                 HMAC-SHA256 Signed
               </span>
             </h3>
-            <p className="text-xs text-slate-400 mt-0.5">
-              Every data alteration (POST, PUT, DELETE) is irreversibly logged with actor credentials, network IP, and field-level diffs.
+            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+              {isRtl ? 'توثيق غير قابل للتعديل لجميع العمليات (إضافة، تعديل، حذف، عهد) مع توقيع رقمي مستقل لكل حركة.' : 'Cryptographically chained audit trail verifying mutations against system master secrets.'}
             </p>
           </div>
         </div>
@@ -110,161 +114,206 @@ export const AuditLogView: React.FC = () => {
           <button
             onClick={handleVerifyIntegrity}
             disabled={isVerifyingIntegrity}
-            className="flex items-center gap-1.5 px-3.5 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs rounded-lg border border-slate-700 transition-colors"
+            className="flex items-center gap-1.5 px-3.5 py-2 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold rounded-lg border border-slate-200 dark:border-slate-700 transition-colors shadow-xs"
           >
-            <FileCheck2 className={`w-3.5 h-3.5 text-cyan-400 ${isVerifyingIntegrity ? 'animate-pulse' : ''}`} />
-            <span>{isVerifyingIntegrity ? 'Hashing Ledger...' : 'Verify Cryptographic Integrity'}</span>
+            <FileCheck2 className={`w-3.5 h-3.5 text-cyan-600 dark:text-cyan-400 ${isVerifyingIntegrity ? 'animate-spin' : ''}`} />
+            <span>{isVerifyingIntegrity ? (isRtl ? 'جاري الفحص...' : 'Auditing...') : t('audit.verify_integrity')}</span>
           </button>
 
           <button
             onClick={handleExportJson}
-            className="flex items-center gap-1.5 px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs rounded-lg border border-slate-700 transition-colors"
+            className="flex items-center gap-1.5 px-3.5 py-2 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold rounded-lg border border-slate-200 dark:border-slate-700 transition-colors shadow-xs"
           >
-            <Download className="w-3.5 h-3.5 text-emerald-400" />
-            <span>Export JSON Trail</span>
+            <Download className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+            <span>{t('audit.export_json')}</span>
           </button>
         </div>
       </div>
 
-      {/* Integrity verification report banner */}
+      {/* Integrity Verification Modal/Report */}
       {integrityReport && (
-        <div className={`p-3 rounded-lg border text-xs flex items-center justify-between ${
-          integrityReport.isTamperFree 
-            ? 'bg-emerald-950/40 border-emerald-800/80 text-emerald-300' 
-            : 'bg-rose-950/40 border-rose-800/80 text-rose-300'
+        <div className={`p-4 rounded-xl border animate-in slide-in-from-top-2 ${
+          integrityReport.status === 'VERIFIED_CLEAN'
+            ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-800/80 text-emerald-800 dark:text-emerald-300'
+            : 'bg-rose-50 dark:bg-rose-950/40 border-rose-200 dark:border-rose-800/80 text-rose-800 dark:text-rose-300'
         }`}>
-          <div className="flex items-center gap-2">
-            <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-            <span>
-              Integrity Verified: <strong>{integrityReport.verifiedCount} of {integrityReport.totalAudited}</strong> audit entries passed HMAC signature checks. Zero tampering detected.
-            </span>
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2 font-bold text-xs">
+              <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+              <span>
+                {isRtl ? 'تقرير فحص السلامة المشفرة:' : 'Ledger Integrity Report:'} {integrityReport.verifiedCount} {isRtl ? 'حركات تم فحصها والتأكد من مطابقة توقيعها الرقمي بالكامل بنجاح.' : 'audited mutations checked with valid HMAC signatures.'}
+              </span>
+            </div>
+            <button onClick={() => setIntegrityReport(null)} className="text-xs font-semibold hover:underline">
+              {t('action.close')}
+            </button>
           </div>
-          <span className="text-[11px] font-mono opacity-80">{integrityReport.verifiedAt}</span>
         </div>
       )}
 
-      {/* Filter Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 bg-slate-900/60 p-3 rounded-lg border border-slate-800">
-        <div className="flex flex-wrap items-center gap-3 flex-1 min-w-[280px]">
-          <div className="relative flex-1 min-w-[200px]">
-            <Search className="absolute left-3 top-2.5 w-4 h-4 text-slate-500" />
+      {/* In-Page Diff View (Replacing Modal with In-Page Section) */}
+      {activeDiffLog && (
+        <div className="bg-white dark:bg-slate-900 border border-cyan-200 dark:border-cyan-900/60 rounded-2xl p-6 shadow-md transition-colors animate-in slide-in-from-top-2">
+          <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3 mb-4">
+            <div>
+              <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
+                <FileCode className="w-4 h-4 text-cyan-600 dark:text-cyan-400" />
+                <span>{isRtl ? 'تفاصيل الفروقات والتغييرات الجنائية (Mutation Diff)' : 'Audit Mutation Diff'}</span>
+                <span className="font-mono text-cyan-700 dark:text-cyan-400 text-xs">[{activeDiffLog.id}]</span>
+              </h3>
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">{activeDiffLog.details}</p>
+            </div>
+            <button 
+              onClick={() => setActiveDiffLog(null)} 
+              className="p-1 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+
+          <div className="space-y-4 text-xs font-mono">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              {/* Before State */}
+              <div className="bg-slate-50 dark:bg-slate-950 p-3.5 rounded-xl border border-slate-200 dark:border-slate-800">
+                <span className="text-slate-600 dark:text-slate-400 block mb-1.5 font-sans font-bold">
+                  {isRtl ? 'حالة السجل قبل التعديل (Before)' : 'State Before Mutation'}
+                </span>
+                <pre className="text-[11px] text-rose-700 dark:text-rose-300 overflow-x-auto max-h-48 whitespace-pre-wrap leading-relaxed">
+                  {activeDiffLog.changes?.before 
+                    ? JSON.stringify(activeDiffLog.changes.before, null, 2)
+                    : 'None (Initial Record Creation)'}
+                </pre>
+              </div>
+
+              {/* After State */}
+              <div className="bg-slate-50 dark:bg-slate-950 p-3.5 rounded-xl border border-slate-200 dark:border-slate-800">
+                <span className="text-slate-600 dark:text-slate-400 block mb-1.5 font-sans font-bold">
+                  {isRtl ? 'حالة السجل بعد التعديل (After)' : 'State After Mutation'}
+                </span>
+                <pre className="text-[11px] text-emerald-700 dark:text-emerald-300 overflow-x-auto max-h-48 whitespace-pre-wrap leading-relaxed">
+                  {activeDiffLog.changes?.after 
+                    ? JSON.stringify(activeDiffLog.changes.after, null, 2)
+                    : 'None (Record Deleted)'}
+                </pre>
+              </div>
+            </div>
+
+            <div className="p-3 bg-slate-50 dark:bg-slate-950/80 rounded-xl border border-slate-200 dark:border-slate-800 text-[11px] text-slate-500 dark:text-slate-400 flex items-center justify-between">
+              <span>{isRtl ? 'التوقيع الرقمي للبصمة (HMAC-SHA256):' : 'Cryptographic Signature:'}</span>
+              <span className="text-cyan-700 dark:text-cyan-400 font-mono truncate max-w-sm font-semibold">{activeDiffLog.integrityHash}</span>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Search and Filters */}
+      <div className="flex flex-wrap items-center justify-between gap-3 bg-white dark:bg-slate-900/60 p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm transition-colors">
+        <div className="flex flex-wrap items-center gap-2 flex-1 min-w-[280px]">
+          <div className="relative flex-1 min-w-[220px]">
+            <Search className={`absolute ${isRtl ? 'right-3' : 'left-3'} top-2.5 w-4 h-4 text-slate-400`} />
             <input
               type="text"
-              placeholder="Filter by actor, details, ID..."
+              placeholder={t('action.search', 'Search by actor, entity ID, action, details...')}
               value={searchTerm}
               onChange={e => setSearchTerm(e.target.value)}
-              className="w-full pl-9 pr-4 py-1.5 bg-slate-950 border border-slate-800 rounded-md text-xs text-slate-200 placeholder:text-slate-500 focus:outline-none focus:border-cyan-500"
+              className={`w-full ${isRtl ? 'pr-9 pl-4' : 'pl-9 pr-4'} py-1.5 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-lg text-xs text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:border-cyan-500 shadow-xs`}
             />
           </div>
 
           <select
             value={filterAction}
             onChange={e => setFilterAction(e.target.value)}
-            className="bg-slate-950 border border-slate-800 rounded px-2.5 py-1.5 text-xs text-slate-300 focus:outline-none focus:border-cyan-500"
+            className="bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-lg px-2.5 py-1.5 text-xs text-slate-700 dark:text-slate-300 focus:outline-none focus:border-cyan-500 shadow-xs"
           >
-            <option value="ALL">All Actions</option>
-            <option value="CREATE">CREATE</option>
-            <option value="UPDATE">UPDATE</option>
-            <option value="DELETE">DELETE</option>
-            <option value="LOGIN">LOGIN</option>
-            <option value="SYNC">SYNC</option>
-            <option value="EXPORT">EXPORT</option>
+            <option value="ALL">جميع العمليات (All Actions)</option>
+            <option value="EMPLOYEE_CREATE">EMPLOYEE_CREATE</option>
+            <option value="EMPLOYEE_UPDATE">EMPLOYEE_UPDATE</option>
+            <option value="EMPLOYEE_DELETE">EMPLOYEE_DELETE</option>
+            <option value="CUSTODY_ASSIGN">CUSTODY_ASSIGN</option>
+            <option value="CUSTODY_UPDATE">CUSTODY_UPDATE</option>
+            <option value="CUSTODY_DELETE">CUSTODY_DELETE</option>
+            <option value="SALARY_ISSUE">SALARY_ISSUE</option>
           </select>
 
           <select
             value={filterEntity}
             onChange={e => setFilterEntity(e.target.value)}
-            className="bg-slate-950 border border-slate-800 rounded px-2.5 py-1.5 text-xs text-slate-300 focus:outline-none focus:border-cyan-500"
+            className="bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-lg px-2.5 py-1.5 text-xs text-slate-700 dark:text-slate-300 focus:outline-none focus:border-cyan-500 shadow-xs"
           >
-            <option value="ALL">All Entities</option>
-            <option value="Employee">Employee</option>
-            <option value="Salary">Salary</option>
-            <option value="Attendance">Attendance</option>
-            <option value="User">User</option>
-            <option value="System">System</option>
+            <option value="ALL">جميع الكيانات (All Entities)</option>
+            <option value="employee">Employee Records</option>
+            <option value="custody_asset">Custody Assets</option>
+            <option value="salary">Salary Records</option>
+            <option value="attendance">Attendance Records</option>
           </select>
         </div>
-
-        <span className="text-[11px] text-slate-500">
-          Showing <strong className="text-slate-300 font-mono tabular-nums">{filteredLogs.length}</strong> events
-        </span>
       </div>
 
-      {/* Audit Table */}
-      <div className="bg-slate-900 border border-slate-800 rounded-lg overflow-hidden shadow-sm">
+      {/* Audit Log Table */}
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden shadow-sm transition-colors">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs border-collapse">
             <thead>
-              <tr className="border-b border-slate-800 bg-slate-950/70 text-slate-400 font-medium tracking-wide">
-                <th className="py-3 px-4">Timestamp</th>
-                <th className="py-3 px-4">Action</th>
-                <th className="py-3 px-4">Actor & Role</th>
-                <th className="py-3 px-4">Entity</th>
-                <th className="py-3 px-4">Summary Description</th>
-                <th className="py-3 px-4">Client IP</th>
-                <th className="py-3 px-4 text-right">Payload Diff</th>
+              <tr className="border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/70 text-slate-600 dark:text-slate-400 font-semibold tracking-wide">
+                <th className="py-3 px-4">{t('audit.timestamp')}</th>
+                <th className="py-3 px-4">{t('audit.actor')}</th>
+                <th className="py-3 px-4">{t('audit.action')}</th>
+                <th className="py-3 px-4">{t('audit.entity')}</th>
+                <th className="py-3 px-4">تفاصيل العملية</th>
+                <th className="py-3 px-4 text-right">{t('audit.diff')}</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-800/60 font-mono text-[11px]">
+            <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60 font-mono text-[11px]">
               {isLoading ? (
                 <tr>
-                  <td colSpan={7} className="py-8 text-center text-slate-500 font-sans">
-                    Loading audit trail...
+                  <td colSpan={6} className="py-8 text-center text-slate-500 font-sans">
+                    جاري تحميل سجل الرقابة...
                   </td>
                 </tr>
               ) : filteredLogs.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="py-8 text-center text-slate-500 font-sans">
-                    No matching audit records found.
+                  <td colSpan={6} className="py-8 text-center text-slate-500 font-sans">
+                    لا توجد حركات مسجلة مطابقة.
                   </td>
                 </tr>
               ) : (
                 filteredLogs.map(log => {
-                  const actionColor = {
-                    CREATE: 'text-emerald-400 bg-emerald-950/50 border-emerald-800/60',
-                    UPDATE: 'text-amber-400 bg-amber-950/50 border-amber-800/60',
-                    DELETE: 'text-rose-400 bg-rose-950/50 border-rose-800/60',
-                    LOGIN: 'text-cyan-400 bg-cyan-950/50 border-cyan-800/60',
-                    SYNC: 'text-indigo-400 bg-indigo-950/50 border-indigo-800/60',
-                    EXPORT: 'text-slate-300 bg-slate-800 border-slate-700',
-                    ACCESS_SENSITIVE: 'text-purple-400 bg-purple-950/50 border-purple-800/60',
-                  }[log.action] || 'text-slate-400';
+                  const isCreate = log.action.includes('CREATE') || log.action.includes('ASSIGN') || log.action.includes('ISSUE');
+                  const isDelete = log.action.includes('DELETE');
 
                   return (
-                    <tr key={log.id} className="hover:bg-slate-800/30 transition-colors">
-                      <td className="py-3 px-4 text-slate-400 whitespace-nowrap tabular-nums">
-                        {log.timestamp.replace('T', ' ').slice(0, 19)}
+                    <tr key={log.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors">
+                      <td className="py-2.5 px-4 text-slate-500 dark:text-slate-400 whitespace-nowrap">
+                        {new Date(log.timestamp).toLocaleString()}
                       </td>
-                      <td className="py-3 px-4 whitespace-nowrap">
-                        <span className={`px-2 py-0.5 rounded text-[10px] font-bold border ${actionColor}`}>
+                      <td className="py-2.5 px-4 font-sans font-semibold text-slate-800 dark:text-slate-200 whitespace-nowrap">
+                        {log.actorName} <span className="text-[10px] text-slate-400">({log.actorRole})</span>
+                      </td>
+                      <td className="py-2.5 px-4 whitespace-nowrap">
+                        <span className={`px-2 py-0.5 rounded text-[10px] font-bold border ${
+                          isCreate
+                            ? 'bg-emerald-50 dark:bg-emerald-950/60 border-emerald-200 dark:border-emerald-800/80 text-emerald-700 dark:text-emerald-300'
+                            : isDelete
+                            ? 'bg-rose-50 dark:bg-rose-950/60 border-rose-200 dark:border-rose-800/80 text-rose-700 dark:text-rose-300'
+                            : 'bg-amber-50 dark:bg-amber-950/60 border-amber-200 dark:border-amber-800/80 text-amber-700 dark:text-amber-300'
+                        }`}>
                           {log.action}
                         </span>
                       </td>
-                      <td className="py-3 px-4 text-slate-200 font-sans whitespace-nowrap">
-                        <div>{log.actorName}</div>
-                        <div className="text-[10px] text-slate-500 font-mono uppercase">{log.actorRole}</div>
+                      <td className="py-2.5 px-4 text-cyan-700 dark:text-cyan-400 font-bold whitespace-nowrap">
+                        {log.entityType} ({log.entityId})
                       </td>
-                      <td className="py-3 px-4 whitespace-nowrap text-cyan-400">
-                        {log.entityType}: <span className="text-slate-300">{log.entityId}</span>
-                      </td>
-                      <td className="py-3 px-4 text-slate-300 font-sans max-w-xs truncate">
+                      <td className="py-2.5 px-4 text-slate-700 dark:text-slate-300 font-sans max-w-sm truncate" title={log.details}>
                         {log.details}
                       </td>
-                      <td className="py-3 px-4 text-slate-500 whitespace-nowrap">
-                        {log.ipAddress}
-                      </td>
-                      <td className="py-3 px-4 text-right whitespace-nowrap">
-                        {log.changes ? (
-                          <button
-                            onClick={() => setActiveDiffLog(log)}
-                            className="px-2 py-1 bg-slate-800 hover:bg-slate-700 text-cyan-400 hover:text-cyan-300 rounded text-[10px] font-sans inline-flex items-center gap-1 transition-colors"
-                          >
-                            <Terminal className="w-3 h-3" />
-                            <span>View Diff</span>
-                          </button>
-                        ) : (
-                          <span className="text-slate-600 text-[10px] font-sans">—</span>
-                        )}
+                      <td className="py-2.5 px-4 text-right whitespace-nowrap">
+                        <button
+                          onClick={() => setActiveDiffLog(log)}
+                          className="px-2.5 py-1 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 rounded-lg text-[10px] font-semibold transition-colors inline-flex items-center gap-1 shadow-xs"
+                        >
+                          <Eye className="w-3 h-3 text-cyan-600 dark:text-cyan-400" />
+                          <span>عرض Diff</span>
+                        </button>
                       </td>
                     </tr>
                   );
@@ -274,68 +323,6 @@ export const AuditLogView: React.FC = () => {
           </table>
         </div>
       </div>
-
-      {/* Forensic Diff Modal */}
-      {activeDiffLog && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm animate-in fade-in">
-          <div className="w-full max-w-2xl bg-slate-900 border border-slate-800 rounded-xl shadow-2xl p-6">
-            <div className="flex items-center justify-between border-b border-slate-800 pb-3 mb-4">
-              <div>
-                <h3 className="text-sm font-bold text-slate-100 flex items-center gap-2">
-                  <span>Audit Mutation Diff</span>
-                  <span className="font-mono text-cyan-400 text-xs">{activeDiffLog.id}</span>
-                </h3>
-                <p className="text-xs text-slate-400 mt-0.5">{activeDiffLog.details}</p>
-              </div>
-              <button onClick={() => setActiveDiffLog(null)} className="text-slate-400 hover:text-slate-200">
-                ✕
-              </button>
-            </div>
-
-            <div className="space-y-4 text-xs font-mono">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                {/* Before State */}
-                <div className="bg-slate-950 p-3 rounded border border-slate-800">
-                  <span className="text-slate-500 block mb-1 font-sans font-semibold">
-                    State Before Mutation
-                  </span>
-                  <pre className="text-[11px] text-rose-300 overflow-x-auto max-h-48 whitespace-pre-wrap">
-                    {activeDiffLog.changes?.before 
-                      ? JSON.stringify(activeDiffLog.changes.before, null, 2)
-                      : 'None (Initial Creation)'}
-                  </pre>
-                </div>
-
-                {/* After State */}
-                <div className="bg-slate-950 p-3 rounded border border-slate-800">
-                  <span className="text-slate-500 block mb-1 font-sans font-semibold">
-                    State After Mutation
-                  </span>
-                  <pre className="text-[11px] text-emerald-300 overflow-x-auto max-h-48 whitespace-pre-wrap">
-                    {activeDiffLog.changes?.after 
-                      ? JSON.stringify(activeDiffLog.changes.after, null, 2)
-                      : 'None (Deleted)'}
-                  </pre>
-                </div>
-              </div>
-
-              <div className="p-2.5 bg-slate-950/60 rounded border border-slate-800 text-[10px] text-slate-400 flex items-center justify-between">
-                <span>Cryptographic Hash:</span>
-                <span className="text-cyan-400 font-mono truncate max-w-sm">{activeDiffLog.integrityHash}</span>
-              </div>
-            </div>
-
-            <div className="flex justify-end mt-4 pt-3 border-t border-slate-800">
-              <button
-                onClick={() => setActiveDiffLog(null)}
-                className="px-4 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded text-xs transition-colors"
-              >
-                Close Diff
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 };

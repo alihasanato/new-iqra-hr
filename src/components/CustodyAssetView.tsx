@@ -96,47 +96,47 @@ export const CustodyAssetView: React.FC<CustodyAssetViewProps> = ({
     <div className="flex flex-col gap-4">
       {/* Metric Summary Cards */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-        <div className="bg-slate-900 border border-slate-800 p-3.5 rounded-lg">
-          <span className="text-slate-400 text-xs block">إجمالي الأصول والعهد / Total Assets</span>
-          <div className="text-xl font-bold text-cyan-400 font-mono mt-1 tabular-nums">
+        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 rounded-xl shadow-sm transition-colors">
+          <span className="text-slate-500 dark:text-slate-400 text-xs block">{isRtl ? 'إجمالي الأصول والعهد' : 'Total Assets'}</span>
+          <div className="text-xl font-bold text-cyan-600 dark:text-cyan-400 font-mono mt-1 tabular-nums">
             {totalAssetsCount}
           </div>
         </div>
 
-        <div className="bg-slate-900 border border-slate-800 p-3.5 rounded-lg">
-          <span className="text-slate-400 text-xs block">مسلمة على ذمة الموظفين / In Custody</span>
-          <div className="text-xl font-bold text-emerald-400 font-mono mt-1 tabular-nums">
+        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 rounded-xl shadow-sm transition-colors">
+          <span className="text-slate-500 dark:text-slate-400 text-xs block">{isRtl ? 'مسلمة على ذمة الموظفين' : 'In Custody'}</span>
+          <div className="text-xl font-bold text-emerald-600 dark:text-emerald-400 font-mono mt-1 tabular-nums">
             {activeAssignedCount}
           </div>
         </div>
 
-        <div className="bg-slate-900 border border-slate-800 p-3.5 rounded-lg">
-          <span className="text-slate-400 text-xs block">تحت الضمان الساري / Under Warranty</span>
-          <div className="text-xl font-bold text-cyan-300 font-mono mt-1 tabular-nums">
+        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 rounded-xl shadow-sm transition-colors">
+          <span className="text-slate-500 dark:text-slate-400 text-xs block">{isRtl ? 'تحت الضمان الساري' : 'Under Warranty'}</span>
+          <div className="text-xl font-bold text-cyan-700 dark:text-cyan-300 font-mono mt-1 tabular-nums">
             {underWarrantyCount}
           </div>
         </div>
 
-        <div className="bg-slate-900 border border-slate-800 p-3.5 rounded-lg">
-          <span className="text-slate-400 text-xs block">مسترجعة للمستودع / Returned</span>
-          <div className="text-xl font-bold text-slate-300 font-mono mt-1 tabular-nums">
+        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 rounded-xl shadow-sm transition-colors">
+          <span className="text-slate-500 dark:text-slate-400 text-xs block">{isRtl ? 'مسترجعة للمستودع' : 'Returned'}</span>
+          <div className="text-xl font-bold text-slate-700 dark:text-slate-300 font-mono mt-1 tabular-nums">
             {returnedCount}
           </div>
         </div>
       </div>
 
       {/* Search and Filters Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 bg-slate-900/60 p-3 rounded-lg border border-slate-800">
+      <div className="flex flex-wrap items-center justify-between gap-3 bg-white dark:bg-slate-900/60 p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm transition-colors">
         <div className="flex flex-wrap items-center gap-2 flex-1 min-w-[280px]">
           {/* Search */}
           <div className="relative flex-1 min-w-[200px]">
-            <Search className={`absolute ${isRtl ? 'right-3' : 'left-3'} top-2.5 w-4 h-4 text-slate-500`} />
+            <Search className={`absolute ${isRtl ? 'right-3' : 'left-3'} top-2.5 w-4 h-4 text-slate-400`} />
             <input
               type="text"
               placeholder={t('action.search', 'Search assets, serial numbers, specs, employees...')}
               value={searchTerm}
               onChange={e => setSearchTerm(e.target.value)}
-              className={`w-full ${isRtl ? 'pr-9 pl-4' : 'pl-9 pr-4'} py-1.5 bg-slate-950 border border-slate-800 rounded-md text-xs text-slate-200 placeholder:text-slate-500 focus:outline-none focus:border-cyan-500`}
+              className={`w-full ${isRtl ? 'pr-9 pl-4' : 'pl-9 pr-4'} py-1.5 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-lg text-xs text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:border-cyan-500 shadow-xs`}
             />
           </div>
 
@@ -144,7 +144,7 @@ export const CustodyAssetView: React.FC<CustodyAssetViewProps> = ({
           <select
             value={selectedEmployeeId}
             onChange={e => setSelectedEmployeeId(e.target.value)}
-            className="bg-slate-950 border border-slate-800 rounded-md px-2.5 py-1.5 text-xs text-slate-300 focus:outline-none focus:border-cyan-500"
+            className="bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-lg px-2.5 py-1.5 text-xs text-slate-700 dark:text-slate-300 focus:outline-none focus:border-cyan-500 shadow-xs"
           >
             <option value="ALL">جميع الموظفين (All Custodians)</option>
             {employees.map(emp => (
@@ -156,7 +156,7 @@ export const CustodyAssetView: React.FC<CustodyAssetViewProps> = ({
           <select
             value={selectedCategory}
             onChange={e => setSelectedCategory(e.target.value)}
-            className="bg-slate-950 border border-slate-800 rounded-md px-2.5 py-1.5 text-xs text-slate-300 focus:outline-none focus:border-cyan-500"
+            className="bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-lg px-2.5 py-1.5 text-xs text-slate-700 dark:text-slate-300 focus:outline-none focus:border-cyan-500 shadow-xs"
           >
             <option value="ALL">جميع التصنيفات (All Categories)</option>
             {categories.map(cat => (
@@ -168,7 +168,7 @@ export const CustodyAssetView: React.FC<CustodyAssetViewProps> = ({
           <select
             value={selectedBrand}
             onChange={e => setSelectedBrand(e.target.value)}
-            className="bg-slate-950 border border-slate-800 rounded-md px-2.5 py-1.5 text-xs text-slate-300 focus:outline-none focus:border-cyan-500"
+            className="bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-lg px-2.5 py-1.5 text-xs text-slate-700 dark:text-slate-300 focus:outline-none focus:border-cyan-500 shadow-xs"
           >
             <option value="ALL">جميع الشركات (All Brands)</option>
             {brands.map(b => (
@@ -180,7 +180,7 @@ export const CustodyAssetView: React.FC<CustodyAssetViewProps> = ({
           <select
             value={selectedStatus}
             onChange={e => setSelectedStatus(e.target.value)}
-            className="bg-slate-950 border border-slate-800 rounded-md px-2.5 py-1.5 text-xs text-slate-300 focus:outline-none focus:border-cyan-500"
+            className="bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-lg px-2.5 py-1.5 text-xs text-slate-700 dark:text-slate-300 focus:outline-none focus:border-cyan-500 shadow-xs"
           >
             <option value="ALL">حالة العهدة (All Status)</option>
             <option value="Assigned">{t('asset.assigned')}</option>
@@ -193,7 +193,7 @@ export const CustodyAssetView: React.FC<CustodyAssetViewProps> = ({
           <select
             value={selectedWarranty}
             onChange={e => setSelectedWarranty(e.target.value)}
-            className="bg-slate-950 border border-slate-800 rounded-md px-2.5 py-1.5 text-xs text-slate-300 focus:outline-none focus:border-cyan-500"
+            className="bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-lg px-2.5 py-1.5 text-xs text-slate-700 dark:text-slate-300 focus:outline-none focus:border-cyan-500 shadow-xs"
           >
             <option value="ALL">الضمان (Warranty)</option>
             <option value="Valid">{t('asset.valid')}</option>
@@ -206,7 +206,7 @@ export const CustodyAssetView: React.FC<CustodyAssetViewProps> = ({
         {employees.length > 0 && (
           <button
             onClick={() => onOpenManageEmployeeAssets(employees[0])}
-            className="flex items-center gap-1.5 px-3.5 py-1.5 bg-cyan-400 hover:bg-cyan-300 text-slate-950 text-xs font-semibold rounded-lg transition-colors shadow-sm"
+            className="flex items-center gap-1.5 px-4 py-2 bg-cyan-500 hover:bg-cyan-400 text-slate-950 text-xs font-bold rounded-lg transition-colors shadow-sm shadow-cyan-500/20"
           >
             <Plus className="w-3.5 h-3.5" />
             <span>{t('asset.add_new')}</span>
@@ -215,11 +215,11 @@ export const CustodyAssetView: React.FC<CustodyAssetViewProps> = ({
       </div>
 
       {/* Assets High-Density Grid Table */}
-      <div className="bg-slate-900 border border-slate-800 rounded-lg overflow-hidden shadow-sm">
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden shadow-sm transition-colors">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs border-collapse">
             <thead>
-              <tr className="border-b border-slate-800 bg-slate-950/70 text-slate-400 font-medium tracking-wide">
+              <tr className="border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/70 text-slate-600 dark:text-slate-400 font-semibold tracking-wide">
                 <th className="py-3 px-4">كود الأصل (ID)</th>
                 <th className="py-3 px-4">الجهاز والشركة (Asset & Brand)</th>
                 <th className="py-3 px-4">الرقم التسلسلي (Serial Number)</th>
@@ -230,7 +230,7 @@ export const CustodyAssetView: React.FC<CustodyAssetViewProps> = ({
                 <th className="py-3 px-4 text-right">إدارة العهدة</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-800/60">
+            <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60">
               {isLoading ? (
                 <tr>
                   <td colSpan={8} className="py-8 text-center text-slate-500">
@@ -249,49 +249,49 @@ export const CustodyAssetView: React.FC<CustodyAssetViewProps> = ({
                   const isWarrantyValid = asset.warrantyStatus === 'Valid';
 
                   return (
-                    <tr key={asset.id} className="hover:bg-slate-800/40 transition-colors group">
+                    <tr key={asset.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors group">
                       {/* ID */}
-                      <td className="py-3 px-4 font-mono font-semibold text-cyan-400 whitespace-nowrap">
+                      <td className="py-3 px-4 font-mono font-bold text-cyan-700 dark:text-cyan-400 whitespace-nowrap">
                         {asset.id}
                       </td>
 
                       {/* Name & Category */}
                       <td className="py-3 px-4">
-                        <div className="font-medium text-slate-100 flex items-center gap-1.5">
-                          <Laptop className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
+                        <div className="font-bold text-slate-900 dark:text-slate-100 flex items-center gap-1.5">
+                          <Laptop className="w-3.5 h-3.5 text-cyan-600 dark:text-cyan-400 shrink-0" />
                           <span>{asset.name}</span>
                         </div>
-                        <div className="text-[10px] text-slate-400 mt-0.5">
-                          <strong className="text-slate-300">{asset.brand}</strong> · {asset.category}
+                        <div className="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">
+                          <strong className="text-slate-700 dark:text-slate-300">{asset.brand}</strong> · {asset.category}
                         </div>
                       </td>
 
                       {/* Serial Number (Unique) */}
-                      <td className="py-3 px-4 whitespace-nowrap font-mono text-cyan-300 text-[11px] select-all">
+                      <td className="py-3 px-4 whitespace-nowrap font-mono text-cyan-700 dark:text-cyan-300 font-semibold text-[11px] select-all">
                         {asset.serialNumber}
                       </td>
 
                       {/* Specs */}
-                      <td className="py-3 px-4 text-slate-300 text-[11px] font-mono max-w-xs truncate" title={asset.specs}>
+                      <td className="py-3 px-4 text-slate-600 dark:text-slate-300 text-[11px] font-mono max-w-xs truncate" title={asset.specs}>
                         {asset.specs || '—'}
                       </td>
 
                       {/* Custodian Employee */}
                       <td className="py-3 px-4">
-                        <div className="font-medium text-slate-200">{asset.employeeName}</div>
-                        <div className="text-[10px] font-mono text-cyan-400">{asset.employeeId}</div>
+                        <div className="font-semibold text-slate-800 dark:text-slate-200">{asset.employeeName}</div>
+                        <div className="text-[10px] font-mono text-cyan-600 dark:text-cyan-400">{asset.employeeId}</div>
                       </td>
 
                       {/* Warranty */}
                       <td className="py-3 px-4 whitespace-nowrap text-[11px]">
                         <span className={`inline-flex items-center gap-1 font-semibold ${
-                          isWarrantyValid ? 'text-emerald-400' : 'text-amber-400'
+                          isWarrantyValid ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-600 dark:text-amber-400'
                         }`}>
                           {isWarrantyValid ? <CheckCircle2 className="w-3 h-3" /> : <Clock className="w-3 h-3" />}
                           <span>{t(`asset.${asset.warrantyStatus === 'Valid' ? 'valid' : asset.warrantyStatus === 'Expired' ? 'expired' : 'no_warranty'}`)}</span>
                         </span>
                         {asset.warrantyExpiryDate && (
-                          <div className="text-[10px] text-slate-500 font-mono mt-0.5">{asset.warrantyExpiryDate}</div>
+                          <div className="text-[10px] text-slate-400 font-mono mt-0.5">{asset.warrantyExpiryDate}</div>
                         )}
                       </td>
 
@@ -299,10 +299,10 @@ export const CustodyAssetView: React.FC<CustodyAssetViewProps> = ({
                       <td className="py-3 px-4 whitespace-nowrap">
                         <span className={`px-2 py-0.5 rounded text-[10px] font-semibold border ${
                           asset.status === 'Assigned'
-                            ? 'bg-emerald-950/60 border-emerald-800/80 text-emerald-300'
+                            ? 'bg-emerald-50 dark:bg-emerald-950/60 border-emerald-200 dark:border-emerald-800/80 text-emerald-700 dark:text-emerald-300'
                             : asset.status === 'Returned'
-                            ? 'bg-slate-800 border-slate-700 text-slate-300'
-                            : 'bg-rose-950/60 border-rose-800/80 text-rose-300'
+                            ? 'bg-slate-100 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300'
+                            : 'bg-rose-50 dark:bg-rose-950/60 border-rose-200 dark:border-rose-800/80 text-rose-700 dark:text-rose-300'
                         }`}>
                           {t(`asset.${asset.status.toLowerCase()}`, asset.status)}
                         </span>
@@ -316,7 +316,7 @@ export const CustodyAssetView: React.FC<CustodyAssetViewProps> = ({
                               onOpenManageEmployeeAssets(emp);
                             }
                           }}
-                          className="px-2.5 py-1 bg-slate-800 hover:bg-slate-700 text-cyan-400 hover:text-cyan-300 rounded text-[11px] font-medium transition-colors inline-flex items-center gap-1"
+                          className="px-2.5 py-1 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-cyan-700 dark:text-cyan-400 hover:text-cyan-900 dark:hover:text-cyan-300 rounded-lg text-[11px] font-semibold transition-colors inline-flex items-center gap-1 shadow-xs"
                         >
                           <ExternalLink className="w-3 h-3" />
                           <span>فتح عهدة الموظف</span>
@@ -331,11 +331,11 @@ export const CustodyAssetView: React.FC<CustodyAssetViewProps> = ({
         </div>
 
         {/* Footer info */}
-        <div className="py-2.5 px-4 bg-slate-950/80 border-t border-slate-800 flex items-center justify-between text-[11px] text-slate-500">
+        <div className="py-3 px-4 bg-slate-50 dark:bg-slate-950/80 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between text-[11px] text-slate-500">
           <span>
-            عرض <strong className="text-slate-300 font-mono tabular-nums">{filteredAssets.length}</strong> من إجمالي <strong className="text-slate-300 font-mono tabular-nums">{assets.length}</strong> أصل تقني
+            عرض <strong className="text-slate-800 dark:text-slate-200 font-mono tabular-nums">{filteredAssets.length}</strong> من إجمالي <strong className="text-slate-800 dark:text-slate-200 font-mono tabular-nums">{assets.length}</strong> أصل تقني
           </span>
-          <span className="text-slate-400">
+          <span className="text-slate-500">
             جميع الأرقام التسلسلية فريدة ومسجلة بسجل الرقابة
           </span>
         </div>
