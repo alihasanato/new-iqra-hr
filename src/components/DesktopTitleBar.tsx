@@ -1,0 +1,197 @@
+import React, { useState } from 'react';
+import { 
+  Wifi, 
+  WifiOff, 
+  RefreshCw, 
+  Shield, 
+  Database, 
+  Lock, 
+  ChevronDown, 
+  Layers,
+  Languages,
+  Globe
+} from 'lucide-react';
+import { useAuth } from '../context/AuthContext.js';
+import { useLanguage } from '../context/LanguageContext.js';
+import { Role, SyncConfig } from '../types/index.js';
+
+interface DesktopTitleBarProps {
+  syncConfig: SyncConfig | null;
+  isOfflineMode: boolean;
+  onToggleOffline: () => void;
+  onTriggerSync: () => void;
+  onOpenSyncSettings: () => void;
+  isSyncing: boolean;
+}
+
+export const DesktopTitleBar: React.FC<DesktopTitleBarProps> = ({
+  syncConfig,
+  isOfflineMode,
+  onToggleOffline,
+  onTriggerSync,
+  onOpenSyncSettings,
+  isSyncing,
+}) => {
+  const { user, switchDemoRole } = useAuth();
+  const { language, setLanguage, t, isRtl } = useLanguage();
+  const [roleMenuOpen, setRoleMenuOpen] = useState(false);
+
+  const roleLabels: Record<Role, { name: string; label: string; color: string }> = {
+    super_admin: { 
+      name: language === 'ar' ? 'المدير العام' : 'Super Admin', 
+      label: language === 'ar' ? 'صلاحيات كاملة (د. طارق)' : 'Full Access (Tariq)', 
+      color: 'text-cyan-400 bg-cyan-950/60 border-cyan-800/60' 
+    },
+    hr_manager: { 
+      name: language === 'ar' ? 'مدير الموارد البشرية' : 'HR Manager', 
+      label: language === 'ar' ? 'الكوادر والعهد (ليلى)' : 'Personnel & Cards (Layla)', 
+      color: 'text-emerald-400 bg-emerald-950/60 border-emerald-800/60' 
+    },
+    payroll_officer: { 
+      name: language === 'ar' ? 'مسؤول الرواتب' : 'Payroll Officer', 
+      label: language === 'ar' ? 'المسيرات والبدلات (عمر)' : 'Salaries & Payroll (Omar)', 
+      color: 'text-amber-400 bg-amber-950/60 border-amber-800/60' 
+    },
+    auditor: { 
+      name: language === 'ar' ? 'مدقق الامتثال' : 'Auditor', 
+      label: language === 'ar' ? 'رقابة وقراءة فقط (نور)' : 'Compliance Read-Only (Nour)', 
+      color: 'text-indigo-400 bg-indigo-950/60 border-indigo-800/60' 
+    },
+  };
+
+  const currentRoleInfo = user ? roleLabels[user.role] : roleLabels.super_admin;
+
+  return (
+    <header className="h-10 bg-slate-950 border-b border-slate-800/80 flex items-center justify-between px-3 select-none text-xs text-slate-400 shrink-0 z-50">
+      {/* Side 1: Window controls & Desktop Identity */}
+      <div className="flex items-center gap-3">
+        {/* Electron Window Dots / Controls */}
+        <div className="flex items-center gap-1.5 shrink-0">
+          <div className="w-3 h-3 rounded-full bg-rose-500/80 hover:bg-rose-500 transition-colors cursor-pointer" title="Close" />
+          <div className="w-3 h-3 rounded-full bg-amber-500/80 hover:bg-amber-500 transition-colors cursor-pointer" title="Minimize" />
+          <div className="w-3 h-3 rounded-full bg-emerald-500/80 hover:bg-emerald-500 transition-colors cursor-pointer" title="Maximize" />
+        </div>
+
+        <div className={`flex items-center gap-2 border-slate-800 ${isRtl ? 'border-r pr-3' : 'border-l pl-3'}`}>
+          <span className="font-semibold text-slate-200 tracking-wide flex items-center gap-1.5">
+            <Lock className="w-3 h-3 text-cyan-400" />
+            <span>{t('app.desktop')}</span>
+          </span>
+          <span className="text-[10px] text-slate-500 font-mono">v2.5-sec</span>
+        </div>
+
+        {/* Database indicator */}
+        <div className="hidden lg:flex items-center gap-1.5 text-[11px] text-slate-400 bg-slate-900 px-2.5 py-0.5 rounded border border-slate-800">
+          <Database className="w-3 h-3 text-cyan-400" />
+          <span>{t('app.local_db')}</span>
+        </div>
+      </div>
+
+      {/* Middle: Connectivity & MongoDB Sync Controls */}
+      <div className="flex items-center gap-2">
+        {/* Network & Sync State */}
+        <button
+          onClick={onToggleOffline}
+          className={`flex items-center gap-1.5 px-2.5 py-1 rounded transition-colors text-[11px] border ${
+            isOfflineMode
+              ? 'bg-amber-950/40 text-amber-300 border-amber-800/60 hover:bg-amber-950/70'
+              : 'bg-emerald-950/30 text-emerald-300 border-emerald-800/50 hover:bg-emerald-950/50'
+          }`}
+          title={isOfflineMode ? 'تبديل للوضع المتصل' : 'محاكاة وضع عدم الاتصال'}
+        >
+          {isOfflineMode ? (
+            <>
+              <WifiOff className="w-3 h-3 text-amber-400" />
+              <span>{t('app.offline')}</span>
+            </>
+          ) : (
+            <>
+              <Wifi className="w-3 h-3 text-emerald-400" />
+              <span>{t('app.online')}</span>
+            </>
+          )}
+        </button>
+
+        {/* Sync Trigger Button */}
+        <button
+          onClick={onTriggerSync}
+          disabled={isSyncing || isOfflineMode}
+          className={`flex items-center gap-1.5 px-2.5 py-1 rounded border transition-colors text-[11px] ${
+            isSyncing
+              ? 'bg-cyan-950/50 text-cyan-300 border-cyan-800 animate-pulse'
+              : 'bg-slate-900 text-slate-300 border-slate-800 hover:border-cyan-700/60 hover:text-cyan-300'
+          } ${isOfflineMode ? 'opacity-40 cursor-not-allowed' : ''}`}
+          title="مزامنة التغييرات المحلية مع قاعدة بيانات MongoDB"
+        >
+          <RefreshCw className={`w-3 h-3 text-cyan-400 ${isSyncing ? 'animate-spin' : ''}`} />
+          <span>
+            {isSyncing ? t('app.syncing') : syncConfig?.pendingQueueCount ? `${t('app.sync_now')} (${syncConfig.pendingQueueCount})` : t('app.synced')}
+          </span>
+        </button>
+
+        <button
+          onClick={onOpenSyncSettings}
+          className="text-slate-500 hover:text-slate-300 p-1 rounded hover:bg-slate-800 transition-colors"
+          title="إعدادات مزامنة MongoDB"
+        >
+          <Layers className="w-3.5 h-3.5" />
+        </button>
+      </div>
+
+      {/* Side 2: Language Switcher & Administrative Role Switcher */}
+      <div className="flex items-center gap-2">
+        {/* Language Switcher Toggle */}
+        <button
+          onClick={() => setLanguage(language === 'ar' ? 'en' : 'ar')}
+          className="flex items-center gap-1.5 px-2.5 py-1 bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-800 hover:border-cyan-600 rounded text-[11px] font-semibold transition-colors"
+          title={language === 'ar' ? 'Switch to English' : 'التحويل إلى اللغة العربية'}
+        >
+          <Globe className="w-3 h-3 text-cyan-400" />
+          <span>{language === 'ar' ? 'English' : 'العربية'}</span>
+        </button>
+
+        {/* Role Switcher */}
+        <div className="relative">
+          <button
+            onClick={() => setRoleMenuOpen(!roleMenuOpen)}
+            className={`flex items-center gap-2 px-2.5 py-1 rounded border text-[11px] font-medium transition-colors ${currentRoleInfo.color}`}
+          >
+            <Shield className="w-3 h-3" />
+            <span>{currentRoleInfo.name}</span>
+            <ChevronDown className="w-3 h-3 opacity-70" />
+          </button>
+
+          {roleMenuOpen && (
+            <div 
+              className={`absolute ${isRtl ? 'left-0' : 'right-0'} mt-1 w-64 bg-slate-900 border border-slate-700 rounded-lg shadow-2xl py-1 z-50 text-slate-200`}
+              onClick={() => setRoleMenuOpen(false)}
+            >
+              <div className="px-3 py-1.5 border-b border-slate-800 text-[10px] uppercase font-bold text-slate-400 tracking-wider">
+                {t('app.switch_role')}
+              </div>
+              {(Object.keys(roleLabels) as Role[]).map((r) => {
+                const item = roleLabels[r];
+                const isSelected = user?.role === r;
+                return (
+                  <button
+                    key={r}
+                    onClick={() => switchDemoRole(r)}
+                    className={`w-full ${isRtl ? 'text-right' : 'text-left'} px-3 py-2 text-xs flex flex-col hover:bg-slate-800/80 transition-colors ${
+                      isSelected ? 'bg-cyan-950/40 text-cyan-300 font-semibold' : 'text-slate-300'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between">
+                      <span>{item.name}</span>
+                      {isSelected && <span className="text-[10px] text-cyan-400 font-mono">{t('app.active')}</span>}
+                    </div>
+                    <span className="text-[10px] text-slate-500">{item.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      </div>
+    </header>
+  );
+};

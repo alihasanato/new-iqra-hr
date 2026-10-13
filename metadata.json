@@ -1,0 +1,6 @@
+{
+  "name": "IQRA HR Portal",
+  "description": "Secure administrative HR desktop portal for employee management, role-based access control, encrypted records, audit logs, salary oversight, attendance tracking, and printable QR-verified ID cards.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
