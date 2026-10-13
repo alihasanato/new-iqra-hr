@@ -18,6 +18,7 @@ import {
 import { CustodyAsset, Employee } from '../types/index.js';
 import { useAuth } from '../context/AuthContext.js';
 import { useLanguage } from '../context/LanguageContext.js';
+import { SearchableSelect } from './SearchableSelect.js';
 
 interface CustodyAssetViewProps {
   employees: Employee[];
@@ -141,40 +142,47 @@ export const CustodyAssetView: React.FC<CustodyAssetViewProps> = ({
           </div>
 
           {/* Filter by Employee */}
-          <select
-            value={selectedEmployeeId}
-            onChange={e => setSelectedEmployeeId(e.target.value)}
-            className="bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-lg px-2.5 py-1.5 text-xs text-slate-700 dark:text-slate-300 focus:outline-none focus:border-cyan-500 shadow-xs"
-          >
-            <option value="ALL">جميع الموظفين (All Custodians)</option>
-            {employees.map(emp => (
-              <option key={emp.id} value={emp.id}>{emp.fullName} ({emp.id})</option>
-            ))}
-          </select>
+          <div className="w-56">
+            <SearchableSelect
+              value={selectedEmployeeId}
+              onChange={setSelectedEmployeeId}
+              options={[
+                { value: 'ALL', label: isRtl ? 'جميع الموظفين (All Custodians)' : 'All Custodians' },
+                ...employees.map(emp => ({
+                  value: emp.id,
+                  label: `${emp.fullName} (${emp.id})`,
+                  sublabel: emp.jobTitle,
+                }))
+              ]}
+              placeholder={isRtl ? 'تصفية بالموظف...' : 'Filter employee...'}
+            />
+          </div>
 
           {/* Filter by Category */}
-          <select
-            value={selectedCategory}
-            onChange={e => setSelectedCategory(e.target.value)}
-            className="bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-lg px-2.5 py-1.5 text-xs text-slate-700 dark:text-slate-300 focus:outline-none focus:border-cyan-500 shadow-xs"
-          >
-            <option value="ALL">جميع التصنيفات (All Categories)</option>
-            {categories.map(cat => (
-              <option key={cat} value={cat}>{cat}</option>
-            ))}
-          </select>
+          <div className="w-48">
+            <SearchableSelect
+              value={selectedCategory}
+              onChange={setSelectedCategory}
+              options={[
+                { value: 'ALL', label: isRtl ? 'جميع التصنيفات (All Categories)' : 'All Categories' },
+                ...categories.map(cat => ({ value: cat, label: cat }))
+              ]}
+              placeholder={isRtl ? 'تصفية بالتصنيف...' : 'Filter category...'}
+            />
+          </div>
 
           {/* Filter by Brand */}
-          <select
-            value={selectedBrand}
-            onChange={e => setSelectedBrand(e.target.value)}
-            className="bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-lg px-2.5 py-1.5 text-xs text-slate-700 dark:text-slate-300 focus:outline-none focus:border-cyan-500 shadow-xs"
-          >
-            <option value="ALL">جميع الشركات (All Brands)</option>
-            {brands.map(b => (
-              <option key={b} value={b}>{b}</option>
-            ))}
-          </select>
+          <div className="w-48">
+            <SearchableSelect
+              value={selectedBrand}
+              onChange={setSelectedBrand}
+              options={[
+                { value: 'ALL', label: isRtl ? 'جميع الشركات (All Brands)' : 'All Brands' },
+                ...brands.map(b => ({ value: b, label: b }))
+              ]}
+              placeholder={isRtl ? 'تصفية بالشركة...' : 'Filter brand...'}
+            />
+          </div>
 
           {/* Filter by Status */}
           <select

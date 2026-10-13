@@ -34,7 +34,21 @@ router.get('/', authenticate, (req: AuthenticatedRequest, res) => {
 
 // POST /api/salaries - Add salary compensation entry
 router.post('/', authenticate, requirePermission('salary:write'), (req: AuthenticatedRequest, res) => {
-  const { employeeId, payPeriod, baseSalary, allowances, deductions, currency, paymentStatus, notes } = req.body;
+  const { 
+    employeeId, 
+    payPeriod, 
+    baseSalary, 
+    financialBonus, 
+    responsibilityAllowance, 
+    absenceDeduction, 
+    advanceDeduction, 
+    total,
+    allowances, 
+    deductions, 
+    currency, 
+    paymentStatus, 
+    notes 
+  } = req.body;
 
   if (!employeeId || !payPeriod || baseSalary === undefined) {
     res.status(400).json({ error: 'employeeId, payPeriod, and baseSalary are required' });
@@ -48,15 +62,25 @@ router.post('/', authenticate, requirePermission('salary:write'), (req: Authenti
   }
 
   const base = Number(baseSalary) || 0;
-  const allow = Number(allowances) || 0;
-  const ded = Number(deductions) || 0;
-  const net = base + allow - ded;
+  const finBonus = Number(financialBonus) || 0;
+  const respAllow = Number(responsibilityAllowance) || 0;
+  const absDed = Number(absenceDeduction) || 0;
+  const advDed = Number(advanceDeduction) || 0;
+
+  const net = total !== undefined ? Number(total) : (base + finBonus + respAllow - absDed - advDed);
+  const allow = allowances !== undefined ? Number(allowances) : (finBonus + respAllow);
+  const ded = deductions !== undefined ? Number(deductions) : (absDed + advDed);
 
   const newRecord = db.addSalaryRecord({
     employeeId,
     employeeName: employee.fullName,
     payPeriod,
     baseSalary: base,
+    financialBonus: finBonus,
+    responsibilityAllowance: respAllow,
+    absenceDeduction: absDed,
+    advanceDeduction: advDed,
+    total: net,
     allowances: allow,
     deductions: ded,
     netSalary: net,
@@ -75,12 +99,17 @@ router.post('/', authenticate, requirePermission('salary:write'), (req: Authenti
     action: 'CREATE',
     entityType: 'Salary',
     entityId: newRecord.id,
-    details: `Generated payroll record for ${employee.fullName} (${payPeriod}) - Net: ${newRecord.currency} ${net}`,
+    details: `Generated payroll record for ${employee.fullName} (${payPeriod}) - Base: ${base}, Bonus: ${finBonus}, Allowance: ${respAllow}, AbsDed: ${absDed}, AdvDed: ${advDed}, Total: ${newRecord.currency} ${net}`,
     changes: {
       after: {
         employeeId,
         payPeriod,
         baseSalary: base,
+        financialBonus: finBonus,
+        responsibilityAllowance: respAllow,
+        absenceDeduction: absDed,
+        advanceDeduction: advDed,
+        total: net,
         netSalary: net,
         paymentStatus: newRecord.paymentStatus,
       },

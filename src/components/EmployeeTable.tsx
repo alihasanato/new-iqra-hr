@@ -18,6 +18,7 @@ import {
 import { Employee } from '../types/index.js';
 import { useAuth } from '../context/AuthContext.js';
 import { useLanguage } from '../context/LanguageContext.js';
+import { SearchableSelect } from './SearchableSelect.js';
 
 interface EmployeeTableProps {
   employees: Employee[];
@@ -88,17 +89,16 @@ export const EmployeeTable: React.FC<EmployeeTableProps> = ({
           </div>
 
           {/* Section Filter */}
-          <div className="flex items-center gap-1 text-xs text-slate-500 dark:text-slate-400">
-            <Filter className="w-3.5 h-3.5 text-slate-400" />
-            <select
+          <div className="w-48">
+            <SearchableSelect
               value={selectedSection}
-              onChange={(e) => setSelectedSection(e.target.value)}
-              className="bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-lg px-2.5 py-1.5 text-xs text-slate-700 dark:text-slate-300 focus:outline-none focus:border-cyan-500"
-            >
-              {sections.map(s => (
-                <option key={s} value={s}>{s === 'ALL' ? (isRtl ? 'جميع الأقسام' : 'All Sections') : s}</option>
-              ))}
-            </select>
+              onChange={setSelectedSection}
+              options={sections.map(s => ({
+                value: s,
+                label: s === 'ALL' ? (isRtl ? 'جميع الأقسام' : 'All Sections') : s,
+              }))}
+              placeholder={isRtl ? 'تصفية بالقسم...' : 'Filter section...'}
+            />
           </div>
 
           {/* Employment Type Filter */}

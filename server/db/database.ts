@@ -96,6 +96,11 @@ export interface SalaryRecord {
   employeeName: string;
   payPeriod: string; // e.g. "October 2026"
   baseSalary: number;
+  financialBonus: number; // Financial Bonus / مكافأة مالية
+  responsibilityAllowance: number; // Responsibility Allowance / بدل مسؤولية
+  absenceDeduction: number; // Absence Deduction / خصم غياب
+  advanceDeduction: number; // Advance Deduction / خصم سلفة
+  total: number; // Total / الإجمالي
   allowances: number;
   deductions: number;
   netSalary: number;
@@ -512,6 +517,11 @@ class DatabaseEngine {
           employeeName: 'زيد الحربي (Zaid Al-Harbi)',
           payPeriod: 'October 2026',
           baseSalary: 4800,
+          financialBonus: 350,
+          responsibilityAllowance: 250,
+          absenceDeduction: 150,
+          advanceDeduction: 200,
+          total: 5050,
           allowances: 600,
           deductions: 350,
           netSalary: 5050,
@@ -527,6 +537,11 @@ class DatabaseEngine {
           employeeName: 'أمينة المنصوري (Amina Mansouri)',
           payPeriod: 'October 2026',
           baseSalary: 3400,
+          financialBonus: 200,
+          responsibilityAllowance: 200,
+          absenceDeduction: 120,
+          advanceDeduction: 100,
+          total: 3580,
           allowances: 400,
           deductions: 220,
           netSalary: 3580,
@@ -915,7 +930,33 @@ class DatabaseEngine {
 
   // --- Salary ---
   public getSalaries(): SalaryRecord[] {
-    return this.data.salaries;
+    return this.data.salaries.map(s => {
+      const baseSalary = Number(s.baseSalary) || 0;
+      const financialBonus = Number(s.financialBonus) || 0;
+      const responsibilityAllowance = s.responsibilityAllowance !== undefined 
+        ? Number(s.responsibilityAllowance) 
+        : (Number(s.allowances) || 0) - financialBonus;
+      const absenceDeduction = Number(s.absenceDeduction) || 0;
+      const advanceDeduction = s.advanceDeduction !== undefined 
+        ? Number(s.advanceDeduction) 
+        : (Number(s.deductions) || 0) - absenceDeduction;
+      const total = s.total !== undefined 
+        ? Number(s.total) 
+        : (s.netSalary !== undefined ? Number(s.netSalary) : (baseSalary + financialBonus + responsibilityAllowance - absenceDeduction - advanceDeduction));
+      
+      return {
+        ...s,
+        baseSalary,
+        financialBonus,
+        responsibilityAllowance: Math.max(0, responsibilityAllowance),
+        absenceDeduction,
+        advanceDeduction: Math.max(0, advanceDeduction),
+        total,
+        allowances: s.allowances ?? (financialBonus + Math.max(0, responsibilityAllowance)),
+        deductions: s.deductions ?? (absenceDeduction + Math.max(0, advanceDeduction)),
+        netSalary: s.netSalary ?? total,
+      };
+    });
   }
 
   public addSalaryRecord(record: Omit<SalaryRecord, 'id' | 'createdAt'>): SalaryRecord {

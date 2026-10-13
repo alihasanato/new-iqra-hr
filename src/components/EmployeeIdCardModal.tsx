@@ -10,6 +10,7 @@ import {
   CheckCircle2,
   ExternalLink
 } from 'lucide-react';
+import QRCode from 'qrcode';
 import { Employee } from '../types/index.js';
 import { IqraLogo } from './IqraLogo.js';
 import { useLanguage } from '../context/LanguageContext.js';
@@ -33,16 +34,58 @@ export const EmployeeIdCardModal: React.FC<EmployeeIdCardModalProps> = ({
 
   useEffect(() => {
     if (!employee) return;
+    let isCancelled = false;
     setIsGenerating(true);
-    fetch(`/api/employees/${employee.id}/qr`)
-      .then(res => res.json())
-      .then(data => {
-        if (data.qrCodeDataUrl) {
-          setQrDataUrl(data.qrCodeDataUrl);
+
+    const generateQr = async () => {
+      const payload = JSON.stringify({
+        org: 'IQRA HR Portal',
+        empId: employee.id,
+        name: employee.fullName,
+        role: employee.jobTitle,
+        section: employee.section,
+        token: employee.qrCodeToken || `IQRA-VERIFY-${employee.id}`,
+        issued: employee.workingStartDate,
+        vUrl: `/verify?id=${employee.id}&token=${employee.qrCodeToken}`,
+      });
+
+      try {
+        const localUrl = await QRCode.toDataURL(payload, {
+          errorCorrectionLevel: 'H',
+          margin: 1,
+          width: 320,
+          color: {
+            dark: '#0077B6',
+            light: '#FFFFFF',
+          },
+        });
+        if (!isCancelled) {
+          setQrDataUrl(localUrl);
+          setIsGenerating(false);
         }
-      })
-      .catch(err => console.error('Failed to fetch QR code:', err))
-      .finally(() => setIsGenerating(false));
+      } catch (err) {
+        console.warn('Local QR error:', err);
+      }
+
+      try {
+        const res = await fetch(`/api/employees/${employee.id}/qr`);
+        if (res.ok) {
+          const data = await res.json();
+          if (data.qrCodeDataUrl && !isCancelled) {
+            setQrDataUrl(data.qrCodeDataUrl);
+          }
+        }
+      } catch (err) {
+        console.warn('Server QR fetch error:', err);
+      } finally {
+        if (!isCancelled) {
+          setIsGenerating(false);
+        }
+      }
+    };
+
+    generateQr();
+    return () => { isCancelled = true; };
   }, [employee]);
 
   if (!employee) return null;
@@ -129,13 +172,25 @@ export const EmployeeIdCardModal: React.FC<EmployeeIdCardModalProps> = ({
             {/* FRONT OF THE ID CARD (Standard CR-80: 3.375" x 2.125" / ~340px x 215px) */}
             {(activeSide === 'both' || activeSide === 'front') && (
               <div 
-                className="w-[340px] h-[215px] rounded-xl overflow-hidden shadow-2xl relative border border-cyan-500/30 flex flex-col justify-between text-slate-900 select-none bg-gradient-to-br from-white via-slate-50 to-cyan-50/50"
+                className="id-card-canvas w-[340px] h-[215px] rounded-xl overflow-hidden shadow-2xl relative border border-cyan-500/30 flex flex-col justify-between text-slate-900 select-none bg-gradient-to-br from-white via-slate-50 to-cyan-50/50"
                 style={{
                   boxShadow: '0 20px 35px -10px rgba(0, 180, 216, 0.25), 0 1px 3px rgba(0,0,0,0.1)',
+                  backgroundColor: '#f8fafc',
+                  backgroundImage: 'linear-gradient(135deg, #ffffff 0%, #f8fafc 50%, #ecfeff 100%)',
+                  WebkitPrintColorAdjust: 'exact',
+                  printColorAdjust: 'exact',
                 }}
               >
                 {/* Decorative Top Cyan Wave Banner */}
-                <div className="h-14 bg-gradient-to-r from-slate-900 via-cyan-950 to-slate-900 px-4 flex items-center justify-between text-white relative">
+                <div 
+                  className="h-14 px-4 flex items-center justify-between text-white relative"
+                  style={{
+                    backgroundColor: '#0f172a',
+                    backgroundImage: 'linear-gradient(to right, #0f172a 0%, #083344 50%, #0f172a 100%)',
+                    WebkitPrintColorAdjust: 'exact',
+                    printColorAdjust: 'exact',
+                  }}
+                >
                   <IqraLogo size="sm" showWordmark={true} />
                   
                   {/* Hologram Badge */}
@@ -215,20 +270,38 @@ export const EmployeeIdCardModal: React.FC<EmployeeIdCardModalProps> = ({
                 </div>
 
                 {/* Bottom Guilloche Stripe */}
-                <div className="h-2 bg-gradient-to-r from-cyan-600 via-sky-400 to-cyan-600" />
+                <div 
+                  className="h-2"
+                  style={{
+                    backgroundColor: '#0891b2',
+                    backgroundImage: 'linear-gradient(to right, #0891b2 0%, #38bdf8 50%, #0891b2 100%)',
+                    WebkitPrintColorAdjust: 'exact',
+                    printColorAdjust: 'exact',
+                  }}
+                />
               </div>
             )}
 
             {/* BACK OF THE ID CARD (Standard CR-80) */}
             {(activeSide === 'both' || activeSide === 'back') && (
               <div 
-                className="w-[340px] h-[215px] rounded-xl overflow-hidden shadow-2xl relative border border-slate-300 flex flex-col justify-between text-slate-900 select-none bg-white"
+                className="id-card-canvas w-[340px] h-[215px] rounded-xl overflow-hidden shadow-2xl relative border border-slate-300 flex flex-col justify-between text-slate-900 select-none bg-white"
                 style={{
                   boxShadow: '0 20px 35px -10px rgba(0, 0, 0, 0.15)',
+                  backgroundColor: '#ffffff',
+                  WebkitPrintColorAdjust: 'exact',
+                  printColorAdjust: 'exact',
                 }}
               >
                 {/* Simulated Magnetic Stripe */}
-                <div className="h-9 bg-slate-900 w-full mt-3" />
+                <div 
+                  className="h-9 w-full mt-3"
+                  style={{
+                    backgroundColor: '#0f172a',
+                    WebkitPrintColorAdjust: 'exact',
+                    printColorAdjust: 'exact',
+                  }}
+                />
 
                 {/* Information & Policies */}
                 <div className="px-5 py-2 text-[8px] text-slate-600 leading-tight">

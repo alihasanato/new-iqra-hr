@@ -68,8 +68,8 @@ router.get('/:id', authenticate, (req: AuthenticatedRequest, res) => {
   res.json({ employee, sensitiveFieldsAccessible: allowSensitive });
 });
 
-// GET /api/employees/:id/qr - QR Code image & verification payload
-router.get('/:id/qr', authenticate, async (req: AuthenticatedRequest, res) => {
+// GET /api/employees/:id/qr - QR Code image & verification payload (publicly verifiable)
+router.get('/:id/qr', async (req, res) => {
   const employee = db.getEmployeeById(req.params.id, { decryptSensitive: false });
   if (!employee) {
     res.status(404).json({ error: 'Employee not found' });

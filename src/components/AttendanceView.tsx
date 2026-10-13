@@ -14,6 +14,7 @@ import {
 import { AttendanceRecord, Employee } from '../types/index.js';
 import { useAuth } from '../context/AuthContext.js';
 import { useLanguage } from '../context/LanguageContext.js';
+import { SearchableSelect } from './SearchableSelect.js';
 
 interface AttendanceViewProps {
   employees: Employee[];
@@ -132,18 +133,20 @@ export const AttendanceView: React.FC<AttendanceViewProps> = ({ employees }) => 
       {/* Filter and Actions Bar */}
       <div className="flex flex-wrap items-center justify-between gap-3 bg-white dark:bg-slate-900/60 p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm transition-colors">
         <div className="flex flex-wrap items-center gap-3">
-          <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
-            <Filter className="w-3.5 h-3.5 text-slate-400" />
-            <select
+          <div className="w-56">
+            <SearchableSelect
               value={selectedEmployee}
-              onChange={e => setSelectedEmployee(e.target.value)}
-              className="bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-lg px-2.5 py-1.5 text-xs text-slate-700 dark:text-slate-300 focus:outline-none focus:border-cyan-500 shadow-xs"
-            >
-              <option value="ALL">جميع الموظفين (All Employees)</option>
-              {employees.map(e => (
-                <option key={e.id} value={e.id}>{e.fullName} ({e.id})</option>
-              ))}
-            </select>
+              onChange={setSelectedEmployee}
+              options={[
+                { value: 'ALL', label: isRtl ? 'جميع الموظفين (All Employees)' : 'All Employees' },
+                ...employees.map(e => ({
+                  value: e.id,
+                  label: `${e.fullName} (${e.id})`,
+                  sublabel: e.jobTitle,
+                }))
+              ]}
+              placeholder={isRtl ? 'تصفية بالموظف...' : 'Filter by employee...'}
+            />
           </div>
 
           <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
@@ -196,17 +199,18 @@ export const AttendanceView: React.FC<AttendanceViewProps> = ({ employees }) => 
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
               <div>
                 <label className="block text-slate-600 dark:text-slate-400 mb-1 font-semibold">{t('field.fullName')} *</label>
-                <select
-                  required
+                <SearchableSelect
                   value={formEmployeeId}
-                  onChange={e => setFormEmployeeId(e.target.value)}
-                  className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-slate-900 dark:text-slate-100 focus:outline-none focus:border-cyan-500 shadow-xs"
-                >
-                  <option value="">{isRtl ? 'اختر الموظف...' : 'Select Employee...'}</option>
-                  {employees.map(e => (
-                    <option key={e.id} value={e.id}>{e.fullName} ({e.id})</option>
-                  ))}
-                </select>
+                  onChange={setFormEmployeeId}
+                  options={employees.map(e => ({
+                    value: e.id,
+                    label: `${e.fullName} (${e.id})`,
+                    sublabel: e.jobTitle,
+                  }))}
+                  placeholder={isRtl ? 'ابحث واختر الموظف...' : 'Search & select employee...'}
+                  searchPlaceholder={isRtl ? 'اكتب اسم الموظف أو الكود...' : 'Type employee name or ID...'}
+                  required
+                />
               </div>
 
               <div>

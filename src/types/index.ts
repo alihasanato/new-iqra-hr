@@ -91,6 +91,11 @@ export interface SalaryRecord {
   employeeName: string;
   payPeriod: string;
   baseSalary: number;
+  financialBonus: number; // Financial Bonus / مكافأة مالية
+  responsibilityAllowance: number; // Responsibility Allowance / بدل مسؤولية
+  absenceDeduction: number; // Absence Deduction / خصم غياب
+  advanceDeduction: number; // Advance Deduction / خصم سلفة
+  total: number; // Total / الإجمالي
   allowances: number;
   deductions: number;
   netSalary: number;

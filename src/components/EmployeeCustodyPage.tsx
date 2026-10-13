@@ -21,6 +21,7 @@ import { useAuth } from '../context/AuthContext.js';
 import { useLanguage } from '../context/LanguageContext.js';
 import { IqraLogo } from './IqraLogo.js';
 import { ConfirmDialog } from './ConfirmDialog.js';
+import { SearchableSelect } from './SearchableSelect.js';
 
 interface EmployeeCustodyPageProps {
   employee: Employee;
@@ -421,66 +422,30 @@ export const EmployeeCustodyPage: React.FC<EmployeeCustodyPageProps> = ({
 
               {/* Dynamic Category List */}
               <div>
-                <div className="flex items-center justify-between mb-1">
-                  <label className="text-slate-600 dark:text-slate-400 font-semibold">{t('asset.category')} *</label>
-                  <button
-                    type="button"
-                    onClick={() => setIsAddingNewCategory(!isAddingNewCategory)}
-                    className="text-[11px] text-cyan-700 dark:text-cyan-400 hover:underline"
-                  >
-                    {isAddingNewCategory ? 'اختيار من القائمة' : '+ تصنيف جديد'}
-                  </button>
-                </div>
-                {isAddingNewCategory ? (
-                  <input
-                    type="text"
-                    required
-                    value={newCategoryInput}
-                    onChange={e => setNewCategoryInput(e.target.value)}
-                    placeholder="تصنيف جديد (مثال: أجهزة لوحية)"
-                    className="w-full bg-slate-50 dark:bg-slate-950 border border-cyan-400 rounded-lg px-3 py-2 text-slate-900 dark:text-slate-100 focus:outline-none shadow-xs"
-                  />
-                ) : (
-                  <select
-                    value={category}
-                    onChange={e => setCategory(e.target.value)}
-                    className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-slate-900 dark:text-slate-100 focus:outline-none focus:border-cyan-500 shadow-xs"
-                  >
-                    {categories.map(c => <option key={c} value={c}>{c}</option>)}
-                  </select>
-                )}
+                <label className="block text-slate-600 dark:text-slate-400 mb-1 font-semibold">{t('asset.category')} *</label>
+                <SearchableSelect
+                  value={category}
+                  onChange={setCategory}
+                  options={categories}
+                  allowCustom={true}
+                  placeholder={isRtl ? 'اختر أو اكتب تصنيفاً...' : 'Select or type category...'}
+                  searchPlaceholder={isRtl ? 'ابحث أو أضف تصنيفاً جديداً...' : 'Search or type new category...'}
+                  required
+                />
               </div>
 
               {/* Dynamic Brand List */}
               <div>
-                <div className="flex items-center justify-between mb-1">
-                  <label className="text-slate-600 dark:text-slate-400 font-semibold">{t('asset.brand')} *</label>
-                  <button
-                    type="button"
-                    onClick={() => setIsAddingNewBrand(!isAddingNewBrand)}
-                    className="text-[11px] text-cyan-700 dark:text-cyan-400 hover:underline"
-                  >
-                    {isAddingNewBrand ? 'اختيار من القائمة' : '+ علامة جديدة'}
-                  </button>
-                </div>
-                {isAddingNewBrand ? (
-                  <input
-                    type="text"
-                    required
-                    value={newBrandInput}
-                    onChange={e => setNewBrandInput(e.target.value)}
-                    placeholder="علامة تجارية جديدة (مثال: Sony)"
-                    className="w-full bg-slate-50 dark:bg-slate-950 border border-cyan-400 rounded-lg px-3 py-2 text-slate-900 dark:text-slate-100 focus:outline-none shadow-xs"
-                  />
-                ) : (
-                  <select
-                    value={brand}
-                    onChange={e => setBrand(e.target.value)}
-                    className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-slate-900 dark:text-slate-100 focus:outline-none focus:border-cyan-500 shadow-xs"
-                  >
-                    {brands.map(b => <option key={b} value={b}>{b}</option>)}
-                  </select>
-                )}
+                <label className="block text-slate-600 dark:text-slate-400 mb-1 font-semibold">{t('asset.brand')} *</label>
+                <SearchableSelect
+                  value={brand}
+                  onChange={setBrand}
+                  options={brands}
+                  allowCustom={true}
+                  placeholder={isRtl ? 'اختر أو اكتب علامة تجارية...' : 'Select or type brand...'}
+                  searchPlaceholder={isRtl ? 'ابحث أو أضف علامة تجارية جديدة...' : 'Search or type new brand...'}
+                  required
+                />
               </div>
 
               {/* Unique Serial Number */}
