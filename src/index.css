@@ -4,13 +4,23 @@
 
 @layer base {
   body {
-    font-family: 'Cairo', 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    font-family:
+      "Cairo",
+      "Plus Jakarta Sans",
+      system-ui,
+      -apple-system,
+      BlinkMacSystemFont,
+      "Segoe UI",
+      Roboto,
+      sans-serif;
     user-select: none;
     -webkit-user-select: none;
   }
-  
-  code, pre, .font-mono {
-    font-family: 'JetBrains Mono', monospace;
+
+  code,
+  pre,
+  .font-mono {
+    font-family: "JetBrains Mono", monospace;
   }
 
   /* Custom subtle scrollbar */
@@ -58,8 +68,9 @@
     print-color-adjust: exact !important;
     color-adjust: exact !important;
   }
-  
-  html, body {
+
+  html,
+  body {
     background: #ffffff !important;
     color: #0f172a !important;
     margin: 0 !important;
@@ -74,9 +85,9 @@
   }
 
   /* Reveal printable card & receipt areas */
-  #printable-id-card-area, 
+  #printable-id-card-area,
   #printable-id-card-area *,
-  #printable-asset-receipt-area, 
+  #printable-asset-receipt-area,
   #printable-asset-receipt-area * {
     visibility: visible;
   }

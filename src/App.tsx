@@ -1,23 +1,25 @@
-import React, { useState, useEffect } from 'react';
-import { AuthProvider, useAuth } from './context/AuthContext.js';
-import { LanguageProvider, useLanguage } from './context/LanguageContext.js';
-import { ThemeProvider, useTheme } from './context/ThemeContext.js';
-import { DesktopTitleBar } from './components/DesktopTitleBar.js';
-import { Navigation, ActiveTab } from './components/Navigation.js';
-import { EmployeeTable } from './components/EmployeeTable.js';
-import { EmployeeDetailPage } from './components/EmployeeDetailPage.js';
-import { EmployeeFormPage } from './components/EmployeeFormPage.js';
-import { EmployeeCustodyPage } from './components/EmployeeCustodyPage.js';
-import { EmployeeIdCardPage } from './components/EmployeeIdCardPage.js';
-import { QrVerificationPage } from './components/QrVerificationPage.js';
-import { CustodyAssetView } from './components/CustodyAssetView.js';
-import { AttendanceView } from './components/AttendanceView.js';
-import { SalaryView } from './components/SalaryView.js';
-import { AuditLogView } from './components/AuditLogView.js';
-import { SyncSettingsPage } from './components/SyncSettingsPage.js';
-import { ImportExportPage } from './components/ImportExportPage.js';
-import { ConfirmDialog } from './components/ConfirmDialog.js';
-import { Employee, SyncConfig } from './types/index.js';
+import React, { useState, useEffect } from "react";
+import { AuthProvider, useAuth } from "./context/AuthContext.js";
+import { LanguageProvider, useLanguage } from "./context/LanguageContext.js";
+import { ThemeProvider, useTheme } from "./context/ThemeContext.js";
+import { DesktopTitleBar } from "./components/DesktopTitleBar.js";
+import { Navigation, ActiveTab } from "./components/Navigation.js";
+import { EmployeeTable } from "./components/EmployeeTable.js";
+import { EmployeeDetailPage } from "./components/EmployeeDetailPage.js";
+import { EmployeeFormPage } from "./components/EmployeeFormPage.js";
+import { EmployeeCustodyPage } from "./components/EmployeeCustodyPage.js";
+import { EmployeeIdCardPage } from "./components/EmployeeIdCardPage.js";
+import { QrVerificationPage } from "./components/QrVerificationPage.js";
+import { CustodyAssetView } from "./components/CustodyAssetView.js";
+import { AttendanceView } from "./components/AttendanceView.js";
+import { SalaryView } from "./components/SalaryView.js";
+import { AuditLogView } from "./components/AuditLogView.js";
+import { SyncSettingsPage } from "./components/SyncSettingsPage.js";
+import { ImportExportPage } from "./components/ImportExportPage.js";
+import { LoginPage } from "./components/LoginPage.js";
+import { UsersPage } from "./components/UsersPage.js";
+import { ConfirmDialog } from "./components/ConfirmDialog.js";
+import { Employee, SyncConfig } from "./types/index.js";
 
 function Dashboard() {
   const { authFetch, user } = useAuth();
@@ -25,7 +27,7 @@ function Dashboard() {
   const { isDark } = useTheme();
 
   // Navigation tab & page state
-  const [activeTab, setActiveTab] = useState<ActiveTab>('employees');
+  const [activeTab, setActiveTab] = useState<ActiveTab>("employees");
   const [employees, setEmployees] = useState<Employee[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [syncConfig, setSyncConfig] = useState<SyncConfig | null>(null);
@@ -34,20 +36,33 @@ function Dashboard() {
 
   // Dedicated Page Routing States (Replacing Modals with Pages)
   const [detailEmployee, setDetailEmployee] = useState<Employee | null>(null);
-  const [editingEmployee, setEditingEmployee] = useState<Employee | null | undefined>(undefined); // null = new, undefined = none
+  const [editingEmployee, setEditingEmployee] = useState<
+    Employee | null | undefined
+  >(undefined); // null = new, undefined = none
   const [custodyEmployee, setCustodyEmployee] = useState<Employee | null>(null);
   const [cardEmployee, setCardEmployee] = useState<Employee | null>(null);
-  const [verifyTarget, setVerifyTarget] = useState<{ empId: string; token: string } | null>(null);
+  const [verifyTarget, setVerifyTarget] = useState<{
+    empId: string;
+    token: string;
+  } | null>(null);
   const [isSyncPageOpen, setIsSyncPageOpen] = useState<boolean>(false);
   const [isImportPageOpen, setIsImportPageOpen] = useState<boolean>(false);
 
   // Custom Themed Confirmation Modal State (Replacing window.confirm / native popups)
-  const [employeeToDelete, setEmployeeToDelete] = useState<Employee | null>(null);
+  const [employeeToDelete, setEmployeeToDelete] = useState<Employee | null>(
+    null,
+  );
 
   // Toast / notification
-  const [notification, setNotification] = useState<{ message: string; type: 'success' | 'info' | 'error' } | null>(null);
+  const [notification, setNotification] = useState<{
+    message: string;
+    type: "success" | "info" | "error";
+  } | null>(null);
 
-  const showToast = (message: string, type: 'success' | 'info' | 'error' = 'success') => {
+  const showToast = (
+    message: string,
+    type: "success" | "info" | "error" = "success",
+  ) => {
     setNotification({ message, type });
     setTimeout(() => setNotification(null), 3500);
   };
@@ -55,14 +70,19 @@ function Dashboard() {
   const fetchEmployees = async () => {
     setIsLoading(true);
     try {
-      const res = await authFetch('/api/employees');
+      const res = await authFetch("/api/employees");
       if (res.ok) {
         const data = await res.json();
         setEmployees(data.employees || []);
       }
     } catch (err) {
-      console.error('Failed to load employees:', err);
-      showToast(isRtl ? 'تعذر جلب الموظفين عبر الشبكة. يتم استخدام النسخة المحلية.' : 'Network error loading employees. Using offline cache.', 'info');
+      console.error("Failed to load employees:", err);
+      showToast(
+        isRtl
+          ? "تعذر جلب الموظفين عبر الشبكة. يتم استخدام النسخة المحلية."
+          : "Network error loading employees. Using offline cache.",
+        "info",
+      );
     } finally {
       setIsLoading(false);
     }
@@ -70,13 +90,13 @@ function Dashboard() {
 
   const fetchSyncStatus = async () => {
     try {
-      const res = await authFetch('/api/sync/status');
+      const res = await authFetch("/api/sync/status");
       if (res.ok) {
         const data = await res.json();
         setSyncConfig(data);
       }
     } catch (err) {
-      console.error('Failed to fetch sync status:', err);
+      console.error("Failed to fetch sync status:", err);
     }
   };
 
@@ -90,67 +110,127 @@ function Dashboard() {
     const nextState = !isOfflineMode;
     setIsOfflineMode(nextState);
     if (nextState) {
-      showToast(isRtl ? 'تم التحويل لوضع عدم الاتصال. تحفظ التعديلات في SQLite محلياً.' : 'Switched to Offline Mode. Changes will queue locally in SQLite.', 'info');
+      showToast(
+        isRtl
+          ? "تم التحويل لوضع عدم الاتصال. تحفظ التعديلات في SQLite محلياً."
+          : "Switched to Offline Mode. Changes will queue locally in SQLite.",
+        "info",
+      );
     } else {
-      showToast(isRtl ? 'تم الاتصال بالإنترنت والمزامنة مع خوادم MongoDB السحابية.' : 'Switched to Online Mode. Connected to remote MongoDB Cloud Replica.', 'success');
-      handleTriggerSync();
+      showToast(
+        isRtl
+          ? "تم الاتصال بالإنترنت والمزامنة مع خوادم MongoDB السحابية."
+          : "Switched to Online Mode. Connected to remote MongoDB Cloud Replica.",
+        "success",
+      );
+      handleTriggerSync(true);
     }
   };
 
   // Trigger Sync with MongoDB
-  const handleTriggerSync = async () => {
-    if (isOfflineMode) {
-      showToast(isRtl ? 'لا يمكن المزامنة في وضع عدم الاتصال.' : 'Cannot sync while in Offline Mode.', 'error');
+  const handleTriggerSync = async (allowOnlineTransition = false) => {
+    if (isOfflineMode && !allowOnlineTransition) {
+      showToast(
+        isRtl
+          ? "لا يمكن المزامنة في وضع عدم الاتصال."
+          : "Cannot sync while in Offline Mode.",
+        "error",
+      );
       return;
     }
     setIsSyncing(true);
     try {
-      const res = await authFetch('/api/sync/trigger', { method: 'POST' });
-      if (res.ok) {
-        showToast(isRtl ? 'اكتملت مزامنة SQLite و MongoDB السحابية بنجاح.' : 'Bidirectional SQLite & MongoDB synchronization completed.', 'success');
-        fetchEmployees();
-        fetchSyncStatus();
+      const res = await authFetch("/api/sync/trigger", { method: "POST" });
+      if (!res.ok) {
+        const data = (await res.json().catch(() => null)) as {
+          error?: string;
+        } | null;
+        showToast(
+          data?.error ||
+            (isRtl ? "فشلت مزامنة MongoDB." : "MongoDB sync failed."),
+          "error",
+        );
+        await fetchSyncStatus();
+        return;
       }
+
+      const data = (await res.json()) as { synchronizedRecords?: number };
+      showToast(
+        isRtl
+          ? `اكتملت مزامنة MongoDB بنجاح (${data.synchronizedRecords ?? 0} سجل).`
+          : `MongoDB sync completed (${data.synchronizedRecords ?? 0} records).`,
+        "success",
+      );
+      await fetchEmployees();
+      await fetchSyncStatus();
     } catch (err) {
-      showToast(isRtl ? 'خطأ في عملية المزامنة.' : 'Sync request error.', 'error');
+      console.error("MongoDB sync request failed:", err);
+      showToast(
+        isRtl ? "خطأ في عملية المزامنة." : "Sync request error.",
+        "error",
+      );
+      await fetchSyncStatus();
     } finally {
-      setTimeout(() => setIsSyncing(false), 900);
+      setIsSyncing(false);
     }
   };
 
   // Save Sync Configuration
   const handleSaveSyncConfig = async (updated: Partial<SyncConfig>) => {
-    const res = await authFetch('/api/sync/config', {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
+    const res = await authFetch("/api/sync/config", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
       body: JSON.stringify(updated),
     });
-    if (res.ok) {
-      fetchSyncStatus();
-      showToast(isRtl ? 'تم تحديث إعدادات مزامنة MongoDB.' : 'MongoDB sync configuration updated.', 'success');
+    if (!res.ok) {
+      const data = (await res.json().catch(() => null)) as {
+        error?: string;
+      } | null;
+      throw new Error(
+        data?.error ||
+          (isRtl
+            ? "فشل تحديث إعدادات مزامنة MongoDB."
+            : "Failed to update MongoDB sync settings."),
+      );
     }
+    await fetchSyncStatus();
+    showToast(
+      isRtl
+        ? "تم تحديث إعدادات مزامنة MongoDB."
+        : "MongoDB sync configuration updated.",
+      "success",
+    );
   };
 
   // Save / Update Employee
-  const handleSaveEmployee = async (formData: Partial<Employee>, andOpenAssets = false): Promise<boolean> => {
+  const handleSaveEmployee = async (
+    formData: Partial<Employee>,
+    andOpenAssets = false,
+  ): Promise<boolean> => {
     try {
       const isEdit = Boolean(editingEmployee);
-      const url = isEdit ? `/api/employees/${editingEmployee!.id}` : '/api/employees';
-      const method = isEdit ? 'PUT' : 'POST';
+      const url = isEdit
+        ? `/api/employees/${editingEmployee!.id}`
+        : "/api/employees";
+      const method = isEdit ? "PUT" : "POST";
 
       const res = await authFetch(url, {
         method,
-        headers: { 'Content-Type': 'application/json' },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify(formData),
       });
 
       if (res.ok) {
         const data = await res.json();
         showToast(
-          isEdit 
-            ? (isRtl ? 'تم تحديث بيانات الموظف بنجاح.' : 'Employee record updated successfully.') 
-            : (isRtl ? 'تم تسجيل وتشفير الموظف الجديد بنجاح.' : 'New employee created & encrypted.'),
-          'success'
+          isEdit
+            ? isRtl
+              ? "تم تحديث بيانات الموظف بنجاح."
+              : "Employee record updated successfully."
+            : isRtl
+              ? "تم تسجيل وتشفير الموظف الجديد بنجاح."
+              : "New employee created & encrypted.",
+          "success",
         );
         fetchEmployees();
         fetchSyncStatus();
@@ -166,7 +246,7 @@ function Dashboard() {
       }
       return false;
     } catch (err) {
-      console.error('Save error:', err);
+      console.error("Save error:", err);
       return false;
     }
   };
@@ -175,16 +255,26 @@ function Dashboard() {
   const executeDeleteEmployee = async () => {
     if (!employeeToDelete) return;
     try {
-      const res = await authFetch(`/api/employees/${employeeToDelete.id}`, { method: 'DELETE' });
+      const res = await authFetch(`/api/employees/${employeeToDelete.id}`, {
+        method: "DELETE",
+      });
       if (res.ok) {
-        showToast(isRtl ? `تم حذف سجل الموظف ${employeeToDelete.id}.` : `Employee ${employeeToDelete.id} deleted.`, 'info');
+        showToast(
+          isRtl
+            ? `تم حذف سجل الموظف ${employeeToDelete.id}.`
+            : `Employee ${employeeToDelete.id} deleted.`,
+          "info",
+        );
         fetchEmployees();
         fetchSyncStatus();
       } else {
-        showToast(isRtl ? 'فشل حذف الموظف.' : 'Failed to delete employee.', 'error');
+        showToast(
+          isRtl ? "فشل حذف الموظف." : "Failed to delete employee.",
+          "error",
+        );
       }
     } catch (err) {
-      showToast('Network error.', 'error');
+      showToast("Network error.", "error");
     } finally {
       setEmployeeToDelete(null);
     }
@@ -192,8 +282,13 @@ function Dashboard() {
 
   // Export CSV
   const handleExportCsv = () => {
-    window.location.href = '/api/import-export/export-csv';
-    showToast(isRtl ? 'جاري تصدير جميع السجلات والمهام كملف CSV...' : 'Exporting all 28-field records to CSV...', 'info');
+    window.location.href = "/api/import-export/export-csv";
+    showToast(
+      isRtl
+        ? "جاري تصدير جميع السجلات والمهام كملف CSV..."
+        : "Exporting all 28-field records to CSV...",
+      "info",
+    );
   };
 
   // Reset all sub-page states when navigating from the top bar
@@ -208,32 +303,33 @@ function Dashboard() {
   };
 
   // Compute active navigation indicator
-  const computedActiveTab: ActiveTab = 
-    isSyncPageOpen 
-      ? 'sync-settings'
-      : isImportPageOpen 
-      ? 'import-csv'
-      : detailEmployee 
-      ? 'employee-detail' 
-      : editingEmployee !== undefined 
-      ? 'employee-form' 
-      : custodyEmployee 
-      ? 'employee-custody' 
-      : cardEmployee 
-      ? 'employee-card' 
-      : activeTab;
+  const computedActiveTab: ActiveTab = isSyncPageOpen
+    ? "sync-settings"
+    : isImportPageOpen
+      ? "import-csv"
+      : detailEmployee
+        ? "employee-detail"
+        : editingEmployee !== undefined
+          ? "employee-form"
+          : custodyEmployee
+            ? "employee-custody"
+            : cardEmployee
+              ? "employee-card"
+              : activeTab;
 
   return (
     <div className="flex flex-col h-screen w-screen bg-slate-50 dark:bg-slate-950 text-slate-800 dark:text-slate-100 overflow-hidden font-sans transition-colors duration-200">
       {/* Toast Notification */}
       {notification && (
-        <div className={`fixed top-12 ${isRtl ? 'left-6' : 'right-6'} z-50 px-4 py-2.5 rounded-xl border shadow-xl text-xs flex items-center gap-2 animate-in slide-in-from-top-2 ${
-          notification.type === 'success' 
-            ? 'bg-cyan-50 dark:bg-cyan-950/90 border-cyan-300 dark:border-cyan-500 text-cyan-900 dark:text-cyan-200' 
-            : notification.type === 'info'
-            ? 'bg-slate-100 dark:bg-slate-900 border-slate-300 dark:border-slate-700 text-slate-800 dark:text-slate-200'
-            : 'bg-rose-50 dark:bg-rose-950/90 border-rose-300 dark:border-rose-500 text-rose-900 dark:text-rose-200'
-        }`}>
+        <div
+          className={`fixed top-12 ${isRtl ? "left-6" : "right-6"} z-50 px-4 py-2.5 rounded-xl border shadow-xl text-xs flex items-center gap-2 animate-in slide-in-from-top-2 ${
+            notification.type === "success"
+              ? "bg-cyan-50 dark:bg-cyan-950/90 border-cyan-300 dark:border-cyan-500 text-cyan-900 dark:text-cyan-200"
+              : notification.type === "info"
+                ? "bg-slate-100 dark:bg-slate-900 border-slate-300 dark:border-slate-700 text-slate-800 dark:text-slate-200"
+                : "bg-rose-50 dark:bg-rose-950/90 border-rose-300 dark:border-rose-500 text-rose-900 dark:text-rose-200"
+          }`}
+        >
           <span>{notification.message}</span>
         </div>
       )}
@@ -269,7 +365,7 @@ function Dashboard() {
         }}
         onOpenVerify={() => {
           setVerifyTarget(null);
-          handleSelectPrimaryTab('verify');
+          handleSelectPrimaryTab("verify");
         }}
       />
 
@@ -319,7 +415,7 @@ function Dashboard() {
             onOpenVerify={(empId, token) => {
               setCardEmployee(null);
               setVerifyTarget({ empId, token });
-              setActiveTab('verify');
+              setActiveTab("verify");
             }}
           />
         ) : isSyncPageOpen ? (
@@ -346,7 +442,7 @@ function Dashboard() {
           /* STANDARD DIRECTORY & METRIC VIEWS                        */
           /* ======================================================== */
           <>
-            {activeTab === 'employees' && (
+            {activeTab === "employees" && (
               <EmployeeTable
                 employees={employees}
                 isLoading={isLoading}
@@ -360,31 +456,29 @@ function Dashboard() {
               />
             )}
 
-            {activeTab === 'assets' && (
+            {activeTab === "assets" && (
               <CustodyAssetView
                 employees={employees}
                 onOpenManageEmployeeAssets={setCustodyEmployee}
               />
             )}
 
-            {activeTab === 'attendance' && (
+            {activeTab === "attendance" && (
               <AttendanceView employees={employees} />
             )}
 
-            {activeTab === 'salaries' && (
-              <SalaryView employees={employees} />
-            )}
+            {activeTab === "salaries" && <SalaryView employees={employees} />}
 
-            {activeTab === 'audit' && (
-              <AuditLogView />
-            )}
+            {activeTab === "audit" && <AuditLogView />}
 
-            {activeTab === 'verify' && (
+            {activeTab === "users" && <UsersPage />}
+
+            {activeTab === "verify" && (
               <QrVerificationPage
                 initialEmpId={verifyTarget?.empId}
                 initialToken={verifyTarget?.token}
                 employees={employees}
-                onBack={() => setActiveTab('employees')}
+                onBack={() => setActiveTab("employees")}
               />
             )}
           </>
@@ -397,14 +491,14 @@ function Dashboard() {
       <ConfirmDialog
         isOpen={Boolean(employeeToDelete)}
         variant="danger"
-        title={isRtl ? 'تأكيد حذف سجل الموظف' : 'Confirm Employee Deletion'}
+        title={isRtl ? "تأكيد حذف سجل الموظف" : "Confirm Employee Deletion"}
         message={
           isRtl
             ? `هل أنت متأكد تماماً من رغبتك في حذف ملف الموظف "${employeeToDelete?.fullName}" (${employeeToDelete?.id})؟ سيتم توثيق عملية الحذف هذه والتوقيع عليها رقمياً في سجل الرقابة المشفر.`
             : `Are you sure you want to permanently delete record for "${employeeToDelete?.fullName}" (${employeeToDelete?.id})? This operation will be signed and recorded in the audit trail.`
         }
-        confirmLabel={isRtl ? 'تأكيد الحذف' : 'Delete Record'}
-        cancelLabel={isRtl ? 'إلغاء' : 'Cancel'}
+        confirmLabel={isRtl ? "تأكيد الحذف" : "Delete Record"}
+        cancelLabel={isRtl ? "إلغاء" : "Cancel"}
         onConfirm={executeDeleteEmployee}
         onCancel={() => setEmployeeToDelete(null)}
       />
@@ -412,12 +506,26 @@ function Dashboard() {
   );
 }
 
+function AppContent() {
+  const { isLoading, user } = useAuth();
+
+  if (isLoading) {
+    return (
+      <div className="flex h-screen items-center justify-center bg-slate-50 text-sm text-slate-500 dark:bg-slate-950 dark:text-slate-400">
+        Loading...
+      </div>
+    );
+  }
+
+  return user ? <Dashboard /> : <LoginPage />;
+}
+
 export default function App() {
   return (
     <ThemeProvider>
       <LanguageProvider>
         <AuthProvider>
-          <Dashboard />
+          <AppContent />
         </AuthProvider>
       </LanguageProvider>
     </ThemeProvider>

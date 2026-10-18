@@ -1,10 +1,54 @@
 // Electron main process for IQRA HR Desktop Application
-const { app, BrowserWindow, ipcMain, Menu } = require('electron');
+const { app, BrowserWindow, dialog, ipcMain, Menu } = require('electron');
+const fs = require('fs');
 const path = require('path');
+const net = require('net');
 
 let mainWindow;
+let appUrl;
 
-function createWindow() {
+function getAvailablePort() {
+  return new Promise((resolve, reject) => {
+    const probe = net.createServer();
+    probe.once('error', reject);
+    probe.listen(0, '127.0.0.1', () => {
+      const address = probe.address();
+      if (!address || typeof address === 'string') {
+        probe.close();
+        reject(new Error('Could not determine an available local port.'));
+        return;
+      }
+
+      probe.close((error) => {
+        if (error) {
+          reject(error);
+        } else {
+          resolve(address.port);
+        }
+      });
+    });
+  });
+}
+
+async function startBackend() {
+  const dataDirectory = app.getPath('userData');
+  fs.mkdirSync(dataDirectory, { recursive: true });
+
+  process.env.NODE_ENV = 'production';
+  process.env.HOST = '127.0.0.1';
+  process.env.PORT = String(await getAvailablePort());
+  process.env.IQRA_APP_PATH = app.getAppPath();
+  process.env.IQRA_WEB_PATH = path.join(app.getAppPath(), 'app-build');
+  process.env.IQRA_DATA_DIR = dataDirectory;
+  process.env.IQRA_ELECTRON = 'true';
+
+  const { serverReady } = require(path.join(app.getAppPath(), 'app-build', 'server.cjs'));
+  await serverReady;
+
+  return `http://127.0.0.1:${process.env.PORT}`;
+}
+
+function createWindow(appUrl) {
   // 1. Remove the default application menu ("File", "Edit", "View", "Window", etc.)
   Menu.setApplicationMenu(null);
 
@@ -34,7 +78,6 @@ function createWindow() {
     e.preventDefault();
   });
 
-  const appUrl = process.env.VITE_DEV_SERVER_URL || 'http://localhost:3000';
   mainWindow.loadURL(appUrl);
 
   mainWindow.on('closed', () => {
@@ -62,11 +105,24 @@ ipcMain.on('window-close', () => {
 });
 
 app.whenReady().then(() => {
-  createWindow();
+  const appUrlPromise = app.isPackaged
+    ? startBackend()
+    : Promise.resolve(process.env.VITE_DEV_SERVER_URL || 'http://localhost:3000');
+
+  appUrlPromise
+    .then((url) => {
+      appUrl = url;
+      createWindow(url);
+    })
+    .catch((error) => {
+      console.error('Failed to start IQRA HR:', error);
+      dialog.showErrorBox('Unable to start IQRA HR', error.message);
+      app.quit();
+    });
 
   app.on('activate', () => {
-    if (BrowserWindow.getAllWindows().length === 0) {
-      createWindow();
+    if (BrowserWindow.getAllWindows().length === 0 && appUrl) {
+      createWindow(appUrl);
     }
   });
 });

@@ -1,6 +1,6 @@
-import React, { useState, useRef, useEffect, useMemo } from 'react';
-import { Search, ChevronDown, Check, X, Plus } from 'lucide-react';
-import { useLanguage } from '../context/LanguageContext.js';
+import React, { useState, useRef, useEffect, useMemo } from "react";
+import { Search, ChevronDown, Check, X, Plus } from "lucide-react";
+import { useLanguage } from "../context/LanguageContext.js";
 
 export interface SearchableOption {
   value: string;
@@ -33,21 +33,21 @@ export const SearchableSelect: React.FC<SearchableSelectProps> = ({
   allowCustom = false,
   disabled = false,
   required = false,
-  className = '',
+  className = "",
   id,
   name,
   clearable = false,
 }) => {
   const { isRtl } = useLanguage();
   const [isOpen, setIsOpen] = useState(false);
-  const [searchTerm, setSearchTerm] = useState('');
+  const [searchTerm, setSearchTerm] = useState("");
   const containerRef = useRef<HTMLDivElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
 
   // Normalize options into standard format
   const normalizedOptions: SearchableOption[] = useMemo(() => {
-    return options.map(opt => {
-      if (typeof opt === 'string') {
+    return options.map((opt) => {
+      if (typeof opt === "string") {
         return { value: opt, label: opt };
       }
       return opt;
@@ -56,14 +56,14 @@ export const SearchableSelect: React.FC<SearchableSelectProps> = ({
 
   // Find currently selected option
   const selectedOption = useMemo(() => {
-    return normalizedOptions.find(opt => opt.value === value);
+    return normalizedOptions.find((opt) => opt.value === value);
   }, [normalizedOptions, value]);
 
   // Filter options based on search query
   const filteredOptions = useMemo(() => {
     const q = searchTerm.trim().toLowerCase();
     if (!q) return normalizedOptions;
-    return normalizedOptions.filter(opt => {
+    return normalizedOptions.filter((opt) => {
       const labelMatch = opt.label.toLowerCase().includes(q);
       const sublabelMatch = opt.sublabel?.toLowerCase().includes(q);
       const valMatch = opt.value.toLowerCase().includes(q);
@@ -74,15 +74,18 @@ export const SearchableSelect: React.FC<SearchableSelectProps> = ({
   // Close when clicking outside
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
-      if (containerRef.current && !containerRef.current.contains(event.target as Node)) {
+      if (
+        containerRef.current &&
+        !containerRef.current.contains(event.target as Node)
+      ) {
         setIsOpen(false);
       }
     };
     if (isOpen) {
-      document.addEventListener('mousedown', handleClickOutside);
+      document.addEventListener("mousedown", handleClickOutside);
     }
     return () => {
-      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener("mousedown", handleClickOutside);
     };
   }, [isOpen]);
 
@@ -91,51 +94,54 @@ export const SearchableSelect: React.FC<SearchableSelectProps> = ({
     if (isOpen && searchInputRef.current) {
       searchInputRef.current.focus();
     } else {
-      setSearchTerm('');
+      setSearchTerm("");
     }
   }, [isOpen]);
 
   const handleSelect = (val: string) => {
     onChange(val);
     setIsOpen(false);
-    setSearchTerm('');
+    setSearchTerm("");
   };
 
   const handleClear = (e: React.MouseEvent) => {
     e.stopPropagation();
-    onChange('');
-    setSearchTerm('');
+    onChange("");
+    setSearchTerm("");
   };
 
   const handleCreateCustom = () => {
     if (searchTerm.trim()) {
       onChange(searchTerm.trim());
       setIsOpen(false);
-      setSearchTerm('');
+      setSearchTerm("");
     }
   };
 
-  const defaultPlaceholder = placeholder || (isRtl ? 'اختر خياراً...' : 'Select an option...');
-  const defaultSearchPlaceholder = searchPlaceholder || (isRtl ? 'ابحث في القائمة...' : 'Search options...');
+  const defaultPlaceholder =
+    placeholder || (isRtl ? "اختر خياراً..." : "Select an option...");
+  const defaultSearchPlaceholder =
+    searchPlaceholder || (isRtl ? "ابحث في القائمة..." : "Search options...");
 
   const hasExactMatch = normalizedOptions.some(
-    opt => opt.value.toLowerCase() === searchTerm.trim().toLowerCase() ||
-           opt.label.toLowerCase() === searchTerm.trim().toLowerCase()
+    (opt) =>
+      opt.value.toLowerCase() === searchTerm.trim().toLowerCase() ||
+      opt.label.toLowerCase() === searchTerm.trim().toLowerCase(),
   );
 
   return (
-    <div 
-      ref={containerRef} 
+    <div
+      ref={containerRef}
       className={`relative inline-block w-full text-xs ${className}`}
     >
       {/* Hidden input for HTML form submission compatibility */}
       {name && (
-        <input 
-          type="hidden" 
-          name={name} 
-          id={id} 
-          value={value} 
-          required={required} 
+        <input
+          type="hidden"
+          name={name}
+          id={id}
+          value={value}
+          required={required}
         />
       )}
 
@@ -146,10 +152,12 @@ export const SearchableSelect: React.FC<SearchableSelectProps> = ({
         onClick={() => setIsOpen(!isOpen)}
         className={`w-full flex items-center justify-between gap-2 px-3 py-2 rounded-lg border text-left transition-all ${
           isOpen
-            ? 'border-cyan-500 ring-2 ring-cyan-500/20 bg-white dark:bg-slate-950'
-            : 'border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 hover:border-slate-300 dark:hover:border-slate-700'
+            ? "border-cyan-500 ring-2 ring-cyan-500/20 bg-white dark:bg-slate-950"
+            : "border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 hover:border-slate-300 dark:hover:border-slate-700"
         } ${
-          disabled ? 'opacity-50 cursor-not-allowed bg-slate-100 dark:bg-slate-900' : 'cursor-pointer'
+          disabled
+            ? "opacity-50 cursor-not-allowed bg-slate-100 dark:bg-slate-900"
+            : "cursor-pointer"
         } text-slate-900 dark:text-slate-100 shadow-xs`}
         aria-haspopup="listbox"
         aria-expanded={isOpen}
@@ -165,9 +173,13 @@ export const SearchableSelect: React.FC<SearchableSelectProps> = ({
               )}
             </span>
           ) : value ? (
-            <span className="font-medium text-slate-900 dark:text-slate-100">{value}</span>
+            <span className="font-medium text-slate-900 dark:text-slate-100">
+              {value}
+            </span>
           ) : (
-            <span className="text-slate-400 dark:text-slate-500 font-normal">{defaultPlaceholder}</span>
+            <span className="text-slate-400 dark:text-slate-500 font-normal">
+              {defaultPlaceholder}
+            </span>
           )}
         </span>
 
@@ -178,24 +190,24 @@ export const SearchableSelect: React.FC<SearchableSelectProps> = ({
               tabIndex={0}
               onClick={handleClear}
               className="p-0.5 rounded hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 transition-colors"
-              title={isRtl ? 'إلغاء التحديد' : 'Clear'}
+              title={isRtl ? "إلغاء التحديد" : "Clear"}
             >
               <X className="w-3 h-3" />
             </span>
           )}
-          <ChevronDown 
+          <ChevronDown
             className={`w-3.5 h-3.5 text-slate-400 dark:text-slate-500 transition-transform duration-150 ${
-              isOpen ? 'rotate-180 text-cyan-500' : ''
-            }`} 
+              isOpen ? "rotate-180 text-cyan-500" : ""
+            }`}
           />
         </div>
       </button>
 
       {/* Dropdown Floating Menu */}
       {isOpen && (
-        <div 
+        <div
           className="absolute z-50 left-0 right-0 mt-1 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-xl overflow-hidden animate-in fade-in zoom-in-95 duration-100"
-          style={{ minWidth: '220px' }}
+          style={{ minWidth: "220px" }}
         >
           {/* Search Header Input */}
           <div className="p-2 border-b border-slate-100 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/70 flex items-center gap-2">
@@ -204,13 +216,13 @@ export const SearchableSelect: React.FC<SearchableSelectProps> = ({
               ref={searchInputRef}
               type="text"
               value={searchTerm}
-              onChange={e => setSearchTerm(e.target.value)}
+              onChange={(e) => setSearchTerm(e.target.value)}
               placeholder={defaultSearchPlaceholder}
               className="w-full bg-transparent text-xs text-slate-900 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none"
-              onKeyDown={e => {
-                if (e.key === 'Escape') {
+              onKeyDown={(e) => {
+                if (e.key === "Escape") {
                   setIsOpen(false);
-                } else if (e.key === 'Enter') {
+                } else if (e.key === "Enter") {
                   e.preventDefault();
                   if (filteredOptions.length > 0) {
                     handleSelect(filteredOptions[0].value);
@@ -223,7 +235,7 @@ export const SearchableSelect: React.FC<SearchableSelectProps> = ({
             {searchTerm && (
               <button
                 type="button"
-                onClick={() => setSearchTerm('')}
+                onClick={() => setSearchTerm("")}
                 className="p-0.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
               >
                 <X className="w-3 h-3" />
@@ -232,7 +244,7 @@ export const SearchableSelect: React.FC<SearchableSelectProps> = ({
           </div>
 
           {/* Options List */}
-          <div 
+          <div
             className="max-h-56 overflow-y-auto divide-y divide-slate-100/60 dark:divide-slate-800/60 p-1"
             role="listbox"
           >
@@ -245,17 +257,20 @@ export const SearchableSelect: React.FC<SearchableSelectProps> = ({
               >
                 <Plus className="w-3.5 h-3.5 text-cyan-600 dark:text-cyan-400 shrink-0" />
                 <span className="truncate">
-                  {isRtl ? `إضافة "${searchTerm.trim()}" كخيار جديد` : `Add "${searchTerm.trim()}" as new option`}
+                  {isRtl
+                    ? `إضافة "${searchTerm.trim()}" كخيار جديد`
+                    : `Add "${searchTerm.trim()}" as new option`}
                 </span>
               </button>
             )}
 
-            {filteredOptions.length === 0 && (!allowCustom || !searchTerm.trim()) ? (
+            {filteredOptions.length === 0 &&
+            (!allowCustom || !searchTerm.trim()) ? (
               <div className="py-6 text-center text-slate-400 dark:text-slate-500 text-xs">
-                {isRtl ? 'لا توجد نتائج مطابقة' : 'No matching options found'}
+                {isRtl ? "لا توجد نتائج مطابقة" : "No matching options found"}
               </div>
             ) : (
-              filteredOptions.map(opt => {
+              filteredOptions.map((opt) => {
                 const isSelected = opt.value === value;
                 return (
                   <button
@@ -264,8 +279,8 @@ export const SearchableSelect: React.FC<SearchableSelectProps> = ({
                     onClick={() => handleSelect(opt.value)}
                     className={`w-full flex items-center justify-between gap-2 px-3 py-2 rounded-lg text-left text-xs transition-colors ${
                       isSelected
-                        ? 'bg-cyan-500/10 text-cyan-700 dark:text-cyan-300 font-semibold'
-                        : 'text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800/70'
+                        ? "bg-cyan-500/10 text-cyan-700 dark:text-cyan-300 font-semibold"
+                        : "text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800/70"
                     }`}
                     role="option"
                     aria-selected={isSelected}

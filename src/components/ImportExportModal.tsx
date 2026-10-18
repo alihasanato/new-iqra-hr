@@ -1,15 +1,15 @@
-import React, { useState } from 'react';
-import { 
-  X, 
-  Upload, 
-  Download, 
-  FileSpreadsheet, 
-  CheckCircle2, 
-  AlertCircle, 
-  Copy, 
-  Check 
-} from 'lucide-react';
-import { useAuth } from '../context/AuthContext.js';
+import React, { useState } from "react";
+import {
+  X,
+  Upload,
+  Download,
+  FileSpreadsheet,
+  CheckCircle2,
+  AlertCircle,
+  Copy,
+  Check,
+} from "lucide-react";
+import { useAuth } from "../context/AuthContext.js";
 
 interface ImportExportModalProps {
   onClose: () => void;
@@ -27,7 +27,10 @@ export const ImportExportModal: React.FC<ImportExportModalProps> = ({
   const [csvText, setCsvText] = useState(SAMPLE_CSV);
   const [isImporting, setIsImporting] = useState(false);
   const [copiedSample, setCopiedSample] = useState(false);
-  const [result, setResult] = useState<{ count?: number; errors?: string[] } | null>(null);
+  const [result, setResult] = useState<{
+    count?: number;
+    errors?: string[];
+  } | null>(null);
 
   const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -54,9 +57,9 @@ export const ImportExportModal: React.FC<ImportExportModalProps> = ({
     setResult(null);
 
     try {
-      const res = await authFetch('/api/import-export/import-csv', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+      const res = await authFetch("/api/import-export/import-csv", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ csvText }),
       });
 
@@ -67,10 +70,10 @@ export const ImportExportModal: React.FC<ImportExportModalProps> = ({
           onImportComplete();
         }
       } else {
-        setResult({ errors: [data.error || 'Failed to import CSV.'] });
+        setResult({ errors: [data.error || "Failed to import CSV."] });
       }
     } catch (err: any) {
-      setResult({ errors: [err.message || 'Network error'] });
+      setResult({ errors: [err.message || "Network error"] });
     } finally {
       setIsImporting(false);
     }
@@ -93,7 +96,8 @@ export const ImportExportModal: React.FC<ImportExportModalProps> = ({
                 </span>
               </h2>
               <p className="text-xs text-slate-400">
-                Matches the exact semicolon-delimited schema specified in organization requirements.
+                Matches the exact semicolon-delimited schema specified in
+                organization requirements.
               </p>
             </div>
           </div>
@@ -110,16 +114,19 @@ export const ImportExportModal: React.FC<ImportExportModalProps> = ({
         <div className="p-6 overflow-y-auto space-y-4 text-xs text-slate-300">
           {/* Result Alert */}
           {result && (
-            <div className={`p-3 rounded-lg border ${
-              result.count && result.count > 0
-                ? 'bg-emerald-950/40 border-emerald-800/80 text-emerald-300'
-                : 'bg-rose-950/40 border-rose-800/80 text-rose-300'
-            }`}>
+            <div
+              className={`p-3 rounded-lg border ${
+                result.count && result.count > 0
+                  ? "bg-emerald-950/40 border-emerald-800/80 text-emerald-300"
+                  : "bg-rose-950/40 border-rose-800/80 text-rose-300"
+              }`}
+            >
               {result.count && result.count > 0 ? (
                 <div className="flex items-center gap-2">
                   <CheckCircle2 className="w-4 h-4 text-emerald-400" />
                   <span>
-                    Successfully imported and encrypted <strong>{result.count}</strong> employee records!
+                    Successfully imported and encrypted{" "}
+                    <strong>{result.count}</strong> employee records!
                   </span>
                 </div>
               ) : null}
@@ -140,8 +147,12 @@ export const ImportExportModal: React.FC<ImportExportModalProps> = ({
           {/* Schema & File Upload Box */}
           <div className="flex flex-wrap items-center justify-between gap-3 bg-slate-950 p-3 rounded-lg border border-slate-800">
             <div>
-              <span className="text-slate-200 font-semibold block">Select a .csv file from your computer</span>
-              <span className="text-[11px] text-slate-500">Supports semicolon (;) or comma (,) delimited CSV files</span>
+              <span className="text-slate-200 font-semibold block">
+                Select a .csv file from your computer
+              </span>
+              <span className="text-[11px] text-slate-500">
+                Supports semicolon (;) or comma (,) delimited CSV files
+              </span>
             </div>
 
             <div className="flex items-center gap-2">
@@ -179,15 +190,18 @@ export const ImportExportModal: React.FC<ImportExportModalProps> = ({
           {/* Text Area */}
           <div>
             <div className="flex items-center justify-between mb-1.5">
-              <label className="text-slate-400 font-semibold">CSV Content Preview & Editor</label>
+              <label className="text-slate-400 font-semibold">
+                CSV Content Preview & Editor
+              </label>
               <span className="text-[11px] text-slate-500">
-                {csvText.split(/\r?\n/).filter(l => l.trim()).length} lines detected
+                {csvText.split(/\r?\n/).filter((l) => l.trim()).length} lines
+                detected
               </span>
             </div>
             <textarea
               rows={10}
               value={csvText}
-              onChange={e => setCsvText(e.target.value)}
+              onChange={(e) => setCsvText(e.target.value)}
               placeholder="Paste semicolon-separated CSV here..."
               className="w-full bg-slate-950 border border-slate-800 rounded-lg p-3 text-slate-200 font-mono text-[11px] leading-relaxed focus:outline-none focus:border-cyan-500 whitespace-pre"
             />
@@ -197,7 +211,7 @@ export const ImportExportModal: React.FC<ImportExportModalProps> = ({
         {/* Footer */}
         <div className="flex items-center justify-between px-6 py-3.5 border-t border-slate-800 bg-slate-950/70">
           <span className="text-[11px] text-slate-500">
-            Records are verified and encrypted at rest with AES-256 before persisting.
+            Records are verified and encrypted at rest before persisting.
           </span>
 
           <div className="flex gap-2">
@@ -212,7 +226,7 @@ export const ImportExportModal: React.FC<ImportExportModalProps> = ({
               disabled={isImporting || !csvText.trim()}
               className="px-5 py-1.5 bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-semibold rounded-lg transition-colors disabled:opacity-50"
             >
-              {isImporting ? 'Validating & Importing...' : 'Import Records'}
+              {isImporting ? "Validating & Importing..." : "Import Records"}
             </button>
           </div>
         </div>

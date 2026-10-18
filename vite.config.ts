@@ -3,9 +3,9 @@ import react from '@vitejs/plugin-react';
 import path from 'path';
 import {defineConfig} from 'vite';
 
-export default defineConfig(() => {
+export default defineConfig(({ command }) => {
   return {
-    plugins: [react(), tailwindcss()],
+    plugins: [...(command === 'serve' ? [react()] : []), tailwindcss()],
     resolve: {
       alias: {
         '@': path.resolve(__dirname, '.'),

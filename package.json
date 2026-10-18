@@ -1,7 +1,10 @@
 {
   "name": "react-example",
   "private": true,
-  "version": "0.0.0",
+  "version": "0.0.1",
+  "description": "IQRA HR Portal",
+  "author": "devKaiHa",
+  "main": "electron/main.cjs",
   "type": "module",
   "scripts": {
     "dev": "tsx server.ts",
@@ -11,7 +14,22 @@
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit",
     "electron:dev": "electron electron/main.cjs",
-    "electron:build": "electron-builder"
+    "electron:build": "npm run build -- --outDir app-build && esbuild server.ts --bundle --platform=node --format=cjs --packages=external --outfile=app-build/server.cjs && electron-builder --win nsis"
+  },
+  "build": {
+    "appId": "org.iqracharity.hr-portal",
+    "productName": "IQRA HR Portal",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "app-build/**/*",
+      "electron/**/*",
+      "package.json"
+    ],
+    "win": {
+      "target": "nsis"
+    }
   },
   "dependencies": {
     "@google/genai": "^2.4.0",
@@ -25,6 +43,7 @@
     "express": "^4.21.2",
     "jsonwebtoken": "^9.0.3",
     "lucide-react": "^0.546.0",
+    "mongodb": "^7.7.0",
     "motion": "^12.23.24",
     "qrcode": "^1.5.4",
     "react": "^19.0.1",
@@ -32,14 +51,16 @@
     "vite": "^8.3.0"
   },
   "devDependencies": {
+    "@types/express": "^4.17.21",
     "@types/node": "^22.14.0",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
     "autoprefixer": "^10.4.21",
-    "esbuild": "^0.25.0",
+    "electron": "^44.7.0",
+    "electron-builder": "^26.15.3",
+    "esbuild": "^0.28.0",
     "tailwindcss": "^4.3.3",
     "tsx": "^4.21.0",
-    "typescript": "^7.0.2",
-    "@types/express": "^4.17.21"
+    "typescript": "^7.0.2"
   }
 }

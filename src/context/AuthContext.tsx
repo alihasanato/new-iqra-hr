@@ -1,13 +1,12 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
-import { User, Role } from '../types/index.js';
+import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import { User } from '../types/index.js';
 
 interface AuthContextType {
   user: User | null;
   token: string | null;
   isLoading: boolean;
-  login: (username: string, password?: string) => Promise<boolean>;
+  login: (username: string, password: string) => Promise<boolean>;
   logout: () => void;
-  switchDemoRole: (role: Role) => Promise<void>;
   can: (permission: string) => boolean;
   canViewSalary: boolean;
   canEditEmployees: boolean;
@@ -19,43 +18,42 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
-// Predefined demo accounts
-const DEMO_CREDENTIALS: Record<Role, { username: string; label: string }> = {
-  super_admin: { username: 'admin', label: 'Super Admin (Dr. Tariq)' },
-  hr_manager: { username: 'hr_manager', label: 'HR Manager (Layla Al-Khatib)' },
-  payroll_officer: { username: 'payroll', label: 'Payroll Officer (Omar Farooq)' },
-  auditor: { username: 'auditor', label: 'Auditor (Nour El-Din)' },
-};
-
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [user, setUser] = useState<User | null>(null);
   const [token, setToken] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
 
-  // Initialize with super_admin session by default for instant smooth access
   useEffect(() => {
-    const savedToken = localStorage.getItem('iqra_token');
-    if (savedToken) {
-      setToken(savedToken);
-      fetch('/api/auth/me', {
-        headers: { Authorization: `Bearer ${savedToken}` },
-      })
-        .then(res => res.json())
-        .then(data => {
-          if (data.user) {
-            setUser(data.user);
-          } else {
-            loginAs('admin', 'Admin@12345');
-          }
-        })
-        .catch(() => loginAs('admin', 'Admin@12345'))
-        .finally(() => setIsLoading(false));
-    } else {
-      loginAs('admin', 'Admin@12345').finally(() => setIsLoading(false));
+    const savedToken = sessionStorage.getItem('iqra_token');
+    if (!savedToken) {
+      setIsLoading(false);
+      return;
     }
+
+    fetch('/api/auth/me', {
+      headers: { Authorization: `Bearer ${savedToken}` },
+    })
+      .then(async response => {
+        if (!response.ok) {
+          throw new Error(`Session validation failed with status ${response.status}.`);
+        }
+        return response.json();
+      })
+      .then(data => {
+        if (!data.user) {
+          throw new Error('Session validation did not return a user.');
+        }
+        setToken(savedToken);
+        setUser(data.user);
+      })
+      .catch(error => {
+        console.error('Session restore failed:', error);
+        sessionStorage.removeItem('iqra_token');
+      })
+      .finally(() => setIsLoading(false));
   }, []);
 
-  const loginAs = async (username: string, password = 'Admin@12345'): Promise<boolean> => {
+  const login = async (username: string, password: string): Promise<boolean> => {
     try {
       const res = await fetch('/api/auth/login', {
         method: 'POST',
@@ -63,45 +61,36 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         body: JSON.stringify({ username, password }),
       });
 
-      if (!res.ok) return false;
+      if (res.status === 401) return false;
+      if (!res.ok) throw new Error(`Login request failed with status ${res.status}.`);
 
       const data = await res.json();
+      if (typeof data.token !== 'string' || !data.user) {
+        throw new Error('Login response did not include a valid session.');
+      }
+      sessionStorage.setItem('iqra_token', data.token);
       setToken(data.token);
       setUser(data.user);
-      localStorage.setItem('iqra_token', data.token);
       return true;
     } catch (err) {
       console.error('Login error:', err);
-      return false;
+      throw err;
     }
-  };
-
-  const switchDemoRole = async (role: Role) => {
-    setIsLoading(true);
-    const cred = DEMO_CREDENTIALS[role];
-    const passwordMap: Record<Role, string> = {
-      super_admin: 'Admin@12345',
-      hr_manager: 'Manager@12345',
-      payroll_officer: 'Payroll@12345',
-      auditor: 'Auditor@12345',
-    };
-    await loginAs(cred.username, passwordMap[role]);
-    setIsLoading(false);
   };
 
   const logout = () => {
     setUser(null);
     setToken(null);
-    localStorage.removeItem('iqra_token');
+    sessionStorage.removeItem('iqra_token');
   };
 
-  const authFetch = async (url: string, options: RequestInit = {}): Promise<Response> => {
+  const authFetch = useCallback(async (url: string, options: RequestInit = {}): Promise<Response> => {
     const headers = new Headers(options.headers || {});
     if (token) {
       headers.set('Authorization', `Bearer ${token}`);
     }
     return fetch(url, { ...options, headers });
-  };
+  }, [token]);
 
   const can = (permission: string): boolean => {
     if (!user) return false;
@@ -121,9 +110,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         user,
         token,
         isLoading,
-        login: (u, p) => loginAs(u, p || 'Admin@12345'),
+        login,
         logout,
-        switchDemoRole,
         can,
         canViewSalary,
         canEditEmployees,

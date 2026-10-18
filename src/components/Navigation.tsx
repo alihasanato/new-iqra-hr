@@ -16,7 +16,8 @@ export type ActiveTab =
   | 'employee-custody'
   | 'employee-card'
   | 'sync-settings'
-  | 'import-csv';
+  | 'import-csv'
+  | 'users';
 
 interface NavigationProps {
   activeTab: ActiveTab;
@@ -31,7 +32,7 @@ export const Navigation: React.FC<NavigationProps> = ({
   onOpenCreateEmployee,
   onOpenVerify,
 }) => {
-  const { canEditEmployees } = useAuth();
+  const { canEditEmployees, can } = useAuth();
   const { t } = useLanguage();
 
   const navItems: { id: ActiveTab; label: string }[] = [
@@ -42,6 +43,9 @@ export const Navigation: React.FC<NavigationProps> = ({
     { id: 'audit', label: t('nav.audit') },
     { id: 'verify', label: t('nav.verify') },
   ];
+  if (can('users:manage')) {
+    navItems.push({ id: 'users', label: t('nav.users', 'Users') });
+  }
 
   // Map subpages to their primary parent tab for highlighting
   const currentPrimaryTab = 

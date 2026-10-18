@@ -1,17 +1,17 @@
-import React, { useState } from 'react';
-import { 
-  X, 
-  Database, 
-  RefreshCw, 
-  Cloud, 
-  CheckCircle2, 
-  Layers, 
-  Sliders, 
+import React, { useState } from "react";
+import {
+  X,
+  Database,
+  RefreshCw,
+  Cloud,
+  CheckCircle2,
+  Layers,
+  Sliders,
   ShieldCheck,
-  Server
-} from 'lucide-react';
-import { SyncConfig } from '../types/index.js';
-import { useAuth } from '../context/AuthContext.js';
+  Server,
+} from "lucide-react";
+import { SyncConfig } from "../types/index.js";
+import { useAuth } from "../context/AuthContext.js";
 
 interface SyncSettingsModalProps {
   syncConfig: SyncConfig | null;
@@ -29,10 +29,14 @@ export const SyncSettingsModal: React.FC<SyncSettingsModalProps> = ({
   isSyncing,
 }) => {
   const { canSync } = useAuth();
-  const [mongoUri, setMongoUri] = useState(syncConfig?.mongoUri || '');
-  const [mongoDbName, setMongoDbName] = useState(syncConfig?.mongoDbName || 'iqra_hr_cloud');
+  const [mongoUri, setMongoUri] = useState(syncConfig?.mongoUri || "");
+  const [mongoDbName, setMongoDbName] = useState(
+    syncConfig?.mongoDbName || "iqra_hr_cloud",
+  );
   const [autoSync, setAutoSync] = useState(syncConfig?.autoSync ?? true);
-  const [syncInterval, setSyncInterval] = useState(syncConfig?.syncIntervalMinutes ?? 5);
+  const [syncInterval, setSyncInterval] = useState(
+    syncConfig?.syncIntervalMinutes ?? 5,
+  );
   const [isSaving, setIsSaving] = useState(false);
   const [savedSuccess, setSavedSuccess] = useState(false);
 
@@ -50,7 +54,7 @@ export const SyncSettingsModal: React.FC<SyncSettingsModalProps> = ({
       setSavedSuccess(true);
       setTimeout(() => setSavedSuccess(false), 3000);
     } catch (err) {
-      console.error('Failed to save sync config:', err);
+      console.error("Failed to save sync config:", err);
     } finally {
       setIsSaving(false);
     }
@@ -70,7 +74,8 @@ export const SyncSettingsModal: React.FC<SyncSettingsModalProps> = ({
                 Hybrid Architecture: SQLite & MongoDB Sync
               </h2>
               <p className="text-xs text-slate-400">
-                Offline-first local SQLite engine with automated MongoDB Cloud replication.
+                Offline-first local SQLite engine with automated MongoDB Cloud
+                replication.
               </p>
             </div>
           </div>
@@ -84,7 +89,10 @@ export const SyncSettingsModal: React.FC<SyncSettingsModalProps> = ({
         </div>
 
         {/* Content */}
-        <form onSubmit={handleSave} className="p-6 overflow-y-auto space-y-5 text-xs text-slate-300">
+        <form
+          onSubmit={handleSave}
+          className="p-6 overflow-y-auto space-y-5 text-xs text-slate-300"
+        >
           {savedSuccess && (
             <div className="p-3 bg-emerald-950/50 border border-emerald-800 rounded-lg text-emerald-300 flex items-center gap-2">
               <CheckCircle2 className="w-4 h-4 text-emerald-400" />
@@ -98,16 +106,24 @@ export const SyncSettingsModal: React.FC<SyncSettingsModalProps> = ({
               <span className="text-[10px] uppercase font-bold text-cyan-400 tracking-wider flex items-center gap-1">
                 <Database className="w-3.5 h-3.5" /> Local Engine
               </span>
-              <div className="font-semibold text-slate-200">SQLite (AES-256)</div>
-              <div className="text-[11px] text-slate-400">Full offline CRUD without internet</div>
+              <div className="font-semibold text-slate-200">
+                SQLite (AES-256)
+              </div>
+              <div className="text-[11px] text-slate-400">
+                Full offline CRUD without internet
+              </div>
             </div>
 
             <div className="space-y-1 border-l border-slate-800 pl-3">
               <span className="text-[10px] uppercase font-bold text-emerald-400 tracking-wider flex items-center gap-1">
                 <Cloud className="w-3.5 h-3.5" /> Cloud Replica
               </span>
-              <div className="font-semibold text-slate-200">MongoDB Cluster</div>
-              <div className="text-[11px] text-slate-400">Automatic multi-device synchronization</div>
+              <div className="font-semibold text-slate-200">
+                MongoDB Cluster
+              </div>
+              <div className="text-[11px] text-slate-400">
+                Automatic multi-device synchronization
+              </div>
             </div>
           </div>
 
@@ -120,7 +136,7 @@ export const SyncSettingsModal: React.FC<SyncSettingsModalProps> = ({
               <input
                 type="text"
                 value={mongoUri}
-                onChange={e => setMongoUri(e.target.value)}
+                onChange={(e) => setMongoUri(e.target.value)}
                 placeholder="mongodb+srv://user:pass@cluster.mongodb.net/..."
                 className="w-full bg-slate-950 border border-slate-800 rounded px-3 py-1.5 text-slate-200 font-mono text-xs focus:outline-none focus:border-cyan-500"
               />
@@ -133,7 +149,7 @@ export const SyncSettingsModal: React.FC<SyncSettingsModalProps> = ({
               <input
                 type="text"
                 value={mongoDbName}
-                onChange={e => setMongoDbName(e.target.value)}
+                onChange={(e) => setMongoDbName(e.target.value)}
                 placeholder="iqra_hr_cloud"
                 className="w-full bg-slate-950 border border-slate-800 rounded px-3 py-1.5 text-slate-200 font-mono text-xs focus:outline-none focus:border-cyan-500"
               />
@@ -145,10 +161,13 @@ export const SyncSettingsModal: React.FC<SyncSettingsModalProps> = ({
                   type="checkbox"
                   id="autoSyncCheck"
                   checked={autoSync}
-                  onChange={e => setAutoSync(e.target.checked)}
+                  onChange={(e) => setAutoSync(e.target.checked)}
                   className="rounded bg-slate-950 border-slate-700 text-cyan-500 focus:ring-0 w-4 h-4"
                 />
-                <label htmlFor="autoSyncCheck" className="text-slate-300 font-medium cursor-pointer">
+                <label
+                  htmlFor="autoSyncCheck"
+                  className="text-slate-300 font-medium cursor-pointer"
+                >
                   Auto-sync when online
                 </label>
               </div>
@@ -162,7 +181,7 @@ export const SyncSettingsModal: React.FC<SyncSettingsModalProps> = ({
                   min={1}
                   max={60}
                   value={syncInterval}
-                  onChange={e => setSyncInterval(Number(e.target.value))}
+                  onChange={(e) => setSyncInterval(Number(e.target.value))}
                   className="w-full bg-slate-950 border border-slate-800 rounded px-3 py-1.5 text-slate-200 font-mono text-xs focus:outline-none focus:border-cyan-500"
                 />
               </div>
@@ -173,12 +192,16 @@ export const SyncSettingsModal: React.FC<SyncSettingsModalProps> = ({
           <div className="p-3 bg-slate-950/60 rounded border border-slate-800 text-[11px] flex items-center justify-between text-slate-400">
             <div>
               <span>Pending Local SQLite mutations: </span>
-              <strong className="text-cyan-400 font-mono">{syncConfig?.pendingQueueCount ?? 0} records</strong>
+              <strong className="text-cyan-400 font-mono">
+                {syncConfig?.pendingQueueCount ?? 0} records
+              </strong>
             </div>
             <div>
               <span>Last cloud sync: </span>
               <strong className="text-slate-300 font-mono">
-                {syncConfig?.lastSyncTimestamp ? new Date(syncConfig.lastSyncTimestamp).toLocaleTimeString() : 'Never'}
+                {syncConfig?.lastSyncTimestamp
+                  ? new Date(syncConfig.lastSyncTimestamp).toLocaleTimeString()
+                  : "Never"}
               </strong>
             </div>
           </div>
@@ -191,8 +214,12 @@ export const SyncSettingsModal: React.FC<SyncSettingsModalProps> = ({
               disabled={isSyncing}
               className="flex items-center gap-1.5 px-3.5 py-1.5 bg-slate-800 hover:bg-slate-700 text-cyan-300 rounded text-xs border border-slate-700 transition-colors disabled:opacity-50"
             >
-              <RefreshCw className={`w-3.5 h-3.5 ${isSyncing ? 'animate-spin' : ''}`} />
-              <span>{isSyncing ? 'Synchronizing...' : 'Sync Now (Force Push/Pull)'}</span>
+              <RefreshCw
+                className={`w-3.5 h-3.5 ${isSyncing ? "animate-spin" : ""}`}
+              />
+              <span>
+                {isSyncing ? "Synchronizing..." : "Sync Now (Force Push/Pull)"}
+              </span>
             </button>
 
             <div className="flex gap-2">
@@ -208,7 +235,7 @@ export const SyncSettingsModal: React.FC<SyncSettingsModalProps> = ({
                 disabled={isSaving || !canSync}
                 className="px-4 py-1.5 bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-semibold rounded text-xs disabled:opacity-50"
               >
-                {isSaving ? 'Saving...' : 'Save Configuration'}
+                {isSaving ? "Saving..." : "Save Configuration"}
               </button>
             </div>
           </div>

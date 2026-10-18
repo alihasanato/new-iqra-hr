@@ -1,18 +1,18 @@
-import React, { useState, useEffect } from 'react';
-import { 
-  X, 
-  CheckCircle2, 
-  XCircle, 
-  ShieldCheck, 
-  QrCode, 
-  Search, 
-  RefreshCw, 
-  User, 
-  Briefcase, 
-  Building2, 
-  Calendar 
-} from 'lucide-react';
-import { Employee } from '../types/index.js';
+import React, { useState, useEffect } from "react";
+import {
+  X,
+  CheckCircle2,
+  XCircle,
+  ShieldCheck,
+  QrCode,
+  Search,
+  RefreshCw,
+  User,
+  Briefcase,
+  Building2,
+  Calendar,
+} from "lucide-react";
+import { Employee } from "../types/index.js";
 
 interface QrVerificationModalProps {
   initialEmpId?: string;
@@ -22,8 +22,8 @@ interface QrVerificationModalProps {
 }
 
 export const QrVerificationModal: React.FC<QrVerificationModalProps> = ({
-  initialEmpId = '',
-  initialToken = '',
+  initialEmpId = "",
+  initialToken = "",
   employees,
   onClose,
 }) => {
@@ -38,17 +38,20 @@ export const QrVerificationModal: React.FC<QrVerificationModalProps> = ({
     setVerificationResult(null);
 
     try {
-      const res = await fetch('/api/employees/verify-qr', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+      const res = await fetch("/api/employees/verify-qr", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ empId: targetId, token: targetToken }),
       });
 
       const data = await res.json();
       setVerificationResult(data);
     } catch (err) {
-      console.error('Verification error:', err);
-      setVerificationResult({ valid: false, error: 'Network error or server unavailable' });
+      console.error("Verification error:", err);
+      setVerificationResult({
+        valid: false,
+        error: "Network error or server unavailable",
+      });
     } finally {
       setIsVerifying(false);
     }
@@ -83,7 +86,8 @@ export const QrVerificationModal: React.FC<QrVerificationModalProps> = ({
                 </span>
               </h2>
               <p className="text-xs text-slate-400">
-                Inspect and cryptographically verify credentials from an employee ID badge.
+                Inspect and cryptographically verify credentials from an
+                employee ID badge.
               </p>
             </div>
           </div>
@@ -104,17 +108,19 @@ export const QrVerificationModal: React.FC<QrVerificationModalProps> = ({
               Quick Test: Select Any Active Employee Badge
             </span>
             <div className="flex flex-wrap gap-2">
-              {employees.slice(0, 4).map(e => (
+              {employees.slice(0, 4).map((e) => (
                 <button
                   key={e.id}
                   onClick={() => handleSelectSample(e)}
                   className={`px-3 py-1.5 rounded-md border text-xs transition-colors text-left flex items-center gap-2 ${
                     empId === e.id
-                      ? 'bg-cyan-950/60 border-cyan-500 text-cyan-300 font-medium'
-                      : 'bg-slate-950 border-slate-800 text-slate-400 hover:border-slate-700'
+                      ? "bg-cyan-950/60 border-cyan-500 text-cyan-300 font-medium"
+                      : "bg-slate-950 border-slate-800 text-slate-400 hover:border-slate-700"
                   }`}
                 >
-                  <span className="font-mono text-cyan-400 text-[11px]">{e.id}</span>
+                  <span className="font-mono text-cyan-400 text-[11px]">
+                    {e.id}
+                  </span>
                   <span className="text-slate-200">{e.fullName}</span>
                 </button>
               ))}
@@ -129,18 +135,20 @@ export const QrVerificationModal: React.FC<QrVerificationModalProps> = ({
                 type="text"
                 placeholder="IQRA-EMP-1001"
                 value={empId}
-                onChange={e => setEmpId(e.target.value)}
+                onChange={(e) => setEmpId(e.target.value)}
                 className="w-full bg-slate-900 border border-slate-800 rounded px-3 py-1.5 text-slate-200 font-mono text-xs focus:outline-none focus:border-cyan-500"
               />
             </div>
 
             <div>
-              <label className="block text-slate-400 mb-1">Cryptographic QR Token</label>
+              <label className="block text-slate-400 mb-1">
+                Cryptographic QR Token
+              </label>
               <input
                 type="text"
                 placeholder="IQRA-VERIFY-..."
                 value={token}
-                onChange={e => setToken(e.target.value)}
+                onChange={(e) => setToken(e.target.value)}
                 className="w-full bg-slate-900 border border-slate-800 rounded px-3 py-1.5 text-slate-200 font-mono text-xs focus:outline-none focus:border-cyan-500"
               />
             </div>
@@ -168,11 +176,13 @@ export const QrVerificationModal: React.FC<QrVerificationModalProps> = ({
 
           {/* Result Card */}
           {verificationResult && (
-            <div className={`p-4 rounded-lg border ${
-              verificationResult.valid
-                ? 'bg-emerald-950/30 border-emerald-800/80'
-                : 'bg-rose-950/30 border-rose-800/80'
-            }`}>
+            <div
+              className={`p-4 rounded-lg border ${
+                verificationResult.valid
+                  ? "bg-emerald-950/30 border-emerald-800/80"
+                  : "bg-rose-950/30 border-rose-800/80"
+              }`}
+            >
               <div className="flex items-center gap-3 mb-3">
                 {verificationResult.valid ? (
                   <CheckCircle2 className="w-6 h-6 text-emerald-400 shrink-0" />
@@ -180,17 +190,22 @@ export const QrVerificationModal: React.FC<QrVerificationModalProps> = ({
                   <XCircle className="w-6 h-6 text-rose-400 shrink-0" />
                 )}
                 <div>
-                  <h3 className={`text-sm font-bold ${
-                    verificationResult.valid ? 'text-emerald-300' : 'text-rose-300'
-                  }`}>
+                  <h3
+                    className={`text-sm font-bold ${
+                      verificationResult.valid
+                        ? "text-emerald-300"
+                        : "text-rose-300"
+                    }`}
+                  >
                     {verificationResult.valid
-                      ? 'OFFICIALLY VERIFIED: AUTHENTIC IQRA CREDENTIAL'
-                      : 'VERIFICATION FAILED: INVALID OR REVOKED BADGE'}
+                      ? "OFFICIALLY VERIFIED: AUTHENTIC IQRA CREDENTIAL"
+                      : "VERIFICATION FAILED: INVALID OR REVOKED BADGE"}
                   </h3>
                   <p className="text-xs text-slate-400">
                     {verificationResult.valid
-                      ? 'The digital signature matches the immutable record registered in the encrypted SQLite HR database.'
-                      : (verificationResult.error || 'Token mismatch or employee does not exist.')}
+                      ? "The digital signature matches the immutable record registered in the encrypted SQLite HR database."
+                      : verificationResult.error ||
+                        "Token mismatch or employee does not exist."}
                   </p>
                 </div>
               </div>
@@ -198,28 +213,52 @@ export const QrVerificationModal: React.FC<QrVerificationModalProps> = ({
               {verificationResult.valid && verificationResult.employee && (
                 <div className="mt-4 pt-3 border-t border-emerald-900/50 grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
                   <div>
-                    <span className="text-slate-400 block text-[11px]">Employee Name</span>
-                    <strong className="text-slate-200">{verificationResult.employee.fullName}</strong>
+                    <span className="text-slate-400 block text-[11px]">
+                      Employee Name
+                    </span>
+                    <strong className="text-slate-200">
+                      {verificationResult.employee.fullName}
+                    </strong>
                   </div>
                   <div>
-                    <span className="text-slate-400 block text-[11px]">Role</span>
-                    <strong className="text-slate-200">{verificationResult.employee.jobTitle}</strong>
+                    <span className="text-slate-400 block text-[11px]">
+                      Role
+                    </span>
+                    <strong className="text-slate-200">
+                      {verificationResult.employee.jobTitle}
+                    </strong>
                   </div>
                   <div>
-                    <span className="text-slate-400 block text-[11px]">Section</span>
-                    <strong className="text-slate-200">{verificationResult.employee.section}</strong>
+                    <span className="text-slate-400 block text-[11px]">
+                      Section
+                    </span>
+                    <strong className="text-slate-200">
+                      {verificationResult.employee.section}
+                    </strong>
                   </div>
                   <div>
-                    <span className="text-slate-400 block text-[11px]">Employment Type</span>
-                    <strong className="text-slate-200">{verificationResult.employee.employmentType}</strong>
+                    <span className="text-slate-400 block text-[11px]">
+                      Employment Type
+                    </span>
+                    <strong className="text-slate-200">
+                      {verificationResult.employee.employmentType}
+                    </strong>
                   </div>
                   <div>
-                    <span className="text-slate-400 block text-[11px]">Work Place</span>
-                    <strong className="text-slate-200">{verificationResult.employee.workingPlace}</strong>
+                    <span className="text-slate-400 block text-[11px]">
+                      Work Place
+                    </span>
+                    <strong className="text-slate-200">
+                      {verificationResult.employee.workingPlace}
+                    </strong>
                   </div>
                   <div>
-                    <span className="text-slate-400 block text-[11px]">Start Date</span>
-                    <strong className="font-mono text-slate-200">{verificationResult.employee.workingStartDate}</strong>
+                    <span className="text-slate-400 block text-[11px]">
+                      Start Date
+                    </span>
+                    <strong className="font-mono text-slate-200">
+                      {verificationResult.employee.workingStartDate}
+                    </strong>
                   </div>
                 </div>
               )}

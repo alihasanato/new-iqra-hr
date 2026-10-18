@@ -1,53 +1,59 @@
-import React, { useState, useEffect } from 'react';
-import { 
-  Calendar, 
-  Clock, 
-  CheckCircle2, 
-  AlertCircle, 
-  UserCheck, 
-  Plus, 
+import React, { useState, useEffect } from "react";
+import {
+  Calendar,
+  Clock,
+  CheckCircle2,
+  AlertCircle,
+  UserCheck,
+  Plus,
   Search,
   Filter,
   X,
-  Check
-} from 'lucide-react';
-import { AttendanceRecord, Employee } from '../types/index.js';
-import { useAuth } from '../context/AuthContext.js';
-import { useLanguage } from '../context/LanguageContext.js';
-import { SearchableSelect } from './SearchableSelect.js';
+  Check,
+} from "lucide-react";
+import { AttendanceRecord, Employee } from "../types/index.js";
+import { useAuth } from "../context/AuthContext.js";
+import { useLanguage } from "../context/LanguageContext.js";
+import { SearchableSelect } from "./SearchableSelect.js";
 
 interface AttendanceViewProps {
   employees: Employee[];
 }
 
-export const AttendanceView: React.FC<AttendanceViewProps> = ({ employees }) => {
+export const AttendanceView: React.FC<AttendanceViewProps> = ({
+  employees,
+}) => {
   const { canManageAttendance, authFetch } = useAuth();
   const { t, isRtl } = useLanguage();
   const [attendance, setAttendance] = useState<AttendanceRecord[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [showLogForm, setShowLogForm] = useState(false);
-  const [selectedDate, setSelectedDate] = useState('');
-  const [selectedEmployee, setSelectedEmployee] = useState('ALL');
+  const [selectedDate, setSelectedDate] = useState("");
+  const [selectedEmployee, setSelectedEmployee] = useState("ALL");
 
   // New record form state
-  const [formEmployeeId, setFormEmployeeId] = useState('');
-  const [formDate, setFormDate] = useState(new Date().toISOString().split('T')[0]);
-  const [formCheckIn, setFormCheckIn] = useState('08:00');
-  const [formCheckOut, setFormCheckOut] = useState('16:00');
-  const [formStatus, setFormStatus] = useState<'Present' | 'Late' | 'Absent' | 'On Leave' | 'Remote'>('Present');
-  const [formNotes, setFormNotes] = useState('');
+  const [formEmployeeId, setFormEmployeeId] = useState("");
+  const [formDate, setFormDate] = useState(
+    new Date().toISOString().split("T")[0],
+  );
+  const [formCheckIn, setFormCheckIn] = useState("08:00");
+  const [formCheckOut, setFormCheckOut] = useState("16:00");
+  const [formStatus, setFormStatus] = useState<
+    "Present" | "Late" | "Absent" | "On Leave" | "Remote"
+  >("Present");
+  const [formNotes, setFormNotes] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const fetchAttendance = async () => {
     setIsLoading(true);
     try {
-      const res = await authFetch('/api/attendance');
+      const res = await authFetch("/api/attendance");
       const data = await res.json();
       if (data.attendance) {
         setAttendance(data.attendance);
       }
     } catch (err) {
-      console.error('Failed to fetch attendance:', err);
+      console.error("Failed to fetch attendance:", err);
     } finally {
       setIsLoading(false);
     }
@@ -62,9 +68,9 @@ export const AttendanceView: React.FC<AttendanceViewProps> = ({ employees }) => 
     if (!formEmployeeId) return;
     setIsSubmitting(true);
     try {
-      const res = await authFetch('/api/attendance', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+      const res = await authFetch("/api/attendance", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           employeeId: formEmployeeId,
           date: formDate,
@@ -79,22 +85,25 @@ export const AttendanceView: React.FC<AttendanceViewProps> = ({ employees }) => 
         fetchAttendance();
       }
     } catch (err) {
-      console.error('Failed to log attendance:', err);
+      console.error("Failed to log attendance:", err);
     } finally {
       setIsSubmitting(false);
     }
   };
 
-  const filtered = attendance.filter(item => {
-    const matchesEmp = selectedEmployee === 'ALL' || item.employeeId === selectedEmployee;
+  const filtered = attendance.filter((item) => {
+    const matchesEmp =
+      selectedEmployee === "ALL" || item.employeeId === selectedEmployee;
     const matchesDate = !selectedDate || item.date === selectedDate;
     return matchesEmp && matchesDate;
   });
 
   // Calculate statistics
-  const presentCount = filtered.filter(a => a.status === 'Present' || a.status === 'Remote').length;
-  const lateCount = filtered.filter(a => a.status === 'Late').length;
-  const leaveCount = filtered.filter(a => a.status === 'On Leave').length;
+  const presentCount = filtered.filter(
+    (a) => a.status === "Present" || a.status === "Remote",
+  ).length;
+  const lateCount = filtered.filter((a) => a.status === "Late").length;
+  const leaveCount = filtered.filter((a) => a.status === "On Leave").length;
   const totalHours = filtered.reduce((acc, a) => acc + (a.hoursWorked || 0), 0);
 
   return (
@@ -102,30 +111,38 @@ export const AttendanceView: React.FC<AttendanceViewProps> = ({ employees }) => 
       {/* Top Metric Strip */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
         <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 rounded-xl shadow-sm transition-colors">
-          <span className="text-slate-500 dark:text-slate-400 text-xs block">{isRtl ? 'حضور على رأس العمل' : 'Active / Present'}</span>
+          <span className="text-slate-500 dark:text-slate-400 text-xs block">
+            {isRtl ? "حضور على رأس العمل" : "Active / Present"}
+          </span>
           <div className="text-xl font-bold text-cyan-600 dark:text-cyan-400 font-mono mt-1 tabular-nums">
             {presentCount}
           </div>
         </div>
 
         <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 rounded-xl shadow-sm transition-colors">
-          <span className="text-slate-500 dark:text-slate-400 text-xs block">{isRtl ? 'تأخير مسجل' : 'Late Arrivals'}</span>
+          <span className="text-slate-500 dark:text-slate-400 text-xs block">
+            {isRtl ? "تأخير مسجل" : "Late Arrivals"}
+          </span>
           <div className="text-xl font-bold text-amber-600 dark:text-amber-400 font-mono mt-1 tabular-nums">
             {lateCount}
           </div>
         </div>
 
         <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 rounded-xl shadow-sm transition-colors">
-          <span className="text-slate-500 dark:text-slate-400 text-xs block">{isRtl ? 'إجازات معتمدة' : 'Approved Leaves'}</span>
+          <span className="text-slate-500 dark:text-slate-400 text-xs block">
+            {isRtl ? "إجازات معتمدة" : "Approved Leaves"}
+          </span>
           <div className="text-xl font-bold text-slate-700 dark:text-slate-300 font-mono mt-1 tabular-nums">
             {leaveCount}
           </div>
         </div>
 
         <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 rounded-xl shadow-sm transition-colors">
-          <span className="text-slate-500 dark:text-slate-400 text-xs block">{isRtl ? 'ساعات العمل المنجزة' : 'Logged Hours'}</span>
+          <span className="text-slate-500 dark:text-slate-400 text-xs block">
+            {isRtl ? "ساعات العمل المنجزة" : "Logged Hours"}
+          </span>
           <div className="text-xl font-bold text-emerald-600 dark:text-emerald-400 font-mono mt-1 tabular-nums">
-            {totalHours.toFixed(1)} {isRtl ? 'ساعة' : 'hrs'}
+            {totalHours.toFixed(1)} {isRtl ? "ساعة" : "hrs"}
           </div>
         </div>
       </div>
@@ -138,14 +155,19 @@ export const AttendanceView: React.FC<AttendanceViewProps> = ({ employees }) => 
               value={selectedEmployee}
               onChange={setSelectedEmployee}
               options={[
-                { value: 'ALL', label: isRtl ? 'جميع الموظفين (All Employees)' : 'All Employees' },
-                ...employees.map(e => ({
+                {
+                  value: "ALL",
+                  label: isRtl
+                    ? "جميع الموظفين (All Employees)"
+                    : "All Employees",
+                },
+                ...employees.map((e) => ({
                   value: e.id,
                   label: `${e.fullName} (${e.id})`,
                   sublabel: e.jobTitle,
-                }))
+                })),
               ]}
-              placeholder={isRtl ? 'تصفية بالموظف...' : 'Filter by employee...'}
+              placeholder={isRtl ? "تصفية بالموظف..." : "Filter by employee..."}
             />
           </div>
 
@@ -154,15 +176,15 @@ export const AttendanceView: React.FC<AttendanceViewProps> = ({ employees }) => 
             <input
               type="date"
               value={selectedDate}
-              onChange={e => setSelectedDate(e.target.value)}
+              onChange={(e) => setSelectedDate(e.target.value)}
               className="bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-lg px-2.5 py-1 text-xs text-slate-700 dark:text-slate-300 focus:outline-none focus:border-cyan-500 font-mono shadow-xs"
             />
             {selectedDate && (
               <button
-                onClick={() => setSelectedDate('')}
+                onClick={() => setSelectedDate("")}
                 className="text-xs text-cyan-600 dark:text-cyan-400 hover:underline"
               >
-                {t('action.clear')}
+                {t("action.clear")}
               </button>
             )}
           </div>
@@ -174,7 +196,15 @@ export const AttendanceView: React.FC<AttendanceViewProps> = ({ employees }) => 
             className="flex items-center gap-1.5 px-4 py-2 bg-cyan-500 hover:bg-cyan-400 text-slate-950 text-xs font-bold rounded-lg transition-colors shadow-sm shadow-cyan-500/20"
           >
             <Plus className="w-3.5 h-3.5" />
-            <span>{showLogForm ? (isRtl ? 'إغلاق نموذج التسجيل' : 'Close Form') : (isRtl ? 'تسجيل حضور جديد' : 'Log Attendance')}</span>
+            <span>
+              {showLogForm
+                ? isRtl
+                  ? "إغلاق نموذج التسجيل"
+                  : "Close Form"
+                : isRtl
+                  ? "تسجيل حضور جديد"
+                  : "Log Attendance"}
+            </span>
           </button>
         )}
       </div>
@@ -185,50 +215,71 @@ export const AttendanceView: React.FC<AttendanceViewProps> = ({ employees }) => 
           <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3 mb-4">
             <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
               <Clock className="w-4 h-4 text-cyan-600 dark:text-cyan-400" />
-              <span>{isRtl ? 'تسجيل حركة دوام يومية جديدة' : 'Record Daily Attendance Log'}</span>
+              <span>
+                {isRtl
+                  ? "تسجيل حركة دوام يومية جديدة"
+                  : "Record Daily Attendance Log"}
+              </span>
             </h3>
-            <button 
-              onClick={() => setShowLogForm(false)} 
+            <button
+              onClick={() => setShowLogForm(false)}
               className="p-1 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800"
             >
               <X className="w-4 h-4" />
             </button>
           </div>
 
-          <form onSubmit={handleLogAttendance} className="space-y-4 text-xs text-slate-700 dark:text-slate-300">
+          <form
+            onSubmit={handleLogAttendance}
+            className="space-y-4 text-xs text-slate-700 dark:text-slate-300"
+          >
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
               <div>
-                <label className="block text-slate-600 dark:text-slate-400 mb-1 font-semibold">{t('field.fullName')} *</label>
+                <label className="block text-slate-600 dark:text-slate-400 mb-1 font-semibold">
+                  {t("field.fullName")} *
+                </label>
                 <SearchableSelect
                   value={formEmployeeId}
                   onChange={setFormEmployeeId}
-                  options={employees.map(e => ({
+                  options={employees.map((e) => ({
                     value: e.id,
                     label: `${e.fullName} (${e.id})`,
                     sublabel: e.jobTitle,
                   }))}
-                  placeholder={isRtl ? 'ابحث واختر الموظف...' : 'Search & select employee...'}
-                  searchPlaceholder={isRtl ? 'اكتب اسم الموظف أو الكود...' : 'Type employee name or ID...'}
+                  placeholder={
+                    isRtl
+                      ? "ابحث واختر الموظف..."
+                      : "Search & select employee..."
+                  }
+                  searchPlaceholder={
+                    isRtl
+                      ? "اكتب اسم الموظف أو الكود..."
+                      : "Type employee name or ID..."
+                  }
                   required
                 />
               </div>
 
               <div>
-                <label className="block text-slate-600 dark:text-slate-400 mb-1 font-semibold">التاريخ *</label>
+                <label className="block text-slate-600 dark:text-slate-400 mb-1 font-semibold">
+                  التاريخ *
+                </label>
                 <input
                   type="date"
                   required
                   value={formDate}
-                  onChange={e => setFormDate(e.target.value)}
+                  onChange={(e) => setFormDate(e.target.value)}
                   className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-slate-900 dark:text-slate-100 font-mono focus:outline-none focus:border-cyan-500 shadow-xs"
                 />
               </div>
 
               <div>
-                <label className="block text-slate-600 dark:text-slate-400 mb-1 font-semibold">{t('field.status')}</label>
+                <label className="block text-slate-600 dark:text-slate-400 mb-1 font-semibold">
+                  {t("field.status")}
+                </label>
                 <select
                   value={formStatus}
-                  onChange={e => setFormStatus(e.target.value as any)}
+                  onChange={(e) => setFormStatus(e.target.value as any)}
                   className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-slate-900 dark:text-slate-100 focus:outline-none focus:border-cyan-500 shadow-xs font-semibold"
                 >
                   <option value="Present">حاضر (Present)</option>
@@ -240,32 +291,38 @@ export const AttendanceView: React.FC<AttendanceViewProps> = ({ employees }) => 
               </div>
 
               <div>
-                <label className="block text-slate-600 dark:text-slate-400 mb-1 font-semibold">وقت الحضور (Check In)</label>
+                <label className="block text-slate-600 dark:text-slate-400 mb-1 font-semibold">
+                  وقت الحضور (Check In)
+                </label>
                 <input
                   type="time"
                   value={formCheckIn}
-                  onChange={e => setFormCheckIn(e.target.value)}
+                  onChange={(e) => setFormCheckIn(e.target.value)}
                   className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-slate-900 dark:text-slate-100 font-mono focus:outline-none focus:border-cyan-500 shadow-xs"
                 />
               </div>
 
               <div>
-                <label className="block text-slate-600 dark:text-slate-400 mb-1 font-semibold">وقت الانصراف (Check Out)</label>
+                <label className="block text-slate-600 dark:text-slate-400 mb-1 font-semibold">
+                  وقت الانصراف (Check Out)
+                </label>
                 <input
                   type="time"
                   value={formCheckOut}
-                  onChange={e => setFormCheckOut(e.target.value)}
+                  onChange={(e) => setFormCheckOut(e.target.value)}
                   className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-slate-900 dark:text-slate-100 font-mono focus:outline-none focus:border-cyan-500 shadow-xs"
                 />
               </div>
 
               <div>
-                <label className="block text-slate-600 dark:text-slate-400 mb-1 font-semibold">ملاحظات التحقق</label>
+                <label className="block text-slate-600 dark:text-slate-400 mb-1 font-semibold">
+                  ملاحظات التحقق
+                </label>
                 <input
                   type="text"
                   placeholder="ملاحظات الحضور أو التبرير"
                   value={formNotes}
-                  onChange={e => setFormNotes(e.target.value)}
+                  onChange={(e) => setFormNotes(e.target.value)}
                   className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-slate-900 dark:text-slate-100 focus:outline-none focus:border-cyan-500 shadow-xs"
                 />
               </div>
@@ -277,14 +334,18 @@ export const AttendanceView: React.FC<AttendanceViewProps> = ({ employees }) => 
                 onClick={() => setShowLogForm(false)}
                 className="px-4 py-2 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 rounded-lg text-xs font-semibold"
               >
-                {t('action.cancel')}
+                {t("action.cancel")}
               </button>
               <button
                 type="submit"
                 disabled={isSubmitting || !formEmployeeId}
                 className="px-5 py-2 bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold rounded-lg text-xs shadow-md disabled:opacity-50"
               >
-                {isSubmitting ? t('app.syncing') : isRtl ? 'تسجيل وحفظ الدوام' : 'Record Attendance'}
+                {isSubmitting
+                  ? t("app.syncing")
+                  : isRtl
+                    ? "تسجيل وحفظ الدوام"
+                    : "Record Attendance"}
               </button>
             </div>
           </form>
@@ -321,8 +382,11 @@ export const AttendanceView: React.FC<AttendanceViewProps> = ({ employees }) => 
                   </td>
                 </tr>
               ) : (
-                filtered.map(rec => (
-                  <tr key={rec.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors">
+                filtered.map((rec) => (
+                  <tr
+                    key={rec.id}
+                    className="hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors"
+                  >
                     <td className="py-3 px-4 font-mono font-medium text-slate-800 dark:text-slate-200 whitespace-nowrap">
                       {rec.date}
                     </td>
@@ -333,27 +397,31 @@ export const AttendanceView: React.FC<AttendanceViewProps> = ({ employees }) => 
                       {rec.employeeName}
                     </td>
                     <td className="py-3 px-4 font-mono text-slate-600 dark:text-slate-300">
-                      {rec.checkIn || '—'}
+                      {rec.checkIn || "—"}
                     </td>
                     <td className="py-3 px-4 font-mono text-slate-600 dark:text-slate-300">
-                      {rec.checkOut || '—'}
+                      {rec.checkOut || "—"}
                     </td>
                     <td className="py-3 px-4 font-mono font-semibold text-slate-800 dark:text-slate-200">
-                      {rec.hoursWorked ? `${rec.hoursWorked.toFixed(1)} h` : '—'}
+                      {rec.hoursWorked
+                        ? `${rec.hoursWorked.toFixed(1)} h`
+                        : "—"}
                     </td>
                     <td className="py-3 px-4 whitespace-nowrap">
-                      <span className={`px-2 py-0.5 rounded text-[10px] font-semibold border ${
-                        rec.status === 'Present'
-                          ? 'bg-emerald-50 dark:bg-emerald-950/60 border-emerald-200 dark:border-emerald-800/80 text-emerald-700 dark:text-emerald-300'
-                          : rec.status === 'Late'
-                          ? 'bg-amber-50 dark:bg-amber-950/60 border-amber-200 dark:border-amber-800/80 text-amber-700 dark:text-amber-300'
-                          : 'bg-rose-50 dark:bg-rose-950/60 border-rose-200 dark:border-rose-800/80 text-rose-700 dark:text-rose-300'
-                      }`}>
+                      <span
+                        className={`px-2 py-0.5 rounded text-[10px] font-semibold border ${
+                          rec.status === "Present"
+                            ? "bg-emerald-50 dark:bg-emerald-950/60 border-emerald-200 dark:border-emerald-800/80 text-emerald-700 dark:text-emerald-300"
+                            : rec.status === "Late"
+                              ? "bg-amber-50 dark:bg-amber-950/60 border-amber-200 dark:border-amber-800/80 text-amber-700 dark:text-amber-300"
+                              : "bg-rose-50 dark:bg-rose-950/60 border-rose-200 dark:border-rose-800/80 text-rose-700 dark:text-rose-300"
+                        }`}
+                      >
                         {rec.status}
                       </span>
                     </td>
                     <td className="py-3 px-4 text-right text-slate-500 dark:text-slate-400">
-                      {rec.notes || '—'}
+                      {rec.notes || "—"}
                     </td>
                   </tr>
                 ))

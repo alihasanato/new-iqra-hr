@@ -21,14 +21,14 @@
       ],
       "isActive": true,
       "createdAt": "2026-10-12T12:50:51.601Z",
-      "lastLogin": "2026-10-12T12:51:19.459Z"
+      "lastLogin": "2026-10-18T09:56:47.765Z"
     },
     {
       "id": "USR-002",
       "username": "hr_manager",
       "email": "hr.manager@iqra.org",
       "fullName": "Layla Al-Khatib",
-      "passwordHash": "$2b$10$unoNcp3lMsEJfaSCoapr/uE6lMxs5Yu1XIiYrpd4doI3f/kwrDXEW",
+      "passwordHash": "$2b$10$78vcjWtnSyhBID2Kg22UwOxu3Uz84Z5x7JDw5CdneWJDEF0r/zXDC",
       "role": "hr_manager",
       "permissions": [
         "employees:read",
@@ -36,10 +36,12 @@
         "employees:delete",
         "attendance:manage",
         "audit:read",
-        "cards:print"
+        "cards:print",
+        "assets:manage"
       ],
       "isActive": true,
-      "createdAt": "2026-10-12T12:50:51.601Z"
+      "createdAt": "2026-10-12T12:50:51.601Z",
+      "lastLogin": "2026-10-18T05:25:57.361Z"
     },
     {
       "id": "USR-003",
@@ -74,155 +76,58 @@
   ],
   "employees": [
     {
-      "id": "IQRA-EMP-1001",
-      "fullName": "Zaid Al-Harbi",
-      "personalEmail": "enc:3c47e4ad9b21bf399050661b97fb3091:c9720b7142b2e9d52f594b83ccf21576:b086608cb0218de721682b02d43987938c9834ee",
-      "orgEmail": "z.alharbi@iqra.org",
-      "phone": "+966 50 123 4567",
+      "fullName": "علي الأعرج",
+      "personalEmail": "enc:3662432517cf9bde71121bf984cb75a3:ad49b6b7c1bb3b36e16ba87e96c48e65:563dcb938871b125fa90addcdb4c83d08181",
+      "orgEmail": "accountant@iqracharity.org",
+      "phone": "+963963963963",
       "gender": "Male",
-      "birthPlace": "Riyadh",
-      "birthDate": "1988-06-14",
-      "currentResidence": "Riyadh, Al Olaya District",
+      "birthPlace": "ادلب / حاس",
+      "birthDate": "1999-01-01",
+      "currentResidence": "اعزاز",
       "maritalStatus": "Married",
       "weeklyWorkingDays": 5,
       "weeklyWorkingHours": 40,
       "workingHours": "08:00 - 16:00",
-      "idNumber": "enc:26488f45e90db167164df2367d64411f:b5216218c598d173caec416886fbae24:fb38fa41cd0b82902ebc",
-      "workingStartDate": "2021-03-01",
-      "section": "Education & Curriculum",
-      "officeProject": "Iqra Advanced Literacy Program",
-      "workingPlace": "Riyadh - Al Olaya",
-      "officeLocation": "HQ Building B, Suite 402",
-      "jobTitle": "Senior Curriculum Specialist",
+      "idNumber": "enc:3460039a15f256bb9787c8e21d712478:2edf07e5f2b88fc2d37df4084fc71f71:a41afd17252ab0ed1e",
+      "workingStartDate": "2026-07-05",
+      "section": "التعليم وتطوير المناهج (Education & Curriculum)",
+      "officeProject": "المقر الرئيسي (Central HQ)",
+      "workingPlace": "حلب - اعزاز",
+      "officeLocation": "مبنى أبناء الشام",
+      "jobTitle": "جوكر",
       "employmentType": "Permanent",
-      "academicDegree": "Master's in Educational Leadership",
-      "certificateIssuer": "King Saud University",
-      "certificateFile": "zaid_msc_cert.pdf",
-      "collegeDepartment": "Faculty of Education, Curriculum Dept",
-      "skills": "Instructional Design, Arabic Pedagogy, E-Learning, Assessment Frameworks",
-      "englishLevel": 5,
-      "baseSalary": "enc:857a698aaa89572f1c9801f5f3910d1f:07211bc4ccdfdb24b17d775095b4d272:420f263f1e6f",
-      "resumeFile": "zaid_alharbi_cv.pdf",
-      "avatarUrl": "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=300&h=300&fit=crop&crop=face",
+      "academicDegree": "بكالوريوس (Bachelor Degree)",
+      "certificateIssuer": "جامعة عنتاب",
+      "certificateFile": "",
+      "collegeDepartment": "",
+      "skills": "",
+      "englishLevel": 3,
+      "baseSalary": "enc:9434368d71a8fc06a1608e0224939e9a:ae14042d7f2e416c2905b64fbdcc94d4:d31f2abf",
+      "resumeFile": "",
+      "jobDuties": "تدقيق السجلات المحاسبية, تسليم الرواتب, الرقص تحت المطر, الطبخ لرفاقه",
+      "avatarUrl": "",
       "status": "Active",
-      "qrCodeToken": "IQRA-VERIFY-7c48f8a2-9b01",
-      "createdAt": "2026-10-12T12:50:51.968Z",
-      "updatedAt": "2026-10-12T12:50:51.968Z",
-      "isSyncedWithMongo": true
-    },
-    {
-      "id": "IQRA-EMP-1002",
-      "fullName": "Amina Mansouri",
-      "personalEmail": "enc:83c7798b21c4824018eb4f608ff725d8:51d0c5477d3cd4437738e6d735e58633:a28518392234b26303294079291d81d2a51e3a9a198957e9e144",
-      "orgEmail": "a.mansouri@iqra.org",
-      "phone": "+962 7 9876 5432",
-      "gender": "Female",
-      "birthPlace": "Amman",
-      "birthDate": "1992-11-20",
-      "currentResidence": "Amman, Shmeisani",
-      "maritalStatus": "Single",
-      "weeklyWorkingDays": 5,
-      "weeklyWorkingHours": 40,
-      "workingHours": "08:30 - 16:30",
-      "idNumber": "enc:8b59c3f11a4ae0a893b708e6feb12cf6:7bc37d2a9072adcef2aa7db010117991:9cce283f4aaac2ae00cc",
-      "workingStartDate": "2022-08-15",
-      "section": "Human Resources & Talent",
-      "officeProject": "Central Administrative Operations",
-      "workingPlace": "Amman - Shmeisani",
-      "officeLocation": "Amman Regional Bureau, Floor 2",
-      "jobTitle": "HR & Personnel Officer",
-      "employmentType": "Permanent",
-      "academicDegree": "Bachelor's in Human Resource Management",
-      "certificateIssuer": "University of Jordan",
-      "certificateFile": "amina_bba_degree.pdf",
-      "collegeDepartment": "School of Business, HR Administration",
-      "skills": "Talent Acquisition, Employee Relations, Labor Law Compliance, HRIS",
-      "englishLevel": 4,
-      "baseSalary": "enc:a4248ad8643fc176e5fead1f64746dea:43db2fff9b5e2089536ebf46520cfca5:3572f1ae638d",
-      "resumeFile": "amina_mansouri_resume.pdf",
-      "avatarUrl": "https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=300&h=300&fit=crop&crop=face",
-      "status": "Active",
-      "qrCodeToken": "IQRA-VERIFY-3e19a4bc-11cd",
-      "createdAt": "2026-10-12T12:50:51.968Z",
-      "updatedAt": "2026-10-12T12:50:51.968Z",
-      "isSyncedWithMongo": true
-    },
-    {
-      "id": "IQRA-EMP-1003",
-      "fullName": "Kareem Youssef",
-      "personalEmail": "enc:360dee7176f2af873edaa5019e2ec938:fad38388083c0c2f0e527d541306fa14:3f852a9cb7ccf01a07628a997b25f40b0e578b906a2589",
-      "orgEmail": "k.youssef@iqra.org",
-      "phone": "+971 52 334 8891",
-      "gender": "Male",
-      "birthPlace": "Cairo",
-      "birthDate": "1990-04-05",
-      "currentResidence": "Dubai, Business Bay",
-      "maritalStatus": "Married",
-      "weeklyWorkingDays": 5,
-      "weeklyWorkingHours": 40,
-      "workingHours": "09:00 - 17:00",
-      "idNumber": "enc:683bf080e631456a66cd9a381579bbe3:74b86ed77331a67f054103dc86ee5515:458296dcffdd79f46281",
-      "workingStartDate": "2023-01-10",
-      "section": "Technology & Digital Systems",
-      "officeProject": "Iqra Digital Cloud Portal",
-      "workingPlace": "Dubai - Downtown",
-      "officeLocation": "Innovation Tower, Floor 14",
-      "jobTitle": "Lead Software Architect",
-      "employmentType": "Permanent",
-      "academicDegree": "Bachelor's in Computer Science",
-      "certificateIssuer": "Cairo University",
-      "certificateFile": "kareem_cs_cert.pdf",
-      "collegeDepartment": "Faculty of Computers and Artificial Intelligence",
-      "skills": "TypeScript, Node.js, Cloud Architecture, SQLite, MongoDB, Cryptography",
-      "englishLevel": 5,
-      "baseSalary": "enc:5f2faa49d8af5afbfa3f51a3bf1163fc:94c7fd1f6f2562b8cdeef31cc05ab9be:9d50489ee0dc",
-      "resumeFile": "kareem_youssef_cv.pdf",
-      "avatarUrl": "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=300&h=300&fit=crop&crop=face",
-      "status": "Active",
-      "qrCodeToken": "IQRA-VERIFY-9f88c3a1-77fa",
-      "createdAt": "2026-10-12T12:50:51.968Z",
-      "updatedAt": "2026-10-12T12:50:51.968Z",
-      "isSyncedWithMongo": true
-    },
-    {
-      "id": "IQRA-EMP-1004",
-      "fullName": "Hiba Al-Najjar",
-      "personalEmail": "enc:e31761395c2cc7ca691a2e04d5bb11e4:4b55044e15ec98de8eba79b71e10f17c:ece1b5311ccb9277088c06b8898dcb9c668d57d0dc",
-      "orgEmail": "h.najjar@iqra.org",
-      "phone": "+966 54 887 1123",
-      "gender": "Female",
-      "birthPlace": "Jeddah",
-      "birthDate": "1995-09-18",
-      "currentResidence": "Jeddah, Al Hamra",
-      "maritalStatus": "Single",
-      "weeklyWorkingDays": 3,
-      "weeklyWorkingHours": 24,
-      "workingHours": "09:00 - 15:00",
-      "idNumber": "enc:f3116f4baef68868c09c34f1ff79e9c5:8f6eb811c45fc4704173acb7192d025a:0d798aacbf7d015ac5d8",
-      "workingStartDate": "2024-02-01",
-      "section": "Community Outreach & Volunteer Services",
-      "officeProject": "Iqra Youth Literacy Initiative",
-      "workingPlace": "Jeddah - Al Hamra",
-      "officeLocation": "Community Resource Center",
-      "jobTitle": "Volunteer Coordinator",
-      "employmentType": "Volunteer",
-      "academicDegree": "Bachelor's in Sociology",
-      "certificateIssuer": "King Abdulaziz University",
-      "certificateFile": "hiba_sociology_cert.pdf",
-      "collegeDepartment": "Faculty of Arts and Humanities",
-      "skills": "Community Organizing, Event Planning, Public Speaking, Youth Mentorship",
-      "englishLevel": 4,
-      "baseSalary": "enc:77cabde9c4ca6b2d5e8ecccdfb0b7d26:5b25bf932145532d8ea81e0bcb6e2759:ae257c576067",
-      "resumeFile": "hiba_najjar_cv.pdf",
-      "avatarUrl": "https://images.unsplash.com/photo-1580489944761-15a19d654956?w=300&h=300&fit=crop&crop=face",
-      "status": "Active",
-      "qrCodeToken": "IQRA-VERIFY-55d21a08-44ee",
-      "createdAt": "2026-10-12T12:50:51.968Z",
-      "updatedAt": "2026-10-12T12:50:51.968Z",
+      "qrCodeToken": "IQRA-VERIFY-1cc85fe98998",
+      "id": "IQRA-EMP-1005",
+      "createdAt": "2026-10-14T10:37:04.714Z",
+      "updatedAt": "2026-10-14T10:37:04.714Z",
       "isSyncedWithMongo": true
     }
   ],
   "attendance": [
+    {
+      "employeeId": "IQRA-EMP-1005",
+      "employeeName": "علي الأعرج",
+      "date": "2026-10-14",
+      "checkIn": "08:35",
+      "checkOut": "15:30",
+      "status": "Present",
+      "hoursWorked": 6.9,
+      "notes": "بدو يسافر",
+      "recordedBy": "Dr. Tariq Al-Mansoor",
+      "id": "ATT-1791974455846",
+      "createdAt": "2026-10-14T10:40:55.846Z"
+    },
     {
       "id": "ATT-2026-10-01",
       "employeeId": "IQRA-EMP-1001",
@@ -263,6 +168,27 @@
   ],
   "salaries": [
     {
+      "employeeId": "IQRA-EMP-1005",
+      "employeeName": "علي الأعرج",
+      "payPeriod": "October 2026",
+      "baseSalary": 2000,
+      "financialBonus": 150,
+      "responsibilityAllowance": 0,
+      "absenceDeduction": 150,
+      "advanceDeduction": 1500,
+      "total": 500,
+      "allowances": 150,
+      "deductions": 1650,
+      "netSalary": 500,
+      "currency": "USD",
+      "paymentStatus": "Paid",
+      "paymentDate": "2026-10-14",
+      "notes": "",
+      "approvedBy": "Dr. Tariq Al-Mansoor",
+      "id": "SAL-1791974510911",
+      "createdAt": "2026-10-14T10:41:50.911Z"
+    },
+    {
       "id": "SAL-2026-10-001",
       "employeeId": "IQRA-EMP-1001",
       "employeeName": "Zaid Al-Harbi",
@@ -294,6 +220,730 @@
     }
   ],
   "auditLogs": [
+    {
+      "id": "AUD-1792317719056-839",
+      "timestamp": "2026-10-18T10:01:59.056Z",
+      "actorId": "USR-001",
+      "actorName": "Dr. Tariq Al-Mansoor",
+      "actorRole": "super_admin",
+      "action": "SYNC",
+      "entityType": "System",
+      "entityId": "MONGO_SYNC_EXEC",
+      "details": "Synchronized 83 records with MongoDB database iqra-hr",
+      "changes": {
+        "after": {
+          "synchronizedRecords": 83,
+          "lastSyncTimestamp": "2026-10-18T10:01:59.055Z",
+          "status": "idle"
+        }
+      },
+      "ipAddress": "127.0.0.1",
+      "integrityHash": "d6cf5c4f04caba6ca69e19a2ced2f1cf6c4043f687ed6fa52f68b56241550a07"
+    },
+    {
+      "id": "AUD-1792317694639-49",
+      "timestamp": "2026-10-18T10:01:34.639Z",
+      "actorId": "USR-001",
+      "actorName": "Dr. Tariq Al-Mansoor",
+      "actorRole": "super_admin",
+      "action": "SYNC",
+      "entityType": "System",
+      "entityId": "MONGO_SYNC_EXEC",
+      "details": "Initiated bidirectional sync between local SQLite and remote MongoDB cluster (iqra-hr)",
+      "changes": {
+        "after": {
+          "pendingRecordsReconciled": 0,
+          "lastSyncTimestamp": "2026-10-18T10:01:34.639Z",
+          "status": "idle"
+        }
+      },
+      "ipAddress": "127.0.0.1",
+      "integrityHash": "1d6d299c3d1fa2388e9dd7b27f4d70508534e8c1cfcf2524fd9cced10a790441"
+    },
+    {
+      "id": "AUD-1792317666728-12",
+      "timestamp": "2026-10-18T10:01:06.728Z",
+      "actorId": "USR-001",
+      "actorName": "Dr. Tariq Al-Mansoor",
+      "actorRole": "super_admin",
+      "action": "SYNC",
+      "entityType": "System",
+      "entityId": "MONGO_SYNC_EXEC",
+      "details": "Initiated bidirectional sync between local SQLite and remote MongoDB cluster (iqra-hr)",
+      "changes": {
+        "after": {
+          "pendingRecordsReconciled": 1,
+          "lastSyncTimestamp": "2026-10-18T10:01:06.728Z",
+          "status": "idle"
+        }
+      },
+      "ipAddress": "127.0.0.1",
+      "integrityHash": "5feec4cc7582a1631ea80b46d4ae0ba7235f0192466d5d7b3a66ca3a7ccb1ca7"
+    },
+    {
+      "id": "AUD-1792317660217-418",
+      "timestamp": "2026-10-18T10:01:00.217Z",
+      "actorId": "USR-001",
+      "actorName": "Dr. Tariq Al-Mansoor",
+      "actorRole": "super_admin",
+      "action": "CREATE",
+      "entityType": "Asset",
+      "entityId": "AST-1006",
+      "details": "Assigned custody asset 'asd' (S/N: asdasdasd) to employee علي الأعرج (IQRA-EMP-1005)",
+      "changes": {
+        "after": {
+          "assetId": "AST-1006",
+          "name": "asd",
+          "serialNumber": "asdasdasd",
+          "employeeId": "IQRA-EMP-1005",
+          "employeeName": "علي الأعرج",
+          "category": "أجهزة حاسوب محمولة / Laptops"
+        }
+      },
+      "ipAddress": "127.0.0.1",
+      "integrityHash": "754f80db8dc10c073559b5b1dd274a5af8d97665f4b2eb7e5d6a48db6a72cc03"
+    },
+    {
+      "id": "AUD-1792317636029-92",
+      "timestamp": "2026-10-18T10:00:36.029Z",
+      "actorId": "USR-001",
+      "actorName": "Dr. Tariq Al-Mansoor",
+      "actorRole": "super_admin",
+      "action": "SYNC",
+      "entityType": "System",
+      "entityId": "MONGO_SYNC_EXEC",
+      "details": "Initiated bidirectional sync between local SQLite and remote MongoDB cluster (iqra-hr)",
+      "changes": {
+        "after": {
+          "pendingRecordsReconciled": 0,
+          "lastSyncTimestamp": "2026-10-18T10:00:36.028Z",
+          "status": "idle"
+        }
+      },
+      "ipAddress": "127.0.0.1",
+      "integrityHash": "52d2ea3e35464675362caad0930b2dc61b8b23aadc1db870388de07e63d59a70"
+    },
+    {
+      "id": "AUD-1792317415705-939",
+      "timestamp": "2026-10-18T09:56:55.705Z",
+      "actorId": "USR-001",
+      "actorName": "Dr. Tariq Al-Mansoor",
+      "actorRole": "super_admin",
+      "action": "SYNC",
+      "entityType": "System",
+      "entityId": "MONGO_SYNC_EXEC",
+      "details": "Initiated bidirectional sync between local SQLite and remote MongoDB cluster (iqra-hr)",
+      "changes": {
+        "after": {
+          "pendingRecordsReconciled": 0,
+          "lastSyncTimestamp": "2026-10-18T09:56:55.705Z",
+          "status": "idle"
+        }
+      },
+      "ipAddress": "127.0.0.1",
+      "integrityHash": "dd2d14ef79c309f11ae278c6f3e75bdd682bb2e25b68a9be5eb448992f9ef20d"
+    },
+    {
+      "id": "AUD-1792317407768-404",
+      "timestamp": "2026-10-18T09:56:47.768Z",
+      "actorId": "USR-001",
+      "actorName": "Dr. Tariq Al-Mansoor",
+      "actorRole": "super_admin",
+      "action": "LOGIN",
+      "entityType": "User",
+      "entityId": "USR-001",
+      "details": "Successful authenticated session started for user 'admin' (super_admin)",
+      "ipAddress": "127.0.0.1",
+      "integrityHash": "66948e2ae8845b02a57f763f5def3663cb7710deffeb5efa091bfe13c9df2d88"
+    },
+    {
+      "id": "AUD-1792315206622-215",
+      "timestamp": "2026-10-18T09:20:06.622Z",
+      "actorId": "USR-001",
+      "actorName": "Dr. Tariq Al-Mansoor",
+      "actorRole": "super_admin",
+      "action": "SYNC",
+      "entityType": "System",
+      "entityId": "MONGO_SYNC_EXEC",
+      "details": "Initiated bidirectional sync between local SQLite and remote MongoDB cluster (iqra-hr)",
+      "changes": {
+        "after": {
+          "pendingRecordsReconciled": 0,
+          "lastSyncTimestamp": "2026-10-18T09:20:06.622Z",
+          "status": "idle"
+        }
+      },
+      "ipAddress": "127.0.0.1",
+      "integrityHash": "4211dbfc62d32bd6baad09d0eaf245b8b02baf5861bc67161a48eaf541322fed"
+    },
+    {
+      "id": "AUD-1792315204206-682",
+      "timestamp": "2026-10-18T09:20:04.206Z",
+      "actorId": "USR-001",
+      "actorName": "Dr. Tariq Al-Mansoor",
+      "actorRole": "super_admin",
+      "action": "UPDATE",
+      "entityType": "System",
+      "entityId": "SYNC_CONFIG",
+      "details": "Updated MongoDB synchronization endpoint configuration",
+      "changes": {
+        "after": {
+          "mongoDbName": "iqra-hr",
+          "autoSync": true,
+          "syncIntervalMinutes": 5
+        }
+      },
+      "ipAddress": "127.0.0.1",
+      "integrityHash": "de18a2bfb367c1fd5084bb22398df25fd950b3e7c74a22189bef562e4a9a86ae"
+    },
+    {
+      "id": "AUD-1792315169201-486",
+      "timestamp": "2026-10-18T09:19:29.201Z",
+      "actorId": "USR-001",
+      "actorName": "Dr. Tariq Al-Mansoor",
+      "actorRole": "super_admin",
+      "action": "SYNC",
+      "entityType": "System",
+      "entityId": "MONGO_SYNC_EXEC",
+      "details": "Initiated bidirectional sync between local SQLite and remote MongoDB cluster (iqra-hr)",
+      "changes": {
+        "after": {
+          "pendingRecordsReconciled": 0,
+          "lastSyncTimestamp": "2026-10-18T09:19:29.201Z",
+          "status": "idle"
+        }
+      },
+      "ipAddress": "127.0.0.1",
+      "integrityHash": "68ee7838817f1dc2ce1ad383ac5e8b5a68022b8e1e92f59bc9d8dec2721d8b54"
+    },
+    {
+      "id": "AUD-1792315155020-851",
+      "timestamp": "2026-10-18T09:19:15.020Z",
+      "actorId": "USR-001",
+      "actorName": "Dr. Tariq Al-Mansoor",
+      "actorRole": "super_admin",
+      "action": "LOGIN",
+      "entityType": "User",
+      "entityId": "USR-001",
+      "details": "Successful authenticated session started for user 'admin' (super_admin)",
+      "ipAddress": "127.0.0.1",
+      "integrityHash": "2b8c9ba5f88d4946fcc0c84b2b7772eda8f1c1a45989f2c989070caee8a417ca"
+    },
+    {
+      "id": "AUD-1792308793930-95",
+      "timestamp": "2026-10-18T07:33:13.930Z",
+      "actorId": "USR-001",
+      "actorName": "Dr. Tariq Al-Mansoor",
+      "actorRole": "super_admin",
+      "action": "SYNC",
+      "entityType": "System",
+      "entityId": "MONGO_SYNC_EXEC",
+      "details": "Initiated bidirectional sync between local SQLite and remote MongoDB cluster (iqra-hr)",
+      "changes": {
+        "after": {
+          "pendingRecordsReconciled": 0,
+          "lastSyncTimestamp": "2026-10-18T07:33:13.930Z",
+          "status": "idle"
+        }
+      },
+      "ipAddress": "127.0.0.1",
+      "integrityHash": "10a37f43cd2521266633594cb9e7a8db6287a2c074469afe87f481e95439a56d"
+    },
+    {
+      "id": "AUD-1792308788013-63",
+      "timestamp": "2026-10-18T07:33:08.013Z",
+      "actorId": "USR-001",
+      "actorName": "Dr. Tariq Al-Mansoor",
+      "actorRole": "super_admin",
+      "action": "SYNC",
+      "entityType": "System",
+      "entityId": "MONGO_SYNC_EXEC",
+      "details": "Initiated bidirectional sync between local SQLite and remote MongoDB cluster (iqra-hr)",
+      "changes": {
+        "after": {
+          "pendingRecordsReconciled": 0,
+          "lastSyncTimestamp": "2026-10-18T07:33:08.013Z",
+          "status": "idle"
+        }
+      },
+      "ipAddress": "127.0.0.1",
+      "integrityHash": "b731da1b923ad859899d3ca5b9212d0f68eb739abde07d7061a9302a2d56bda9"
+    },
+    {
+      "id": "AUD-1792308137899-840",
+      "timestamp": "2026-10-18T07:22:17.899Z",
+      "actorId": "USR-001",
+      "actorName": "Dr. Tariq Al-Mansoor",
+      "actorRole": "super_admin",
+      "action": "LOGIN",
+      "entityType": "User",
+      "entityId": "USR-001",
+      "details": "Successful authenticated session started for user 'admin' (super_admin)",
+      "ipAddress": "127.0.0.1",
+      "integrityHash": "3090019f52cbf32abdebc4292b1fb816fffb6d8547219df29d9762f47a57eac8"
+    },
+    {
+      "id": "AUD-1792307979063-85",
+      "timestamp": "2026-10-18T07:19:39.063Z",
+      "actorId": "USR-001",
+      "actorName": "Dr. Tariq Al-Mansoor",
+      "actorRole": "super_admin",
+      "action": "LOGIN",
+      "entityType": "User",
+      "entityId": "USR-001",
+      "details": "Successful authenticated session started for user 'admin' (super_admin)",
+      "ipAddress": "127.0.0.1",
+      "integrityHash": "1ae132d78b38287f219b63690950ebd02320a74413532a0ee92309981ca6a0da"
+    },
+    {
+      "id": "AUD-1792301157364-684",
+      "timestamp": "2026-10-18T05:25:57.364Z",
+      "actorId": "USR-002",
+      "actorName": "Layla Al-Khatib",
+      "actorRole": "hr_manager",
+      "action": "LOGIN",
+      "entityType": "User",
+      "entityId": "USR-002",
+      "details": "Successful authenticated session started for user 'hr_manager' (hr_manager)",
+      "ipAddress": "127.0.0.1",
+      "integrityHash": "880302c8bc5407011da83fab622cdacec4ceb12c650a8baf3abf7b198d166b48"
+    },
+    {
+      "id": "AUD-1792301143635-293",
+      "timestamp": "2026-10-18T05:25:43.635Z",
+      "actorId": "USR-001",
+      "actorName": "Dr. Tariq Al-Mansoor",
+      "actorRole": "super_admin",
+      "action": "UPDATE",
+      "entityType": "User",
+      "entityId": "USR-002",
+      "details": "Updated user 'hr_manager'.",
+      "ipAddress": "127.0.0.1",
+      "integrityHash": "d76cf6c453d82073faab1316fb5f947d96111172d8118677448ee4a236bb1c0a"
+    },
+    {
+      "id": "AUD-1792301060538-939",
+      "timestamp": "2026-10-18T05:24:20.538Z",
+      "actorId": "USR-001",
+      "actorName": "Dr. Tariq Al-Mansoor",
+      "actorRole": "super_admin",
+      "action": "LOGIN",
+      "entityType": "User",
+      "entityId": "USR-001",
+      "details": "Successful authenticated session started for user 'admin' (super_admin)",
+      "ipAddress": "127.0.0.1",
+      "integrityHash": "6b826bb2142e069be8cd0014d6cdae276e95142b688595a4e053feb4e33cea27"
+    },
+    {
+      "id": "AUD-1792301054167-837",
+      "timestamp": "2026-10-18T05:24:14.167Z",
+      "actorId": "USR-001",
+      "actorName": "Dr. Tariq Al-Mansoor",
+      "actorRole": "super_admin",
+      "action": "LOGIN",
+      "entityType": "User",
+      "entityId": "USR-001",
+      "details": "Failed login attempt for user 'admin'",
+      "ipAddress": "127.0.0.1",
+      "integrityHash": "344f01565d5d48f8dda0753acdb05b0275cb603c5fb22b39c2f53342077635ff"
+    },
+    {
+      "id": "AUD-1792239375432-422",
+      "timestamp": "2026-10-17T12:16:15.432Z",
+      "actorId": "USR-001",
+      "actorName": "Dr. Tariq Al-Mansoor",
+      "actorRole": "super_admin",
+      "action": "LOGIN",
+      "entityType": "User",
+      "entityId": "USR-001",
+      "details": "Successful authenticated session started for user 'admin' (super_admin)",
+      "ipAddress": "127.0.0.1",
+      "integrityHash": "b3d374c490883edfa8f5f7d2ef3c8add3c5e8335f55c451bcc7c3e5c2567a95b"
+    },
+    {
+      "id": "AUD-1792239317699-757",
+      "timestamp": "2026-10-17T12:15:17.699Z",
+      "actorId": "USR-001",
+      "actorName": "Dr. Tariq Al-Mansoor",
+      "actorRole": "super_admin",
+      "action": "LOGIN",
+      "entityType": "User",
+      "entityId": "USR-001",
+      "details": "Successful authenticated session started for user 'admin' (super_admin)",
+      "ipAddress": "127.0.0.1",
+      "integrityHash": "b89ef6551f72cebd3073ab7c8a9f7b7ec7df0870bac12ed93a68624e4733e014"
+    },
+    {
+      "id": "AUD-1792239310873-109",
+      "timestamp": "2026-10-17T12:15:10.873Z",
+      "actorId": "USR-001",
+      "actorName": "Dr. Tariq Al-Mansoor",
+      "actorRole": "super_admin",
+      "action": "LOGIN",
+      "entityType": "User",
+      "entityId": "USR-001",
+      "details": "Successful authenticated session started for user 'admin' (super_admin)",
+      "ipAddress": "127.0.0.1",
+      "integrityHash": "cfea3c5ede72ece7adc581170a47954cd9e287944ea726b0f24815b95a212385"
+    },
+    {
+      "id": "AUD-1792235009904-969",
+      "timestamp": "2026-10-17T11:03:29.904Z",
+      "actorId": "USR-001",
+      "actorName": "Dr. Tariq Al-Mansoor",
+      "actorRole": "super_admin",
+      "action": "SYNC",
+      "entityType": "System",
+      "entityId": "MONGO_SYNC_EXEC",
+      "details": "Initiated bidirectional sync between local SQLite and remote MongoDB cluster (iqra-hr)",
+      "changes": {
+        "after": {
+          "pendingRecordsReconciled": 0,
+          "lastSyncTimestamp": "2026-10-17T11:03:29.904Z",
+          "status": "idle"
+        }
+      },
+      "ipAddress": "127.0.0.1",
+      "integrityHash": "9cc2b441cf9d23717e645bfb39190637a68393a34ad266f78189e91785d81774"
+    },
+    {
+      "id": "AUD-1792234742190-762",
+      "timestamp": "2026-10-17T10:59:02.190Z",
+      "actorId": "USR-001",
+      "actorName": "Dr. Tariq Al-Mansoor",
+      "actorRole": "super_admin",
+      "action": "SYNC",
+      "entityType": "System",
+      "entityId": "MONGO_SYNC_EXEC",
+      "details": "Initiated bidirectional sync between local SQLite and remote MongoDB cluster (iqra-hr)",
+      "changes": {
+        "after": {
+          "pendingRecordsReconciled": 0,
+          "lastSyncTimestamp": "2026-10-17T10:59:02.190Z",
+          "status": "idle"
+        }
+      },
+      "ipAddress": "127.0.0.1",
+      "integrityHash": "c24d53722c55399d0151997b88db88c0217c91222207ea00fca2f32ab774a5e7"
+    },
+    {
+      "id": "AUD-1792234565131-194",
+      "timestamp": "2026-10-17T10:56:05.131Z",
+      "actorId": "USR-001",
+      "actorName": "Dr. Tariq Al-Mansoor",
+      "actorRole": "super_admin",
+      "action": "SYNC",
+      "entityType": "System",
+      "entityId": "MONGO_SYNC_EXEC",
+      "details": "Initiated bidirectional sync between local SQLite and remote MongoDB cluster (iqra-hr)",
+      "changes": {
+        "after": {
+          "pendingRecordsReconciled": 6,
+          "lastSyncTimestamp": "2026-10-17T10:56:05.131Z",
+          "status": "idle"
+        }
+      },
+      "ipAddress": "127.0.0.1",
+      "integrityHash": "9a04eff49d324265d0768acbb90741bcc9ab0ee59562bf168df87a63839f706a"
+    },
+    {
+      "id": "AUD-1792234558629-774",
+      "timestamp": "2026-10-17T10:55:58.629Z",
+      "actorId": "USR-001",
+      "actorName": "Dr. Tariq Al-Mansoor",
+      "actorRole": "super_admin",
+      "action": "LOGIN",
+      "entityType": "User",
+      "entityId": "USR-001",
+      "details": "Successful authenticated session started for user 'admin' (super_admin)",
+      "ipAddress": "127.0.0.1",
+      "integrityHash": "791885e2b4d37f1db0d28cc8a4223ee1ad44c1fdc33b92e1894ae8b16d54d358"
+    },
+    {
+      "id": "AUD-1791974657927-319",
+      "timestamp": "2026-10-14T10:44:17.927Z",
+      "actorId": "USR-001",
+      "actorName": "Dr. Tariq Al-Mansoor",
+      "actorRole": "super_admin",
+      "action": "DELETE",
+      "entityType": "Employee",
+      "entityId": "IQRA-EMP-1001",
+      "details": "Deleted employee record 'Zaid Al-Harbi' (ID: IQRA-EMP-1001)",
+      "changes": {
+        "before": {
+          "id": "IQRA-EMP-1001",
+          "fullName": "Zaid Al-Harbi",
+          "jobTitle": "Senior Curriculum Specialist",
+          "section": "Education & Curriculum"
+        }
+      },
+      "ipAddress": "127.0.0.1",
+      "integrityHash": "8688d5cc515eb1ade462eaee6dfa5e6d816c72358ebb041547a7d05ef0c8ef3f"
+    },
+    {
+      "id": "AUD-1791974656273-596",
+      "timestamp": "2026-10-14T10:44:16.273Z",
+      "actorId": "USR-001",
+      "actorName": "Dr. Tariq Al-Mansoor",
+      "actorRole": "super_admin",
+      "action": "DELETE",
+      "entityType": "Employee",
+      "entityId": "IQRA-EMP-1002",
+      "details": "Deleted employee record 'Amina Mansouri' (ID: IQRA-EMP-1002)",
+      "changes": {
+        "before": {
+          "id": "IQRA-EMP-1002",
+          "fullName": "Amina Mansouri",
+          "jobTitle": "HR & Personnel Officer",
+          "section": "Human Resources & Talent"
+        }
+      },
+      "ipAddress": "127.0.0.1",
+      "integrityHash": "0edc0269f5f785243d92b9b2d380387654d6ad984423c5e2b1d0244bbac0e124"
+    },
+    {
+      "id": "AUD-1791974653384-400",
+      "timestamp": "2026-10-14T10:44:13.384Z",
+      "actorId": "USR-001",
+      "actorName": "Dr. Tariq Al-Mansoor",
+      "actorRole": "super_admin",
+      "action": "DELETE",
+      "entityType": "Employee",
+      "entityId": "IQRA-EMP-1003",
+      "details": "Deleted employee record 'Kareem Youssef' (ID: IQRA-EMP-1003)",
+      "changes": {
+        "before": {
+          "id": "IQRA-EMP-1003",
+          "fullName": "Kareem Youssef",
+          "jobTitle": "Lead Software Architect",
+          "section": "Technology & Digital Systems"
+        }
+      },
+      "ipAddress": "127.0.0.1",
+      "integrityHash": "fff3a300c5fefb04b24fe777e30cd02dfe9aeeecc0e27c3cc32cc7a6c70ffb6c"
+    },
+    {
+      "id": "AUD-1791974651015-764",
+      "timestamp": "2026-10-14T10:44:11.015Z",
+      "actorId": "USR-001",
+      "actorName": "Dr. Tariq Al-Mansoor",
+      "actorRole": "super_admin",
+      "action": "DELETE",
+      "entityType": "Employee",
+      "entityId": "IQRA-EMP-1004",
+      "details": "Deleted employee record 'Hiba Al-Najjar' (ID: IQRA-EMP-1004)",
+      "changes": {
+        "before": {
+          "id": "IQRA-EMP-1004",
+          "fullName": "Hiba Al-Najjar",
+          "jobTitle": "Volunteer Coordinator",
+          "section": "Community Outreach & Volunteer Services"
+        }
+      },
+      "ipAddress": "127.0.0.1",
+      "integrityHash": "698301bb40c402e6bb4b596741173f373f253fe02194fd40550ef21f54fac7cb"
+    },
+    {
+      "id": "AUD-1791974510914-892",
+      "timestamp": "2026-10-14T10:41:50.914Z",
+      "actorId": "USR-001",
+      "actorName": "Dr. Tariq Al-Mansoor",
+      "actorRole": "super_admin",
+      "action": "CREATE",
+      "entityType": "Salary",
+      "entityId": "SAL-1791974510911",
+      "details": "Generated payroll record for علي الأعرج (October 2026) - Base: 2000, Bonus: 150, Allowance: 0, AbsDed: 150, AdvDed: 1500, Total: USD 500",
+      "changes": {
+        "after": {
+          "employeeId": "IQRA-EMP-1005",
+          "payPeriod": "October 2026",
+          "baseSalary": 2000,
+          "financialBonus": 150,
+          "responsibilityAllowance": 0,
+          "absenceDeduction": 150,
+          "advanceDeduction": 1500,
+          "total": 500,
+          "netSalary": 500,
+          "paymentStatus": "Paid"
+        }
+      },
+      "ipAddress": "127.0.0.1",
+      "integrityHash": "d631c9339e27d5e5dc96dedfefd1494080d10ca3ced3d0cc082e46e95a28e5e6"
+    },
+    {
+      "id": "AUD-1791974455850-935",
+      "timestamp": "2026-10-14T10:40:55.850Z",
+      "actorId": "USR-001",
+      "actorName": "Dr. Tariq Al-Mansoor",
+      "actorRole": "super_admin",
+      "action": "CREATE",
+      "entityType": "Attendance",
+      "entityId": "ATT-1791974455846",
+      "details": "Logged Present attendance for علي الأعرج on 2026-10-14",
+      "changes": {
+        "after": {
+          "date": "2026-10-14",
+          "status": "Present",
+          "checkIn": "08:35",
+          "checkOut": "15:30",
+          "hoursWorked": 6.9
+        }
+      },
+      "ipAddress": "127.0.0.1",
+      "integrityHash": "21b9e5089c45c7030c2b4dffccb7cbae13bfdc8fd70b7ce4dbaa9a16f8f16be3"
+    },
+    {
+      "id": "AUD-1791974413099-59",
+      "timestamp": "2026-10-14T10:40:13.099Z",
+      "actorId": "USR-001",
+      "actorName": "Dr. Tariq Al-Mansoor",
+      "actorRole": "super_admin",
+      "action": "CREATE",
+      "entityType": "Asset",
+      "entityId": "AST-1005",
+      "details": "Assigned custody asset 'Acer51 65165' (S/N: 654898651894651320) to employee علي الأعرج (IQRA-EMP-1005)",
+      "changes": {
+        "after": {
+          "assetId": "AST-1005",
+          "name": "Acer51 65165",
+          "serialNumber": "654898651894651320",
+          "employeeId": "IQRA-EMP-1005",
+          "employeeName": "علي الأعرج",
+          "category": "أجهزة حاسوب محمولة / Laptops"
+        }
+      },
+      "ipAddress": "127.0.0.1",
+      "integrityHash": "6c036651a1baa0578777ebd331a22ebb9030779c8b813c6ddfa36b3cd10db031"
+    },
+    {
+      "id": "AUD-1791974224717-841",
+      "timestamp": "2026-10-14T10:37:04.717Z",
+      "actorId": "USR-001",
+      "actorName": "Dr. Tariq Al-Mansoor",
+      "actorRole": "super_admin",
+      "action": "CREATE",
+      "entityType": "Employee",
+      "entityId": "IQRA-EMP-1005",
+      "details": "Created new employee record for 'علي الأعرج' (جوكر)",
+      "changes": {
+        "after": {
+          "id": "IQRA-EMP-1005",
+          "fullName": "علي الأعرج",
+          "jobTitle": "جوكر",
+          "section": "التعليم وتطوير المناهج (Education & Curriculum)",
+          "employmentType": "Permanent",
+          "workingStartDate": "2026-07-05"
+        }
+      },
+      "ipAddress": "127.0.0.1",
+      "integrityHash": "83d291624075af3e8a9e338f2457313e25e05743ad1572a6956931c47117fd7d"
+    },
+    {
+      "id": "AUD-1791973417931-605",
+      "timestamp": "2026-10-14T10:23:37.931Z",
+      "actorId": "USR-001",
+      "actorName": "Dr. Tariq Al-Mansoor",
+      "actorRole": "super_admin",
+      "action": "LOGIN",
+      "entityType": "User",
+      "entityId": "USR-001",
+      "details": "Successful authenticated session started for user 'admin' (super_admin)",
+      "ipAddress": "127.0.0.1",
+      "integrityHash": "b21ec7dcabd58b088fdedc8bb6f4833779bfbbc166068883974a902a66adebe0"
+    },
+    {
+      "id": "AUD-1791883056178-205",
+      "timestamp": "2026-10-13T09:17:36.178Z",
+      "actorId": "USR-001",
+      "actorName": "Dr. Tariq Al-Mansoor",
+      "actorRole": "super_admin",
+      "action": "SYNC",
+      "entityType": "System",
+      "entityId": "MONGO_SYNC_EXEC",
+      "details": "Initiated bidirectional sync between local SQLite and remote MongoDB cluster (iqra-hr)",
+      "changes": {
+        "after": {
+          "pendingRecordsReconciled": 0,
+          "lastSyncTimestamp": "2026-10-13T09:17:36.178Z",
+          "status": "idle"
+        }
+      },
+      "ipAddress": "127.0.0.1",
+      "integrityHash": "e223b1f6c4f6db1dba0686b6e28fc33ae807ac2d67be4a5b761c53a1c3e8195c"
+    },
+    {
+      "id": "AUD-1791883049540-228",
+      "timestamp": "2026-10-13T09:17:29.540Z",
+      "actorId": "USR-001",
+      "actorName": "Dr. Tariq Al-Mansoor",
+      "actorRole": "super_admin",
+      "action": "UPDATE",
+      "entityType": "System",
+      "entityId": "SYNC_CONFIG",
+      "details": "Updated MongoDB synchronization endpoint configuration",
+      "changes": {
+        "after": {
+          "mongoDbName": "iqra-hr",
+          "autoSync": true,
+          "syncIntervalMinutes": 5
+        }
+      },
+      "ipAddress": "127.0.0.1",
+      "integrityHash": "09393d1d148b0467d8450d8d68352560cef183d2c6667007c7f557e3455a7590"
+    },
+    {
+      "id": "AUD-1791882966216-734",
+      "timestamp": "2026-10-13T09:16:06.216Z",
+      "actorId": "USR-001",
+      "actorName": "Dr. Tariq Al-Mansoor",
+      "actorRole": "super_admin",
+      "action": "SYNC",
+      "entityType": "System",
+      "entityId": "MONGO_SYNC_EXEC",
+      "details": "Initiated bidirectional sync between local SQLite and remote MongoDB cluster (iqra_hr_cloud)",
+      "changes": {
+        "after": {
+          "pendingRecordsReconciled": 0,
+          "lastSyncTimestamp": "2026-10-13T09:16:06.216Z",
+          "status": "idle"
+        }
+      },
+      "ipAddress": "127.0.0.1",
+      "integrityHash": "2e09edda6d53e832fb8171d4d8aa5beeb838db5ccfcbced85874ab8a15078825"
+    },
+    {
+      "id": "AUD-1791882965090-603",
+      "timestamp": "2026-10-13T09:16:05.090Z",
+      "actorId": "USR-001",
+      "actorName": "Dr. Tariq Al-Mansoor",
+      "actorRole": "super_admin",
+      "action": "SYNC",
+      "entityType": "System",
+      "entityId": "MONGO_SYNC_EXEC",
+      "details": "Initiated bidirectional sync between local SQLite and remote MongoDB cluster (iqra_hr_cloud)",
+      "changes": {
+        "after": {
+          "pendingRecordsReconciled": 0,
+          "lastSyncTimestamp": "2026-10-13T09:16:05.090Z",
+          "status": "idle"
+        }
+      },
+      "ipAddress": "127.0.0.1",
+      "integrityHash": "612d6933d868290aef18c88b81a6d21964b4555f22585051ac1a28a7b7cf05ec"
+    },
+    {
+      "id": "AUD-1791881509915-687",
+      "timestamp": "2026-10-13T08:51:49.915Z",
+      "actorId": "USR-001",
+      "actorName": "Dr. Tariq Al-Mansoor",
+      "actorRole": "super_admin",
+      "action": "LOGIN",
+      "entityType": "User",
+      "entityId": "USR-001",
+      "details": "Successful authenticated session started for user 'admin' (super_admin)",
+      "ipAddress": "127.0.0.1",
+      "integrityHash": "bb786a2bb7acee1fcd543f936541d2f1246dd9ae06efe0a2908f94ce0dbef690"
+    },
     {
       "id": "AUD-1791809479460-156",
       "timestamp": "2026-10-12T12:51:19.460Z",
@@ -340,12 +990,161 @@
     }
   ],
   "syncConfig": {
-    "mongoUri": "mongodb+srv://admin:secure_cloud_sync@cluster0.iqra-hr.internal/iqra_hr_cloud",
-    "mongoDbName": "iqra_hr_cloud",
+    "mongoUri": "mongodb+srv://abdulrahman:VFxeWi66i8LK7LoD@zk-dev-cluster.w4cib8q.mongodb.net/",
+    "mongoDbName": "iqra-hr",
     "autoSync": true,
     "syncIntervalMinutes": 5,
-    "lastSyncTimestamp": "2026-10-12T12:50:51.601Z",
+    "lastSyncTimestamp": "2026-10-18T10:01:59.049Z",
     "syncStatus": "idle",
     "pendingQueueCount": 0
-  }
+  },
+  "assets": [
+    {
+      "id": "AST-1001",
+      "employeeId": "IQRA-EMP-1003",
+      "employeeName": "كريم يوسف (Kareem Youssef)",
+      "name": "حاسوب محمول MacBook Pro 16 M3 Max",
+      "category": "أجهزة حاسوب محمولة / Laptops",
+      "brand": "Apple",
+      "serialNumber": "C02GF389MD6R",
+      "specs": "Apple M3 Max 16-Core CPU, 40-Core GPU, 36GB Unified Memory, 1TB SSD, Space Black",
+      "purchaseDate": "2024-01-15",
+      "purchasePrice": 3499,
+      "currency": "USD",
+      "warrantyStatus": "Valid",
+      "warrantyExpiryDate": "2027-01-15",
+      "notes": "حالة ممتازة كالجديد مع الشاحن الأصلي وحقيبة جلدية مخصصة",
+      "assignedDate": "2024-01-20",
+      "status": "Assigned",
+      "createdAt": "2026-10-13T08:50:35.712Z",
+      "updatedAt": "2026-10-13T08:50:35.712Z"
+    },
+    {
+      "id": "AST-1002",
+      "employeeId": "IQRA-EMP-1003",
+      "employeeName": "كريم يوسف (Kareem Youssef)",
+      "name": "شاشة عرض Dell UltraSharp 32 4K USB-C Hub",
+      "category": "شاشات عرض / Monitors & Displays",
+      "brand": "Dell",
+      "serialNumber": "CN-0N86H9-74445-1A9-0523",
+      "specs": "31.5-inch 4K UHD (3840 x 2160), IPS Black, 90W Power Delivery, RJ45 Hub",
+      "purchaseDate": "2024-01-20",
+      "purchasePrice": 899,
+      "currency": "USD",
+      "warrantyStatus": "Valid",
+      "warrantyExpiryDate": "2027-01-20",
+      "notes": "مكتب دبي - الطابق 14",
+      "assignedDate": "2024-01-22",
+      "status": "Assigned",
+      "createdAt": "2026-10-13T08:50:35.712Z",
+      "updatedAt": "2026-10-13T08:50:35.712Z"
+    },
+    {
+      "id": "AST-1003",
+      "employeeId": "IQRA-EMP-1001",
+      "employeeName": "زيد الحربي (Zaid Al-Harbi)",
+      "name": "جهاز لوحي iPad Pro 12.9 M2 + قلم Apple Pencil",
+      "category": "هواتف وأجهزة لوحية / Mobile & Tablets",
+      "brand": "Apple",
+      "serialNumber": "DMPY503AQ2P4",
+      "specs": "12.9-inch Liquid Retina XDR, Wi-Fi + Cellular 5G, 256GB, Space Gray",
+      "purchaseDate": "2023-05-10",
+      "purchasePrice": 1299,
+      "currency": "USD",
+      "warrantyStatus": "Expired",
+      "notes": "مخصص لمراجعة المناهج والكتب الرقمية التفاعلية",
+      "assignedDate": "2023-05-12",
+      "status": "Assigned",
+      "createdAt": "2026-10-13T08:50:35.712Z",
+      "updatedAt": "2026-10-13T08:50:35.712Z"
+    },
+    {
+      "id": "AST-1004",
+      "employeeId": "IQRA-EMP-1002",
+      "employeeName": "أمينة المنصوري (Amina Mansouri)",
+      "name": "حاسوب محمول ThinkPad T14s Gen 4",
+      "category": "أجهزة حاسوب محمولة / Laptops",
+      "brand": "Lenovo",
+      "serialNumber": "PF47XM19",
+      "specs": "Intel Core i7-1365U, 16GB LPDDR5x, 512GB SSD PCIe 4.0, 14\" WUXGA",
+      "purchaseDate": "2023-09-01",
+      "purchasePrice": 1450,
+      "currency": "USD",
+      "warrantyStatus": "Valid",
+      "warrantyExpiryDate": "2026-09-01",
+      "notes": "مخصص لأعمال الموارد البشرية وشؤون الموظفين بالأردن",
+      "assignedDate": "2023-09-05",
+      "status": "Assigned",
+      "createdAt": "2026-10-13T08:50:35.712Z",
+      "updatedAt": "2026-10-13T08:50:35.712Z"
+    },
+    {
+      "employeeId": "IQRA-EMP-1005",
+      "employeeName": "علي الأعرج",
+      "name": "Acer51 65165",
+      "category": "أجهزة حاسوب محمولة / Laptops",
+      "brand": "Acer",
+      "serialNumber": "654898651894651320",
+      "specs": "",
+      "purchaseDate": "2026-06-14",
+      "purchasePrice": 700,
+      "currency": "USD",
+      "warrantyStatus": "Valid",
+      "warrantyExpiryDate": "2027-01-01",
+      "notes": "",
+      "assignedDate": "2026-10-14",
+      "status": "Assigned",
+      "id": "AST-1005",
+      "createdAt": "2026-10-14T10:40:13.095Z",
+      "updatedAt": "2026-10-14T10:40:13.095Z"
+    },
+    {
+      "employeeId": "IQRA-EMP-1005",
+      "employeeName": "علي الأعرج",
+      "name": "asd",
+      "category": "أجهزة حاسوب محمولة / Laptops",
+      "brand": "Apple",
+      "serialNumber": "asdasdasd",
+      "specs": "",
+      "purchaseDate": "2026-10-18",
+      "purchasePrice": 1200,
+      "currency": "USD",
+      "warrantyStatus": "Valid",
+      "warrantyExpiryDate": "2027-01-01",
+      "notes": "",
+      "assignedDate": "2026-10-18",
+      "status": "Assigned",
+      "id": "AST-1006",
+      "createdAt": "2026-10-18T10:01:00.214Z",
+      "updatedAt": "2026-10-18T10:01:00.214Z"
+    }
+  ],
+  "categories": [
+    "أجهزة حاسوب محمولة / Laptops",
+    "أجهزة حاسوب مكتبية / Desktop PCs",
+    "شاشات عرض / Monitors & Displays",
+    "هواتف وأجهزة لوحية / Mobile & Tablets",
+    "معدات شبكات وخوادم / Networking & Servers",
+    "أجهزة طباعة وماسحات / Printers & Scanners",
+    "أثاث ومكاتب / Office Furniture",
+    "مركبات وسيارات / Company Vehicles",
+    "بطاقات وصول ومفاتيح أمان / Access Keys"
+  ],
+  "brands": [
+    "Apple",
+    "Dell",
+    "Lenovo",
+    "HP",
+    "Samsung",
+    "LG",
+    "Sony",
+    "Cisco",
+    "Canon",
+    "Toyota",
+    "Herman Miller",
+    "Microsoft",
+    "ASUS",
+    "Acer"
+  ],
+  "syncTombstones": {}
 }
