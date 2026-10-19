@@ -16,6 +16,7 @@ import {
 import { Employee } from "../types/index.js";
 import { useAuth } from "../context/AuthContext.js";
 import { useLanguage } from "../context/LanguageContext.js";
+import { EmployeeFileLink } from "./EmployeeFileInput.js";
 
 interface EmployeeDetailPageProps {
   employee: Employee;
@@ -396,6 +397,17 @@ export const EmployeeDetailPage: React.FC<EmployeeDetailPageProps> = ({
             </div>
             <div className="bg-slate-50 dark:bg-slate-950/40 p-3 rounded-xl border border-slate-200/70 dark:border-slate-800/60">
               <span className="text-slate-500 block text-[11px] mb-0.5">
+                {t("field.certificateFile")}
+              </span>
+              <span className="font-mono text-cyan-600 dark:text-cyan-400 truncate block">
+                <EmployeeFileLink
+                  value={employee.certificateFile}
+                  isRtl={isRtl}
+                />
+              </span>
+            </div>
+            <div className="bg-slate-50 dark:bg-slate-950/40 p-3 rounded-xl border border-slate-200/70 dark:border-slate-800/60">
+              <span className="text-slate-500 block text-[11px] mb-0.5">
                 {t("field.englishLevel")}
               </span>
               <div className="flex items-center gap-1 mt-1">
@@ -418,18 +430,10 @@ export const EmployeeDetailPage: React.FC<EmployeeDetailPageProps> = ({
             </div>
             <div className="bg-slate-50 dark:bg-slate-950/40 p-3 rounded-xl border border-slate-200/70 dark:border-slate-800/60">
               <span className="text-slate-500 block text-[11px] mb-0.5">
-                {t("field.certificateFile")}
-              </span>
-              <span className="font-mono text-cyan-600 dark:text-cyan-400 truncate block">
-                {employee.certificateFile || "—"}
-              </span>
-            </div>
-            <div className="bg-slate-50 dark:bg-slate-950/40 p-3 rounded-xl border border-slate-200/70 dark:border-slate-800/60">
-              <span className="text-slate-500 block text-[11px] mb-0.5">
                 {t("field.resumeFile")}
               </span>
               <span className="font-mono text-cyan-600 dark:text-cyan-400 truncate block">
-                {employee.resumeFile || "—"}
+                <EmployeeFileLink value={employee.resumeFile} isRtl={isRtl} />
               </span>
             </div>
             <div className="bg-slate-50 dark:bg-slate-950/40 p-3 rounded-xl border border-slate-200/70 dark:border-slate-800/60 col-span-full">

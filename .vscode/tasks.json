@@ -1,0 +1,18 @@
+{
+	"version": "2.0.0",
+	"tasks": [
+		{
+			"label": "Build IQRA HR installer",
+			"type": "shell",
+			"command": "npm",
+			"args": [
+				"run",
+				"electron:build",
+				"--",
+				"--config.directories.output=C:/Users/Media/Downloads/IQRA-HR-build-20261018"
+			],
+			"isBackground": false,
+			"problemMatcher": []
+		}
+	]
+}

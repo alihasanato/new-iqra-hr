@@ -194,6 +194,8 @@ interface DatabaseSchema {
   auditLogs: AuditLog[];
   syncTombstones?: Record<string, string>;
   syncConfig: SyncConfig;
+  staticDataCleanupVersion?: number;
+  initialRecordsSeedVersion?: number;
 }
 
 const DB_DIR = path.resolve(
@@ -201,19 +203,24 @@ const DB_DIR = path.resolve(
 );
 const DB_FILE = path.join(DB_DIR, "iqra_hr_database.json");
 
-const DEFAULT_CATEGORIES = [
-  "أجهزة حاسوب محمولة",
-  "أجهزة حاسوب مكتبية",
-  "شاشات عرض",
-  "هواتف وأجهزة لوحية",
-  "معدات شبكات وخوادم",
-  "أجهزة طباعة وماسحات",
-  "أثاث ومكاتب",
-  "مركبات وسيارات",
-  "بطاقات وصول ومفاتيح أمان",
+const STATIC_DATA_CLEANUP_VERSION = 1;
+const INITIAL_RECORDS_SEED_VERSION = 1;
+const INITIAL_ADMIN_PASSWORD_HASH =
+  "$2b$10$bfDEnCnGTbq7cx9UW/l2/e9srLgqlREgK6NJl69IufbDqglY0YXBe";
+
+const INITIAL_CATEGORIES = [
+  "أجهزة حاسوب محمولة / Laptops",
+  "أجهزة حاسوب مكتبية / Desktop PCs",
+  "شاشات عرض / Monitors & Displays",
+  "هواتف وأجهزة لوحية / Mobile & Tablets",
+  "معدات شبكات وخوادم / Networking & Servers",
+  "أجهزة طباعة وماسحات / Printers & Scanners",
+  "أثاث ومكاتب / Office Furniture",
+  "مركبات وسيارات / Company Vehicles",
+  "بطاقات وصول ومفاتيح أمان / Access Keys",
 ];
 
-const DEFAULT_BRANDS = [
+const INITIAL_BRANDS = [
   "Apple",
   "Dell",
   "Lenovo",
@@ -229,6 +236,43 @@ const DEFAULT_BRANDS = [
   "ASUS",
 ];
 
+const LEGACY_DEFAULT_CATEGORIES = new Set([
+  "أجهزة حاسوب محمولة",
+  "أجهزة حاسوب مكتبية",
+  "شاشات عرض",
+  "هواتف وأجهزة لوحية",
+  "معدات شبكات وخوادم",
+  "أجهزة طباعة وماسحات",
+  "أثاث ومكاتب",
+  "مركبات وسيارات",
+  "بطاقات وصول ومفاتيح أمان",
+  "أجهزة حاسوب محمولة / Laptops",
+  "أجهزة حاسوب مكتبية / Desktop PCs",
+  "شاشات عرض / Monitors & Displays",
+  "هواتف وأجهزة لوحية / Mobile & Tablets",
+  "معدات شبكات وخوادم / Networking & Servers",
+  "أجهزة طباعة وماسحات / Printers & Scanners",
+  "أثاث ومكاتب / Office Furniture",
+  "مركبات وسيارات / Company Vehicles",
+  "بطاقات وصول ومفاتيح أمان / Access Keys",
+]);
+
+const LEGACY_DEFAULT_BRANDS = new Set([
+  "Apple",
+  "Dell",
+  "Lenovo",
+  "HP",
+  "Samsung",
+  "LG",
+  "Sony",
+  "Cisco",
+  "Canon",
+  "Toyota",
+  "Herman Miller",
+  "Microsoft",
+  "ASUS",
+]);
+
 function replaceById<T extends { id: string }>(records: T[], updated: T): T[] {
   const index = records.findIndex((record) => record.id === updated.id);
   if (index === -1) return [...records, updated];
@@ -239,12 +283,17 @@ function replaceById<T extends { id: string }>(records: T[], updated: T): T[] {
 
 class DatabaseEngine {
   private data: DatabaseSchema;
+  private loadedFromExistingFile = false;
 
   constructor() {
+    const isFirstInit = !fs.existsSync(DB_FILE);
     this.data = this.loadDatabase();
-    //this.seedDefaultUsers();
-    //this.seedInitialEmployees();
-    //this.seedInitialAssets();
+    if (isFirstInit) {
+      this.seedInitialRecords();
+    } else {
+      this.removeStaticData();
+      this.seedInitialRecordsIfEmpty();
+    }
   }
 
   private loadDatabase(): DatabaseSchema {
@@ -256,12 +305,16 @@ class DatabaseEngine {
       if (fs.existsSync(DB_FILE)) {
         const raw = fs.readFileSync(DB_FILE, "utf-8");
         const parsed = JSON.parse(raw);
-        if (!parsed.assets) parsed.assets = [];
+        this.loadedFromExistingFile = true;
+        if (!Array.isArray(parsed.users)) parsed.users = [];
+        if (!Array.isArray(parsed.employees)) parsed.employees = [];
+        if (!Array.isArray(parsed.assets)) parsed.assets = [];
+        if (!Array.isArray(parsed.categories)) parsed.categories = [];
+        if (!Array.isArray(parsed.brands)) parsed.brands = [];
+        if (!Array.isArray(parsed.attendance)) parsed.attendance = [];
+        if (!Array.isArray(parsed.salaries)) parsed.salaries = [];
+        if (!Array.isArray(parsed.auditLogs)) parsed.auditLogs = [];
         if (!parsed.syncTombstones) parsed.syncTombstones = {};
-        if (!parsed.categories || parsed.categories.length === 0)
-          parsed.categories = [...DEFAULT_CATEGORIES];
-        if (!parsed.brands || parsed.brands.length === 0)
-          parsed.brands = [...DEFAULT_BRANDS];
         return parsed;
       }
     } catch (err) {
@@ -272,8 +325,8 @@ class DatabaseEngine {
       users: [],
       employees: [],
       assets: [],
-      categories: [...DEFAULT_CATEGORIES],
-      brands: [...DEFAULT_BRANDS],
+      categories: [],
+      brands: [],
       attendance: [],
       salaries: [],
       auditLogs: [],
@@ -291,6 +344,181 @@ class DatabaseEngine {
     };
   }
 
+  private seedInitialRecords(): void {
+    const now = new Date().toISOString();
+    this.data.users = [
+      {
+        id: "USR-001",
+        username: "admin",
+        email: "hr.iqra@iqracharity.org",
+        fullName: "عبد الرحمن أبو بكر",
+        passwordHash: INITIAL_ADMIN_PASSWORD_HASH,
+        role: "super_admin",
+        permissions: [
+          "employees:read",
+          "employees:write",
+          "employees:delete",
+          "salary:read_sensitive",
+          "salary:write",
+          "attendance:manage",
+          "audit:read",
+          "users:manage",
+          "cards:print",
+          "system:sync",
+          "assets:manage",
+        ],
+        isActive: true,
+        createdAt: now,
+      },
+    ];
+    this.data.categories = [...INITIAL_CATEGORIES];
+    this.data.brands = [...INITIAL_BRANDS];
+    for (const category of INITIAL_CATEGORIES) {
+      delete this.data.syncTombstones?.[`categories:${category}`];
+    }
+    for (const brand of INITIAL_BRANDS) {
+      delete this.data.syncTombstones?.[`brands:${brand}`];
+    }
+    this.data.staticDataCleanupVersion = STATIC_DATA_CLEANUP_VERSION;
+    this.data.initialRecordsSeedVersion = INITIAL_RECORDS_SEED_VERSION;
+    this.save();
+  }
+
+  private seedInitialRecordsIfEmpty(): void {
+    if (
+      !this.loadedFromExistingFile ||
+      (this.data.initialRecordsSeedVersion ?? 0) >=
+        INITIAL_RECORDS_SEED_VERSION
+    ) {
+      return;
+    }
+
+    const isEmpty =
+      this.data.users.length === 0 &&
+      this.data.employees.length === 0 &&
+      this.data.assets.length === 0 &&
+      this.data.categories.length === 0 &&
+      this.data.brands.length === 0 &&
+      this.data.attendance.length === 0 &&
+      this.data.salaries.length === 0 &&
+      this.data.auditLogs.length === 0;
+
+    if (isEmpty) {
+      this.seedInitialRecords();
+      return;
+    }
+
+    this.data.initialRecordsSeedVersion = INITIAL_RECORDS_SEED_VERSION;
+    this.save();
+  }
+
+  private removeStaticData(): void {
+    if (
+      (this.data.staticDataCleanupVersion ?? 0) >=
+      STATIC_DATA_CLEANUP_VERSION
+    ) {
+      return;
+    }
+
+    const now = new Date().toISOString();
+    const seededUsers = new Set([
+      "USR-002|hr_manager|hr.manager@iqra.org",
+      "USR-003|payroll|payroll.officer@iqra.org",
+      "USR-004|auditor|auditor.compliance@iqra.org",
+    ]);
+    const seededEmployeeEmails = new Set([
+      "IQRA-EMP-1001|z.alharbi@iqra.org",
+      "IQRA-EMP-1002|a.mansouri@iqra.org",
+      "IQRA-EMP-1003|k.youssef@iqra.org",
+      "IQRA-EMP-1004|h.najjar@iqra.org",
+    ]);
+    const seededAssetSerialNumbers = new Set([
+      "C02GF389MD6R",
+      "CN-0N86H9-74445-1A9-0523",
+      "DMPY503AQ2P4",
+      "PF47XM19",
+    ]);
+    const seededUsersToRemove = this.data.users.filter((user) =>
+      seededUsers.has(`${user.id}|${user.username}|${user.email}`),
+    );
+    const seededEmployeesToRemove = this.data.employees.filter((employee) =>
+      seededEmployeeEmails.has(`${employee.id}|${employee.orgEmail}`),
+    );
+    const seededAssetsToRemove = this.data.assets.filter(
+      (asset) =>
+        /^AST-100[1-4]$/.test(asset.id) &&
+        seededAssetSerialNumbers.has(asset.serialNumber),
+    );
+    const seededAttendanceIds = new Set([
+      "ATT-2026-10-01",
+      "ATT-2026-10-02",
+      "ATT-2026-10-03",
+    ]);
+    const seededSalaryIds = new Set([
+      "SAL-2026-10-001",
+      "SAL-2026-10-002",
+    ]);
+
+    this.data.users = this.data.users.filter(
+      (user) =>
+        !seededUsersToRemove.some((seededUser) => seededUser.id === user.id),
+    );
+    this.data.employees = this.data.employees.filter(
+      (employee) =>
+        !seededEmployeesToRemove.some(
+          (seededEmployee) => seededEmployee.id === employee.id,
+        ),
+    );
+    this.data.assets = this.data.assets.filter(
+      (asset) =>
+        !seededAssetsToRemove.some(
+          (seededAsset) => seededAsset.id === asset.id,
+        ),
+    );
+    this.data.attendance = this.data.attendance.filter(
+      (record) => !seededAttendanceIds.has(record.id),
+    );
+    this.data.salaries = this.data.salaries.filter(
+      (record) => !seededSalaryIds.has(record.id),
+    );
+    this.data.auditLogs = this.data.auditLogs.filter(
+      (record) => record.id !== "AUD-BOOT-001",
+    );
+    this.data.categories = this.data.categories.filter(
+      (category) => !LEGACY_DEFAULT_CATEGORIES.has(category),
+    );
+    this.data.brands = this.data.brands.filter(
+      (brand) => !LEGACY_DEFAULT_BRANDS.has(brand),
+    );
+
+    this.data.syncTombstones ??= {};
+    for (const user of seededUsersToRemove) {
+      this.data.syncTombstones[`users:${user.id}`] = now;
+    }
+    for (const employee of seededEmployeesToRemove) {
+      this.data.syncTombstones[`employees:${employee.id}`] = now;
+    }
+    for (const asset of seededAssetsToRemove) {
+      this.data.syncTombstones[`assets:${asset.id}`] = now;
+    }
+    for (const recordId of seededAttendanceIds) {
+      this.data.syncTombstones[`attendance:${recordId}`] = now;
+    }
+    for (const recordId of seededSalaryIds) {
+      this.data.syncTombstones[`salaries:${recordId}`] = now;
+    }
+    this.data.syncTombstones["auditLogs:AUD-BOOT-001"] = now;
+    for (const category of LEGACY_DEFAULT_CATEGORIES) {
+      this.data.syncTombstones[`categories:${category}`] = now;
+    }
+    for (const brand of LEGACY_DEFAULT_BRANDS) {
+      this.data.syncTombstones[`brands:${brand}`] = now;
+    }
+
+    this.data.staticDataCleanupVersion = STATIC_DATA_CLEANUP_VERSION;
+    this.save();
+  }
+
   public save(): void {
     try {
       if (!fs.existsSync(DB_DIR)) {
@@ -303,456 +531,6 @@ class DatabaseEngine {
       console.error("Failed to save database to disk:", err);
     }
   }
-
-  /*
-  private seedDefaultUsers(): void {
-    if (this.data.users.length === 0) {
-      const now = new Date().toISOString();
-      this.data.users = [
-        {
-          id: "USR-001",
-          username: "admin",
-          email: "admin@iqra.org",
-          fullName: "د. طارق المنصور (Dr. Tariq Al-Mansoor)",
-          passwordHash: bcrypt.hashSync("Admin@12345", 10),
-          role: "super_admin",
-          permissions: [
-            "employees:read",
-            "employees:write",
-            "employees:delete",
-            "salary:read_sensitive",
-            "salary:write",
-            "attendance:manage",
-            "audit:read",
-            "users:manage",
-            "cards:print",
-            "system:sync",
-            "assets:manage",
-          ],
-          isActive: true,
-          createdAt: now,
-        },
-        {
-          id: "USR-002",
-          username: "hr_manager",
-          email: "hr.manager@iqra.org",
-          fullName: "ليلى الخطيب (Layla Al-Khatib)",
-          passwordHash: bcrypt.hashSync("Manager@12345", 10),
-          role: "hr_manager",
-          permissions: [
-            "employees:read",
-            "employees:write",
-            "employees:delete",
-            "attendance:manage",
-            "audit:read",
-            "cards:print",
-            "assets:manage",
-          ],
-          isActive: true,
-          createdAt: now,
-        },
-        {
-          id: "USR-003",
-          username: "payroll",
-          email: "payroll.officer@iqra.org",
-          fullName: "عمر فاروق (Omar Farooq)",
-          passwordHash: bcrypt.hashSync("Payroll@12345", 10),
-          role: "payroll_officer",
-          permissions: [
-            "employees:read",
-            "salary:read_sensitive",
-            "salary:write",
-            "attendance:manage",
-          ],
-          isActive: true,
-          createdAt: now,
-        },
-        {
-          id: "USR-004",
-          username: "auditor",
-          email: "auditor.compliance@iqra.org",
-          fullName: "نور الدين حسن (Nour El-Din Hassan)",
-          passwordHash: bcrypt.hashSync("Auditor@12345", 10),
-          role: "auditor",
-          permissions: ["employees:read", "audit:read"],
-          isActive: true,
-          createdAt: now,
-        },
-      ];
-      this.save();
-    }
-  }
-  private seedInitialEmployees(): void {
-    if (this.data.employees.length === 0) {
-      const now = new Date().toISOString();
-      const rawSeed = [
-        {
-          id: "IQRA-EMP-1001",
-          fullName: "زيد الحربي (Zaid Al-Harbi)",
-          personalEmail: "zaid.harbi@gmail.com",
-          orgEmail: "z.alharbi@iqra.org",
-          phone: "+966 50 123 4567",
-          gender: "Male" as const,
-          birthPlace: "الرياض (Riyadh)",
-          birthDate: "1988-06-14",
-          currentResidence: "الرياض - حي العليا",
-          maritalStatus: "Married" as const,
-          weeklyWorkingDays: 5,
-          weeklyWorkingHours: 40,
-          workingHours: "08:00 - 16:00",
-          idNumber: "1098453210",
-          workingStartDate: "2021-03-01",
-          section: "التعليم وتطوير المناهج (Education & Curriculum)",
-          officeProject: "برنامج إقرأ لمحو الأمية وتطوير القراءة",
-          workingPlace: "الرياض - العليا",
-          officeLocation: "المبنى الرئيسي، الطابق الرابع، جناح 402",
-          jobTitle: "أخصائي مناهج أول (Senior Curriculum Specialist)",
-          employmentType: "Permanent" as const,
-          academicDegree: "ماجستير في القيادة التعليمية وتطوير المناهج",
-          certificateIssuer: "جامعة الملك سعود",
-          certificateFile: "zaid_msc_cert.pdf",
-          collegeDepartment: "كلية التربية - قسم المناهج وطرق التدريس",
-          skills:
-            "تصميم الحقائب التعليمية, التعليم الإلكتروني, القياس والتقويم, البيداغوجيا الحديثة",
-          englishLevel: 5,
-          baseSalary: "$4,800",
-          resumeFile: "zaid_alharbi_cv.pdf",
-          jobDuties:
-            "تطوير المناهج التعليمية المعتمدة, إعداد خطط التدريب السنوية للمعلمين, مراجعة وتدقيق الاختبارات المعيارية, الإشراف على منصة إقرأ الرقمية, إعداد التقارير الدورية للإدارة العامة",
-          avatarUrl:
-            "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=300&h=300&fit=crop&crop=face",
-          status: "Active" as const,
-          qrCodeToken: "IQRA-VERIFY-7c48f8a2-9b01",
-        },
-        {
-          id: "IQRA-EMP-1002",
-          fullName: "أمينة المنصوري (Amina Mansouri)",
-          personalEmail: "amina.mansouri@outlook.com",
-          orgEmail: "a.mansouri@iqra.org",
-          phone: "+962 7 9876 5432",
-          gender: "Female" as const,
-          birthPlace: "عمان (Amman)",
-          birthDate: "1992-11-20",
-          currentResidence: "عمان - الشميساني",
-          maritalStatus: "Single" as const,
-          weeklyWorkingDays: 5,
-          weeklyWorkingHours: 40,
-          workingHours: "08:30 - 16:30",
-          idNumber: "9922041852",
-          workingStartDate: "2022-08-15",
-          section: "الموارد البشرية والمواهب (HR & Talent)",
-          officeProject: "الإدارة المركزية والشؤون الإدارية",
-          workingPlace: "عمان - الشميساني",
-          officeLocation: "مكتب إقليم الأردن - الطابق الثاني",
-          jobTitle: "مسؤول شؤون الموظفين (HR & Personnel Officer)",
-          employmentType: "Permanent" as const,
-          academicDegree: "بكالوريوس في إدارة الموارد البشرية",
-          certificateIssuer: "الجامعة الأردنية",
-          certificateFile: "amina_bba_degree.pdf",
-          collegeDepartment: "كلية الأعمال - إدارة الموارد البشرية",
-          skills:
-            "استقطاب الكفاءات, إدارة النزاعات العمالية, الامتثال لقوانين العمل, تقييم الأداء",
-          englishLevel: 4,
-          baseSalary: "$3,400",
-          resumeFile: "amina_mansouri_resume.pdf",
-          jobDuties:
-            "إدارة ملفات الموظفين وسجلات الإجازات, تنسيق ومتابعة العهد والأصول المسلمة, إدارة عقود العمل والتأمين الصحي, استقطاب واختيار الكفاءات الجديدة, معالجة التظلمات والشكاوى الإدارية",
-          avatarUrl:
-            "https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=300&h=300&fit=crop&crop=face",
-          status: "Active" as const,
-          qrCodeToken: "IQRA-VERIFY-3e19a4bc-11cd",
-        },
-        {
-          id: "IQRA-EMP-1003",
-          fullName: "كريم يوسف (Kareem Youssef)",
-          personalEmail: "kareem.y@protonmail.com",
-          orgEmail: "k.youssef@iqra.org",
-          phone: "+971 52 334 8891",
-          gender: "Male" as const,
-          birthPlace: "القاهرة (Cairo)",
-          birthDate: "1990-04-05",
-          currentResidence: "دبي - الخليج التجاري",
-          maritalStatus: "Married" as const,
-          weeklyWorkingDays: 5,
-          weeklyWorkingHours: 40,
-          workingHours: "09:00 - 17:00",
-          idNumber: "2900405128",
-          workingStartDate: "2023-01-10",
-          section: "التقنية والأنظمة الرقمية (Technology & Systems)",
-          officeProject: "بوابة إقرأ السحابية والأنظمة الداخلية",
-          workingPlace: "دبي - وسط المدينة",
-          officeLocation: "برج الابتكار، الطابق 14",
-          jobTitle: "كبير مهندسي البرمجيات (Lead Software Architect)",
-          employmentType: "Permanent" as const,
-          academicDegree: "بكالوريوس في علوم الحاسوب",
-          certificateIssuer: "جامعة القاهرة",
-          certificateFile: "kareem_cs_cert.pdf",
-          collegeDepartment: "كلية الحاسبات والذكاء الاصطناعي",
-          skills:
-            "TypeScript, Node.js, SQLite, MongoDB, التشفير وحماية البيانات, Electron",
-          englishLevel: 5,
-          baseSalary: "$5,900",
-          resumeFile: "kareem_youssef_cv.pdf",
-          jobDuties:
-            "تصميم البنية التحتية للبوابة السحابية, مراقبة أمن البيانات والنسخ الاحتياطي, إدارة خوادم المزامنة بين SQLite و MongoDB, تنفيذ واجهات البرمجة الآمنة REST APIs, قيادة فريق المطورين والمهندسين",
-          avatarUrl:
-            "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=300&h=300&fit=crop&crop=face",
-          status: "Active" as const,
-          qrCodeToken: "IQRA-VERIFY-9f88c3a1-77fa",
-        },
-        {
-          id: "IQRA-EMP-1004",
-          fullName: "هبة النجار (Hiba Al-Najjar)",
-          personalEmail: "hiba.najjar@yahoo.com",
-          orgEmail: "h.najjar@iqra.org",
-          phone: "+966 54 887 1123",
-          gender: "Female" as const,
-          birthPlace: "جدة (Jeddah)",
-          birthDate: "1995-09-18",
-          currentResidence: "جدة - الحمراء",
-          maritalStatus: "Single" as const,
-          weeklyWorkingDays: 3,
-          weeklyWorkingHours: 24,
-          workingHours: "09:00 - 15:00",
-          idNumber: "1145892019",
-          workingStartDate: "2024-02-01",
-          section: "التواصل المجتمعي والعمل التطوعي (Community Outreach)",
-          officeProject: "مبادرة شباب إقرأ لنشر المعرفة",
-          workingPlace: "جدة - الحمراء",
-          officeLocation: "مركز المبادرات والأنشطة الميدانية",
-          jobTitle: "منسقة المتطوعين والأنشطة (Volunteer Coordinator)",
-          employmentType: "Volunteer" as const,
-          academicDegree: "بكالوريوس في علم الاجتماع",
-          certificateIssuer: "جامعة الملك عبدالعزيز",
-          certificateFile: "hiba_sociology_cert.pdf",
-          collegeDepartment: "كلية الآداب والعلوم الإنسانية",
-          skills:
-            "التنظيم الميداني, إدارة الفرق التطوعية, الخطابة العامة, التنسيق اللوجستي",
-          englishLevel: 4,
-          baseSalary: "$1,200",
-          resumeFile: "hiba_najjar_cv.pdf",
-          jobDuties:
-            "تنسيق فعاليات نشر القراءة الميدانية, إدارة قاعدة بيانات المتطوعين وجداولهم, التواصل مع الجمعيات والمدارس الشريكة, توثيق الفعاليات وإعداد تقارير الأثر المجتمعي",
-          avatarUrl:
-            "https://images.unsplash.com/photo-1580489944761-15a19d654956?w=300&h=300&fit=crop&crop=face",
-          status: "Active" as const,
-          qrCodeToken: "IQRA-VERIFY-55d21a08-44ee",
-        },
-      ];
-
-      this.data.employees = rawSeed.map((emp) => ({
-        ...emp,
-        personalEmail: encryptField(emp.personalEmail),
-        idNumber: encryptField(emp.idNumber),
-        baseSalary: encryptField(emp.baseSalary),
-        createdAt: now,
-        updatedAt: now,
-        isSyncedWithMongo: true,
-      }));
-
-      // Initial attendance
-      const today = new Date().toISOString().split("T")[0];
-      this.data.attendance = [
-        {
-          id: "ATT-2026-10-01",
-          employeeId: "IQRA-EMP-1001",
-          employeeName: "زيد الحربي (Zaid Al-Harbi)",
-          date: today,
-          checkIn: "07:55",
-          checkOut: "16:05",
-          status: "Present",
-          hoursWorked: 8.1,
-          recordedBy: "د. طارق المنصور",
-          createdAt: now,
-        },
-        {
-          id: "ATT-2026-10-02",
-          employeeId: "IQRA-EMP-1002",
-          employeeName: "أمينة المنصوري (Amina Mansouri)",
-          date: today,
-          checkIn: "08:28",
-          checkOut: "16:30",
-          status: "Present",
-          hoursWorked: 8.0,
-          recordedBy: "د. طارق المنصور",
-          createdAt: now,
-        },
-        {
-          id: "ATT-2026-10-03",
-          employeeId: "IQRA-EMP-1003",
-          employeeName: "كريم يوسف (Kareem Youssef)",
-          date: today,
-          checkIn: "09:00",
-          checkOut: "17:00",
-          status: "Remote",
-          hoursWorked: 8.0,
-          notes: "عمل عن بعد - اختبار مزامنة السجلات المشفرة",
-          recordedBy: "د. طارق المنصور",
-          createdAt: now,
-        },
-      ];
-
-      // Initial salaries
-      this.data.salaries = [
-        {
-          id: "SAL-2026-10-001",
-          employeeId: "IQRA-EMP-1001",
-          employeeName: "زيد الحربي (Zaid Al-Harbi)",
-          payPeriod: "October 2026",
-          baseSalary: 4800,
-          financialBonus: 350,
-          responsibilityAllowance: 250,
-          absenceDeduction: 150,
-          advanceDeduction: 200,
-          total: 5050,
-          allowances: 600,
-          deductions: 350,
-          netSalary: 5050,
-          currency: "USD",
-          paymentStatus: "Paid",
-          paymentDate: "2026-10-01",
-          approvedBy: "عمر فاروق (Omar Farooq)",
-          createdAt: now,
-        },
-        {
-          id: "SAL-2026-10-002",
-          employeeId: "IQRA-EMP-1002",
-          employeeName: "أمينة المنصوري (Amina Mansouri)",
-          payPeriod: "October 2026",
-          baseSalary: 3400,
-          financialBonus: 200,
-          responsibilityAllowance: 200,
-          absenceDeduction: 120,
-          advanceDeduction: 100,
-          total: 3580,
-          allowances: 400,
-          deductions: 220,
-          netSalary: 3580,
-          currency: "USD",
-          paymentStatus: "Paid",
-          paymentDate: "2026-10-01",
-          approvedBy: "عمر فاروق (Omar Farooq)",
-          createdAt: now,
-        },
-      ];
-
-      const initialLogPayload = JSON.stringify({
-        action: "SYSTEM_BOOTSTRAP",
-        count: this.data.employees.length,
-      });
-      this.data.auditLogs = [
-        {
-          id: "AUD-BOOT-001",
-          timestamp: now,
-          actorId: "SYSTEM",
-          actorName: "نظام أمان إقرأ (IQRA Security Engine)",
-          actorRole: "system",
-          action: "CREATE",
-          entityType: "System",
-          entityId: "SYSTEM_INIT",
-          details:
-            "تهيئة قاعدة البيانات مع دعم العهد والأصول والمهام الوظيفية واللغة العربية.",
-          changes: { after: { initialEmployeesSeeded: 4 } },
-          ipAddress: "127.0.0.1 (محرك SQLite المحلي)",
-          integrityHash: generateAuditHash(initialLogPayload),
-        },
-      ];
-
-      this.save();
-    }
-  }
-
-  private seedInitialAssets(): void {
-    if (!this.data.assets || this.data.assets.length === 0) {
-      const now = new Date().toISOString();
-      this.data.assets = [
-        {
-          id: "AST-1001",
-          employeeId: "IQRA-EMP-1003",
-          employeeName: "كريم يوسف (Kareem Youssef)",
-          name: "حاسوب محمول MacBook Pro 16 M3 Max",
-          category: "أجهزة حاسوب محمولة / Laptops",
-          brand: "Apple",
-          serialNumber: "C02GF389MD6R",
-          specs:
-            "Apple M3 Max 16-Core CPU, 40-Core GPU, 36GB Unified Memory, 1TB SSD, Space Black",
-          purchaseDate: "2024-01-15",
-          purchasePrice: 3499,
-          currency: "USD",
-          warrantyStatus: "Valid",
-          warrantyExpiryDate: "2027-01-15",
-          notes: "حالة ممتازة كالجديد مع الشاحن الأصلي وحقيبة جلدية مخصصة",
-          assignedDate: "2024-01-20",
-          status: "Assigned",
-          createdAt: now,
-          updatedAt: now,
-        },
-        {
-          id: "AST-1002",
-          employeeId: "IQRA-EMP-1003",
-          employeeName: "كريم يوسف (Kareem Youssef)",
-          name: "شاشة عرض Dell UltraSharp 32 4K USB-C Hub",
-          category: "شاشات عرض / Monitors & Displays",
-          brand: "Dell",
-          serialNumber: "CN-0N86H9-74445-1A9-0523",
-          specs:
-            "31.5-inch 4K UHD (3840 x 2160), IPS Black, 90W Power Delivery, RJ45 Hub",
-          purchaseDate: "2024-01-20",
-          purchasePrice: 899,
-          currency: "USD",
-          warrantyStatus: "Valid",
-          warrantyExpiryDate: "2027-01-20",
-          notes: "مكتب دبي - الطابق 14",
-          assignedDate: "2024-01-22",
-          status: "Assigned",
-          createdAt: now,
-          updatedAt: now,
-        },
-        {
-          id: "AST-1003",
-          employeeId: "IQRA-EMP-1001",
-          employeeName: "زيد الحربي (Zaid Al-Harbi)",
-          name: "جهاز لوحي iPad Pro 12.9 M2 + قلم Apple Pencil",
-          category: "هواتف وأجهزة لوحية / Mobile & Tablets",
-          brand: "Apple",
-          serialNumber: "DMPY503AQ2P4",
-          specs:
-            "12.9-inch Liquid Retina XDR, Wi-Fi + Cellular 5G, 256GB, Space Gray",
-          purchaseDate: "2023-05-10",
-          purchasePrice: 1299,
-          currency: "USD",
-          warrantyStatus: "Expired",
-          notes: "مخصص لمراجعة المناهج والكتب الرقمية التفاعلية",
-          assignedDate: "2023-05-12",
-          status: "Assigned",
-          createdAt: now,
-          updatedAt: now,
-        },
-        {
-          id: "AST-1004",
-          employeeId: "IQRA-EMP-1002",
-          employeeName: "أمينة المنصوري (Amina Mansouri)",
-          name: "حاسوب محمول ThinkPad T14s Gen 4",
-          category: "أجهزة حاسوب محمولة / Laptops",
-          brand: "Lenovo",
-          serialNumber: "PF47XM19",
-          specs:
-            'Intel Core i7-1365U, 16GB LPDDR5x, 512GB SSD PCIe 4.0, 14" WUXGA',
-          purchaseDate: "2023-09-01",
-          purchasePrice: 1450,
-          currency: "USD",
-          warrantyStatus: "Valid",
-          warrantyExpiryDate: "2026-09-01",
-          notes: "مخصص لأعمال الموارد البشرية وشؤون الموظفين بالأردن",
-          assignedDate: "2023-09-05",
-          status: "Assigned",
-          createdAt: now,
-          updatedAt: now,
-        },
-      ];
-      this.save();
-    }
-  }*/
 
   // --- Users ---
   public getUsers(): User[] {
@@ -1065,26 +843,28 @@ class DatabaseEngine {
   }
 
   public getCategories(): string[] {
-    return this.data.categories || DEFAULT_CATEGORIES;
+    return this.data.categories;
   }
 
   public addCategory(cat: string): string[] {
     const trimmed = cat.trim();
     if (trimmed && !this.data.categories.includes(trimmed)) {
       this.data.categories.push(trimmed);
+      delete this.data.syncTombstones?.[`categories:${trimmed}`];
       this.save();
     }
     return this.data.categories;
   }
 
   public getBrands(): string[] {
-    return this.data.brands || DEFAULT_BRANDS;
+    return this.data.brands;
   }
 
   public addBrand(brand: string): string[] {
     const trimmed = brand.trim();
     if (trimmed && !this.data.brands.includes(trimmed)) {
       this.data.brands.push(trimmed);
+      delete this.data.syncTombstones?.[`brands:${trimmed}`];
       this.save();
     }
     return this.data.brands;
@@ -1244,7 +1024,11 @@ class DatabaseEngine {
       this.data.assets || [],
       (record) => record.updatedAt || record.createdAt,
     );
-    addRecords("attendance", this.data.attendance, (record) => record.createdAt);
+    addRecords(
+      "attendance",
+      this.data.attendance,
+      (record) => record.createdAt,
+    );
     addRecords("salaries", this.data.salaries, (record) => record.createdAt);
     addRecords("auditLogs", this.data.auditLogs, (record) => record.timestamp);
 
@@ -1270,9 +1054,16 @@ class DatabaseEngine {
     )) {
       const entity = id.split(":", 1)[0] as SyncEntity;
       if (
-        entity === "employees" ||
-        entity === "assets" ||
-        entity === "users"
+        [
+          "users",
+          "employees",
+          "assets",
+          "attendance",
+          "salaries",
+          "auditLogs",
+          "categories",
+          "brands",
+        ].includes(entity)
       ) {
         records.push({ _id: id, entity, modifiedAt, deleted: true });
       }
@@ -1330,6 +1121,26 @@ class DatabaseEngine {
           this.data.users = this.data.users.filter(
             (record) => record.id !== id,
           );
+        } else if (remote.entity === "attendance") {
+          this.data.attendance = this.data.attendance.filter(
+            (record) => record.id !== id,
+          );
+        } else if (remote.entity === "salaries") {
+          this.data.salaries = this.data.salaries.filter(
+            (record) => record.id !== id,
+          );
+        } else if (remote.entity === "auditLogs") {
+          this.data.auditLogs = this.data.auditLogs.filter(
+            (record) => record.id !== id,
+          );
+        } else if (remote.entity === "categories") {
+          this.data.categories = this.data.categories.filter(
+            (record) => record !== id,
+          );
+        } else if (remote.entity === "brands") {
+          this.data.brands = this.data.brands.filter(
+            (record) => record !== id,
+          );
         } else {
           continue;
         }
@@ -1339,16 +1150,14 @@ class DatabaseEngine {
       }
 
       const payload = remote.payload;
-      if (
-        remote.entity === "categories" ||
-        remote.entity === "brands"
-      ) {
+      if (remote.entity === "categories" || remote.entity === "brands") {
         if (typeof payload !== "string" || payload !== id) continue;
         const values =
           remote.entity === "categories"
             ? this.data.categories
             : this.data.brands;
         if (!values.includes(payload)) values.push(payload);
+        delete this.data.syncTombstones?.[remote._id];
         continue;
       }
       if (!payload || typeof payload !== "object" || !("id" in payload))

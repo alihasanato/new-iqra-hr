@@ -11,6 +11,7 @@ import {
 import { Employee } from "../types/index.js";
 import { useAuth } from "../context/AuthContext.js";
 import { useLanguage } from "../context/LanguageContext.js";
+import { EmployeeFileInput } from "./EmployeeFileInput.js";
 
 interface EmployeeFormModalProps {
   employee?: Employee | null; // If null, mode is Create
@@ -407,15 +408,15 @@ export const EmployeeFormModal: React.FC<EmployeeFormModalProps> = ({
               </div>
 
               <div>
-                <label className="block text-slate-400 mb-1">
-                  {t("field.avatarUrl")}
-                </label>
-                <input
-                  type="text"
+                <EmployeeFileInput
+                  label={t("field.avatarUrl")}
                   value={formData.avatarUrl || ""}
-                  onChange={(e) => handleChange("avatarUrl", e.target.value)}
-                  placeholder="https://... رابط صورة الموظف"
+                  accept="image/jpeg,image/png,image/webp"
+                  allowedTypes={["image/jpeg", "image/png", "image/webp"]}
+                  isRtl={isRtl}
+                  previewImage
                   className="w-full bg-slate-950 border border-slate-800 rounded px-3 py-1.5 text-slate-200 text-xs focus:outline-none focus:border-cyan-500"
+                  onChange={(value) => handleChange("avatarUrl", value)}
                 />
               </div>
 
@@ -650,6 +651,18 @@ export const EmployeeFormModal: React.FC<EmployeeFormModalProps> = ({
               </div>
 
               <div>
+                <EmployeeFileInput
+                  label={t("field.certificateFile")}
+                  value={formData.certificateFile || ""}
+                  accept=".pdf"
+                  allowedTypes={["application/pdf"]}
+                  isRtl={isRtl}
+                  className="w-full bg-slate-950 border border-slate-800 rounded px-3 py-1.5 text-slate-200 font-mono text-xs focus:outline-none focus:border-cyan-500"
+                  onChange={(value) => handleChange("certificateFile", value)}
+                />
+              </div>
+
+              <div>
                 <label className="block text-slate-400 mb-1">
                   {t("field.englishLevel")}
                 </label>
@@ -671,30 +684,14 @@ export const EmployeeFormModal: React.FC<EmployeeFormModalProps> = ({
               </div>
 
               <div>
-                <label className="block text-slate-400 mb-1">
-                  {t("field.certificateFile")}
-                </label>
-                <input
-                  type="text"
-                  value={formData.certificateFile || ""}
-                  onChange={(e) =>
-                    handleChange("certificateFile", e.target.value)
-                  }
-                  placeholder="certificate_doc.pdf"
-                  className="w-full bg-slate-950 border border-slate-800 rounded px-3 py-1.5 text-slate-200 font-mono text-xs focus:outline-none focus:border-cyan-500"
-                />
-              </div>
-
-              <div>
-                <label className="block text-slate-400 mb-1">
-                  {t("field.resumeFile")}
-                </label>
-                <input
-                  type="text"
+                <EmployeeFileInput
+                  label={t("field.resumeFile")}
                   value={formData.resumeFile || ""}
-                  onChange={(e) => handleChange("resumeFile", e.target.value)}
-                  placeholder="resume_2026.pdf"
+                  accept=".pdf"
+                  allowedTypes={["application/pdf"]}
+                  isRtl={isRtl}
                   className="w-full bg-slate-950 border border-slate-800 rounded px-3 py-1.5 text-slate-200 font-mono text-xs focus:outline-none focus:border-cyan-500"
+                  onChange={(value) => handleChange("resumeFile", value)}
                 />
               </div>
 

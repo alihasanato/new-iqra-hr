@@ -90,7 +90,7 @@ const translations: Record<Language, Record<string, string>> = {
     "field.baseSalary": "الراتب الأساسي",
     "field.resumeFile": "السيرة الذاتية (ملف)",
     "field.status": "حالة الموظف",
-    "field.avatarUrl": "رابط الصورة الشخصية",
+    "field.avatarUrl": "الصورة الشخصية",
     "field.actions": "الإجراءات",
 
     // Status Values
@@ -256,7 +256,7 @@ const translations: Record<Language, Record<string, string>> = {
     "field.baseSalary": "Base Salary",
     "field.resumeFile": "Resume File",
     "field.status": "Employee Status",
-    "field.avatarUrl": "Avatar Photo URL",
+    "field.avatarUrl": "Profile Photo",
     "field.actions": "Actions",
 
     // Status Values

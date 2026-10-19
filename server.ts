@@ -1,6 +1,6 @@
 import express from "express";
 import path from "path";
-import dotenv from "dotenv";
+import "dotenv/config";
 import authRoutes from "./server/routes/auth.routes.js";
 import employeeRoutes from "./server/routes/employees.routes.js";
 import attendanceRoutes from "./server/routes/attendance.routes.js";
@@ -9,8 +9,6 @@ import auditRoutes from "./server/routes/audit.routes.js";
 import syncRoutes from "./server/routes/sync.routes.js";
 import importExportRoutes from "./server/routes/import-export.routes.js";
 import assetRoutes from "./server/routes/assets.routes.js";
-
-dotenv.config();
 
 const app = express();
 const PORT = Number(process.env.PORT) || 3000;
