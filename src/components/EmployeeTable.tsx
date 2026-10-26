@@ -188,7 +188,7 @@ export const EmployeeTable: React.FC<EmployeeTableProps> = ({
                   <td colSpan={8} className="py-12 text-center text-slate-500">
                     <div className="flex flex-col items-center justify-center gap-2">
                       <div className="w-6 h-6 border-2 border-cyan-500 border-t-transparent rounded-full animate-spin" />
-                      <span>{t("app.syncing")}</span>
+                      <span>{t("app.saving")}</span>
                     </div>
                   </td>
                 </tr>

@@ -342,7 +342,7 @@ export const AttendanceView: React.FC<AttendanceViewProps> = ({
                 className="px-5 py-2 bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold rounded-lg text-xs shadow-md disabled:opacity-50"
               >
                 {isSubmitting
-                  ? t("app.syncing")
+                  ? t("app.saving")
                   : isRtl
                     ? "تسجيل وحفظ الدوام"
                     : "Record Attendance"}

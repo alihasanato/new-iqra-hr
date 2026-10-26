@@ -1,5 +1,7 @@
-import fs from "fs";
-import path from "path";
+import type { NextFunction, Request, Response } from "express";
+import { MongoClient, type Db, type Document } from "mongodb";
+import { randomUUID } from "crypto";
+import bcrypt from "bcryptjs";
 import {
   encryptField,
   decryptField,
@@ -12,8 +14,14 @@ export interface User {
   email: string;
   fullName: string;
   passwordHash: string;
-  role: "super_admin" | "hr_manager" | "payroll_officer" | "auditor";
+  role:
+    | "super_admin"
+    | "hr_manager"
+    | "department_manager"
+    | "payroll_officer"
+    | "auditor";
   permissions: string[];
+  department?: string;
   isActive: boolean;
   lastLogin?: string;
   createdAt: string;
@@ -49,6 +57,7 @@ export interface Employee {
   skills: string; // Comma-separated
   englishLevel: number; // 1 to 5
   baseSalary: string; // Encrypted at rest (e.g. "$4,200 / month")
+  annualVacationLimitDays?: number;
   resumeFile: string;
   jobDuties: string; // Comma-separated job duties list
   avatarUrl?: string;
@@ -56,7 +65,6 @@ export interface Employee {
   qrCodeToken: string;
   createdAt: string;
   updatedAt: string;
-  isSyncedWithMongo: boolean;
 }
 
 export interface CustodyAsset {
@@ -104,6 +112,7 @@ export interface SalaryRecord {
   responsibilityAllowance: number; // Responsibility Allowance / بدل مسؤولية
   absenceDeduction: number; // Absence Deduction / خصم غياب
   advanceDeduction: number; // Advance Deduction / خصم سلفة
+  otherDeduction?: number;
   total: number; // Total / الإجمالي
   allowances: number;
   deductions: number;
@@ -114,6 +123,69 @@ export interface SalaryRecord {
   notes?: string;
   approvedBy: string;
   createdAt: string;
+}
+
+export interface AdvanceRecord {
+  id: string;
+  employeeId: string;
+  employeeName: string;
+  payPeriod: string;
+  amount: number;
+  notes: string;
+  recordedBy: string;
+  createdAt: string;
+}
+
+export interface PayrollSettings {
+  advanceLimitPercentage: number;
+}
+
+export interface DepartmentPayrollRow {
+  employeeId: string;
+  employeeName: string;
+  jobTitle: string;
+  officeProject: string;
+  baseSalary: number;
+  financialBonus: number;
+  responsibilityAllowance: number;
+  absenceDeduction: number;
+  advanceDeduction: number;
+  otherDeduction: number;
+  netSalary: number;
+  notes: string;
+}
+
+export interface DepartmentPayrollSubmission {
+  id: string;
+  payPeriod: string;
+  department: string;
+  rows: DepartmentPayrollRow[];
+  status: "Draft" | "Submitted" | "Approved" | "Rejected";
+  createdBy: string;
+  submittedBy?: string;
+  submittedAt?: string;
+  reviewedBy?: string;
+  reviewedAt?: string;
+  reviewNotes?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface VacationRequest {
+  id: string;
+  employeeId: string;
+  employeeName: string;
+  startDate: string;
+  endDate: string;
+  days: number;
+  year: number;
+  reason: string;
+  status: "Pending" | "Approved" | "Rejected";
+  requestedBy: string;
+  reviewedBy?: string;
+  reviewedAt?: string;
+  createdAt: string;
+  updatedAt?: string;
 }
 
 export interface AuditLog {
@@ -128,7 +200,6 @@ export interface AuditLog {
     | "DELETE"
     | "LOGIN"
     | "EXPORT"
-    | "SYNC"
     | "ACCESS_SENSITIVE";
   entityType:
     | "Employee"
@@ -147,42 +218,6 @@ export interface AuditLog {
   integrityHash: string;
 }
 
-export interface SyncConfig {
-  mongoUri: string;
-  mongoDbName: string;
-  autoSync: boolean;
-  syncIntervalMinutes: number;
-  lastSyncTimestamp: string | null;
-  syncStatus: "idle" | "syncing" | "error" | "offline";
-  pendingQueueCount: number;
-}
-
-export type SyncEntity =
-  | "users"
-  | "employees"
-  | "assets"
-  | "attendance"
-  | "salaries"
-  | "auditLogs"
-  | "categories"
-  | "brands";
-
-type SyncRecordPayload =
-  | User
-  | Employee
-  | CustodyAsset
-  | AttendanceRecord
-  | SalaryRecord
-  | AuditLog;
-
-export interface SyncRecord {
-  _id: string;
-  entity: SyncEntity;
-  payload?: SyncRecordPayload | string;
-  modifiedAt: string;
-  deleted?: boolean;
-}
-
 interface DatabaseSchema {
   users: User[];
   employees: Employee[];
@@ -191,22 +226,21 @@ interface DatabaseSchema {
   brands: string[];
   attendance: AttendanceRecord[];
   salaries: SalaryRecord[];
+  advanceRecords: AdvanceRecord[];
+  payrollSettings: PayrollSettings;
+  departmentPayrollSubmissions: DepartmentPayrollSubmission[];
+  vacationRequests: VacationRequest[];
   auditLogs: AuditLog[];
-  syncTombstones?: Record<string, string>;
-  syncConfig: SyncConfig;
-  staticDataCleanupVersion?: number;
-  initialRecordsSeedVersion?: number;
 }
 
-const DB_DIR = path.resolve(
-  process.env.IQRA_DATA_DIR || path.resolve(process.cwd(), "data"),
-);
-const DB_FILE = path.join(DB_DIR, "iqra_hr_database.json");
+interface MongoRecord extends Document {
+  _id: string;
+  [key: string]: unknown;
+}
 
-const STATIC_DATA_CLEANUP_VERSION = 1;
-const INITIAL_RECORDS_SEED_VERSION = 1;
-const INITIAL_ADMIN_PASSWORD_HASH =
-  "$2b$10$bfDEnCnGTbq7cx9UW/l2/e9srLgqlREgK6NJl69IufbDqglY0YXBe";
+interface MongoStringRecord extends MongoRecord {
+  value: string;
+}
 
 const INITIAL_CATEGORIES = [
   "أجهزة حاسوب محمولة / Laptops",
@@ -236,302 +270,357 @@ const INITIAL_BRANDS = [
   "ASUS",
 ];
 
-const LEGACY_DEFAULT_CATEGORIES = new Set([
-  "أجهزة حاسوب محمولة",
-  "أجهزة حاسوب مكتبية",
-  "شاشات عرض",
-  "هواتف وأجهزة لوحية",
-  "معدات شبكات وخوادم",
-  "أجهزة طباعة وماسحات",
-  "أثاث ومكاتب",
-  "مركبات وسيارات",
-  "بطاقات وصول ومفاتيح أمان",
-  "أجهزة حاسوب محمولة / Laptops",
-  "أجهزة حاسوب مكتبية / Desktop PCs",
-  "شاشات عرض / Monitors & Displays",
-  "هواتف وأجهزة لوحية / Mobile & Tablets",
-  "معدات شبكات وخوادم / Networking & Servers",
-  "أجهزة طباعة وماسحات / Printers & Scanners",
-  "أثاث ومكاتب / Office Furniture",
-  "مركبات وسيارات / Company Vehicles",
-  "بطاقات وصول ومفاتيح أمان / Access Keys",
-]);
-
-const LEGACY_DEFAULT_BRANDS = new Set([
-  "Apple",
-  "Dell",
-  "Lenovo",
-  "HP",
-  "Samsung",
-  "LG",
-  "Sony",
-  "Cisco",
-  "Canon",
-  "Toyota",
-  "Herman Miller",
-  "Microsoft",
-  "ASUS",
-]);
-
-function replaceById<T extends { id: string }>(records: T[], updated: T): T[] {
-  const index = records.findIndex((record) => record.id === updated.id);
-  if (index === -1) return [...records, updated];
-  const result = [...records];
-  result[index] = updated;
-  return result;
-}
-
 class DatabaseEngine {
-  private data: DatabaseSchema;
-  private loadedFromExistingFile = false;
+  private data: DatabaseSchema = {
+    users: [],
+    employees: [],
+    assets: [],
+    categories: [],
+    brands: [],
+    attendance: [],
+    salaries: [],
+    advanceRecords: [],
+    payrollSettings: { advanceLimitPercentage: 30 },
+    departmentPayrollSubmissions: [],
+    vacationRequests: [],
+    auditLogs: [],
+  };
+  private mongoClient?: MongoClient;
+  private mongoDatabase?: Db;
+  private dirty = false;
+  private requestQueue: Promise<void> = Promise.resolve();
 
-  constructor() {
-    const isFirstInit = !fs.existsSync(DB_FILE);
-    this.data = this.loadDatabase();
-    if (isFirstInit) {
-      this.seedInitialRecords();
-    } else {
-      this.removeStaticData();
-      this.seedInitialRecordsIfEmpty();
+  public async connect(): Promise<void> {
+    const uri = process.env.MONGODB_URI?.trim();
+    if (!uri) {
+      throw new Error("MONGODB_URI must be configured to start the server.");
+    }
+
+    const client = new MongoClient(uri, { serverSelectionTimeoutMS: 10000 });
+    try {
+      await client.connect();
+      this.mongoClient = client;
+      this.mongoDatabase = client.db(
+        process.env.MONGODB_DB_NAME?.trim() || undefined,
+      );
+      await this.refreshFromMongo();
+
+      const isEmpty = Object.entries(this.data).every(
+        ([key, value]) =>
+          key === "payrollSettings" ||
+          (Array.isArray(value) && value.length === 0),
+      );
+      if (isEmpty) {
+        this.seedInitialRecords();
+        await this.persist();
+      }
+    } catch (error) {
+      try {
+        await client.close();
+      } catch (closeError) {
+        console.error("Failed to close MongoDB after startup error:", closeError);
+      }
+      throw error;
     }
   }
 
-  private loadDatabase(): DatabaseSchema {
-    try {
-      if (!fs.existsSync(DB_DIR)) {
-        fs.mkdirSync(DB_DIR, { recursive: true });
+  private async loadRecords<T extends { id: string }>(name: string): Promise<T[]> {
+    const records = await this.mongoDatabase!
+      .collection<MongoRecord>(name)
+      .find({})
+      .toArray();
+    return records.map((record) => {
+      const { _id: _mongoId, ...value } = record;
+      return value as T;
+    });
+  }
+
+  private async refreshFromMongo(): Promise<void> {
+    if (!this.mongoDatabase) throw new Error("MongoDB is not connected.");
+
+    const [
+      users,
+      employees,
+      assets,
+      categories,
+      brands,
+      attendance,
+      salaries,
+      advanceRecords,
+      payrollSettings,
+      departmentPayrollSubmissions,
+      vacationRequests,
+      auditLogs,
+    ] = await Promise.all([
+      this.loadRecords<User>("users"),
+      this.loadRecords<Employee>("employees"),
+      this.loadRecords<CustodyAsset>("assets"),
+      this.mongoDatabase.collection<MongoStringRecord>("categories").find({}).toArray(),
+      this.mongoDatabase.collection<MongoStringRecord>("brands").find({}).toArray(),
+      this.loadRecords<AttendanceRecord>("attendance"),
+      this.loadRecords<SalaryRecord>("salaries"),
+      this.loadRecords<AdvanceRecord>("advanceRecords"),
+      this.mongoDatabase.collection<MongoRecord & PayrollSettings>("settings").findOne({ _id: "payroll" }),
+      this.loadRecords<DepartmentPayrollSubmission>("departmentPayrollSubmissions"),
+      this.loadRecords<VacationRequest>("vacationRequests"),
+      this.loadRecords<AuditLog>("auditLogs"),
+    ]);
+
+    this.data = {
+      users,
+      employees,
+      assets,
+      categories: categories.map((record) => record.value),
+      brands: brands.map((record) => record.value),
+      attendance,
+      salaries,
+      advanceRecords,
+      payrollSettings: { advanceLimitPercentage: payrollSettings?.advanceLimitPercentage ?? 30 },
+      departmentPayrollSubmissions,
+      vacationRequests,
+      auditLogs,
+    };
+    this.dirty = false;
+  }
+
+  private async persistRecords<T extends { id: string }>(name: string, records: T[]): Promise<void> {
+    const collection = this.mongoDatabase!.collection<MongoRecord>(name);
+    if (records.length > 0) {
+      await collection.bulkWrite(records.map((record) => ({
+        updateOne: {
+          filter: { _id: record.id },
+          update: {
+            $set: record,
+            $setOnInsert: { _id: record.id },
+          },
+          upsert: true,
+        },
+      })));
+    }
+    await collection.deleteMany(
+      records.length > 0
+        ? { _id: { $nin: records.map((record) => record.id) } }
+        : {},
+    );
+  }
+
+  private async persistStringRecords(name: string, values: string[]): Promise<void> {
+    const collection = this.mongoDatabase!.collection<MongoStringRecord>(name);
+    if (values.length > 0) {
+      await collection.bulkWrite(values.map((value) => ({
+        updateOne: {
+          filter: { _id: value },
+          update: {
+            $set: { value },
+            $setOnInsert: { _id: value },
+          },
+          upsert: true,
+        },
+      })));
+    }
+    await collection.deleteMany(values.length > 0 ? { _id: { $nin: values } } : {});
+  }
+
+  private async persist(): Promise<void> {
+    if (!this.dirty) return;
+    if (!this.mongoDatabase) throw new Error("MongoDB is not connected.");
+
+    await Promise.all([
+      this.persistRecords("users", this.data.users),
+      this.persistRecords("employees", this.data.employees),
+      this.persistRecords("assets", this.data.assets),
+      this.persistRecords("attendance", this.data.attendance),
+      this.persistRecords("salaries", this.data.salaries),
+      this.persistRecords("advanceRecords", this.data.advanceRecords),
+      this.persistRecords("departmentPayrollSubmissions", this.data.departmentPayrollSubmissions),
+      this.persistRecords("vacationRequests", this.data.vacationRequests),
+      this.persistRecords("auditLogs", this.data.auditLogs),
+      this.persistStringRecords("categories", this.data.categories),
+      this.persistStringRecords("brands", this.data.brands),
+      this.mongoDatabase.collection<MongoRecord & PayrollSettings>("settings").updateOne(
+        { _id: "payroll" },
+        {
+          $set: {
+            advanceLimitPercentage:
+              this.data.payrollSettings.advanceLimitPercentage,
+          },
+          $setOnInsert: { _id: "payroll" },
+        },
+        { upsert: true },
+      ),
+    ]);
+    this.dirty = false;
+  }
+
+  private async acquireMongoLock(): Promise<() => Promise<void>> {
+    if (!this.mongoDatabase) throw new Error("MongoDB is not connected.");
+
+    const locks = this.mongoDatabase.collection<MongoRecord>("locks");
+    const owner = randomUUID();
+    const leaseDurationMs = 60000;
+
+    while (true) {
+      try {
+        const result = await locks.updateOne(
+          { _id: "application-data", expiresAt: { $lte: new Date() } },
+          {
+            $set: {
+              owner,
+              expiresAt: new Date(Date.now() + leaseDurationMs),
+            },
+          },
+          { upsert: true },
+        );
+        if (result.modifiedCount === 1 || result.upsertedCount === 1) break;
+      } catch (error) {
+        if (
+          typeof error !== "object" ||
+          error === null ||
+          !("code" in error) ||
+          error.code !== 11000
+        ) {
+          throw error;
+        }
       }
 
-      if (fs.existsSync(DB_FILE)) {
-        const raw = fs.readFileSync(DB_FILE, "utf-8");
-        const parsed = JSON.parse(raw);
-        this.loadedFromExistingFile = true;
-        if (!Array.isArray(parsed.users)) parsed.users = [];
-        if (!Array.isArray(parsed.employees)) parsed.employees = [];
-        if (!Array.isArray(parsed.assets)) parsed.assets = [];
-        if (!Array.isArray(parsed.categories)) parsed.categories = [];
-        if (!Array.isArray(parsed.brands)) parsed.brands = [];
-        if (!Array.isArray(parsed.attendance)) parsed.attendance = [];
-        if (!Array.isArray(parsed.salaries)) parsed.salaries = [];
-        if (!Array.isArray(parsed.auditLogs)) parsed.auditLogs = [];
-        if (!parsed.syncTombstones) parsed.syncTombstones = {};
-        return parsed;
-      }
-    } catch (err) {
-      console.error("Error loading database file:", err);
+      await new Promise((resolve) => setTimeout(resolve, 100));
     }
 
-    return {
-      users: [],
-      employees: [],
-      assets: [],
-      categories: [],
-      brands: [],
-      attendance: [],
-      salaries: [],
-      auditLogs: [],
-      syncConfig: {
-        mongoUri:
-          "mongodb+srv://admin:secure_cloud_sync@cluster0.iqra-hr.internal/iqra_hr_cloud",
-        mongoDbName: "iqra_hr_cloud",
-        autoSync: true,
-        syncIntervalMinutes: 5,
-        lastSyncTimestamp: new Date().toISOString(),
-        syncStatus: "idle",
-        pendingQueueCount: 0,
-      },
-      syncTombstones: {},
+    const heartbeat = setInterval(() => {
+      void locks
+        .updateOne(
+          { _id: "application-data", owner },
+          { $set: { expiresAt: new Date(Date.now() + leaseDurationMs) } },
+        )
+        .catch((error: unknown) =>
+          console.error("Failed to renew the MongoDB request lock:", error),
+        );
+    }, leaseDurationMs / 3);
+
+    return async () => {
+      clearInterval(heartbeat);
+      await locks.deleteOne({ _id: "application-data", owner });
+    };
+  }
+
+  public middleware() {
+    return async (_req: Request, res: Response, next: NextFunction) => {
+      let releaseRequest!: () => void;
+      const previousRequest = this.requestQueue;
+      this.requestQueue = new Promise<void>((resolve) => {
+        releaseRequest = resolve;
+      });
+      await previousRequest;
+
+      let releaseMongoLock: (() => Promise<void>) | undefined;
+      try {
+        releaseMongoLock = await this.acquireMongoLock();
+        await this.refreshFromMongo();
+      } catch (error) {
+        if (releaseMongoLock) {
+          try {
+            await releaseMongoLock();
+          } catch (releaseError) {
+            console.error("Failed to release the MongoDB request lock:", releaseError);
+          }
+        }
+        releaseRequest();
+        next(error);
+        return;
+      }
+
+      const releaseAll = async () => {
+        try {
+          await releaseMongoLock!();
+        } finally {
+          releaseRequest();
+        }
+      };
+      const originalSend = res.send.bind(res);
+      let responseStarted = false;
+      res.send = ((...args: Parameters<Response["send"]>) => {
+        if (responseStarted) return res;
+        responseStarted = true;
+        void this.persist()
+          .then(() => {
+            void releaseAll()
+              .catch((error: unknown) =>
+                console.error("Failed to release the MongoDB request lock:", error),
+              )
+              .finally(() => originalSend(...args));
+          })
+          .catch((error: unknown) => {
+            console.error("Failed to persist request to MongoDB:", error);
+            void releaseAll().catch((releaseError: unknown) =>
+              console.error("Failed to release the MongoDB request lock:", releaseError),
+            );
+            if (res.headersSent) {
+              res.destroy(error instanceof Error ? error : new Error("MongoDB persistence failed."));
+              return;
+            }
+            res.statusCode = 503;
+            res.removeHeader("Content-Length");
+            res.removeHeader("Content-Disposition");
+            res.setHeader("Content-Type", "application/json; charset=utf-8");
+            originalSend(JSON.stringify({ error: "The database operation could not be saved." }));
+          });
+        return res;
+      }) as Response["send"];
+
+      res.once("close", () => {
+        if (responseStarted) return;
+        responseStarted = true;
+        void this.persist()
+          .catch((error: unknown) => console.error("Failed to persist request to MongoDB:", error))
+          .finally(() => {
+            void releaseAll().catch((error: unknown) =>
+              console.error("Failed to release the MongoDB request lock:", error),
+            );
+          });
+      });
+      next();
     };
   }
 
   private seedInitialRecords(): void {
+    const initialAdminPassword = process.env.INITIAL_ADMIN_PASSWORD;
+    if (!initialAdminPassword || initialAdminPassword.length < 12) {
+      throw new Error(
+        "Set INITIAL_ADMIN_PASSWORD to a value with at least 12 characters before initializing MongoDB.",
+      );
+    }
+
     const now = new Date().toISOString();
-    this.data.users = [
-      {
-        id: "USR-001",
-        username: "admin",
-        email: "hr.iqra@iqracharity.org",
-        fullName: "عبد الرحمن أبو بكر",
-        passwordHash: INITIAL_ADMIN_PASSWORD_HASH,
-        role: "super_admin",
-        permissions: [
-          "employees:read",
-          "employees:write",
-          "employees:delete",
-          "salary:read_sensitive",
-          "salary:write",
-          "attendance:manage",
-          "audit:read",
-          "users:manage",
-          "cards:print",
-          "system:sync",
-          "assets:manage",
-        ],
-        isActive: true,
-        createdAt: now,
-      },
-    ];
+    this.data.users = [{
+      id: "USR-001",
+      username: "admin",
+      email: "hr.iqra@iqracharity.org",
+      fullName: "عبد الرحمن أبو بكر",
+      passwordHash: bcrypt.hashSync(initialAdminPassword, 12),
+      role: "super_admin",
+      permissions: [
+        "employees:read",
+        "employees:write",
+        "employees:delete",
+        "salary:read_sensitive",
+        "salary:write",
+        "attendance:manage",
+        "audit:read",
+        "users:manage",
+        "cards:print",
+        "assets:manage",
+      ],
+      isActive: true,
+      createdAt: now,
+    }];
     this.data.categories = [...INITIAL_CATEGORIES];
     this.data.brands = [...INITIAL_BRANDS];
-    for (const category of INITIAL_CATEGORIES) {
-      delete this.data.syncTombstones?.[`categories:${category}`];
-    }
-    for (const brand of INITIAL_BRANDS) {
-      delete this.data.syncTombstones?.[`brands:${brand}`];
-    }
-    this.data.staticDataCleanupVersion = STATIC_DATA_CLEANUP_VERSION;
-    this.data.initialRecordsSeedVersion = INITIAL_RECORDS_SEED_VERSION;
-    this.save();
-  }
-
-  private seedInitialRecordsIfEmpty(): void {
-    if (
-      !this.loadedFromExistingFile ||
-      (this.data.initialRecordsSeedVersion ?? 0) >=
-        INITIAL_RECORDS_SEED_VERSION
-    ) {
-      return;
-    }
-
-    const isEmpty =
-      this.data.users.length === 0 &&
-      this.data.employees.length === 0 &&
-      this.data.assets.length === 0 &&
-      this.data.categories.length === 0 &&
-      this.data.brands.length === 0 &&
-      this.data.attendance.length === 0 &&
-      this.data.salaries.length === 0 &&
-      this.data.auditLogs.length === 0;
-
-    if (isEmpty) {
-      this.seedInitialRecords();
-      return;
-    }
-
-    this.data.initialRecordsSeedVersion = INITIAL_RECORDS_SEED_VERSION;
-    this.save();
-  }
-
-  private removeStaticData(): void {
-    if (
-      (this.data.staticDataCleanupVersion ?? 0) >=
-      STATIC_DATA_CLEANUP_VERSION
-    ) {
-      return;
-    }
-
-    const now = new Date().toISOString();
-    const seededUsers = new Set([
-      "USR-002|hr_manager|hr.manager@iqra.org",
-      "USR-003|payroll|payroll.officer@iqra.org",
-      "USR-004|auditor|auditor.compliance@iqra.org",
-    ]);
-    const seededEmployeeEmails = new Set([
-      "IQRA-EMP-1001|z.alharbi@iqra.org",
-      "IQRA-EMP-1002|a.mansouri@iqra.org",
-      "IQRA-EMP-1003|k.youssef@iqra.org",
-      "IQRA-EMP-1004|h.najjar@iqra.org",
-    ]);
-    const seededAssetSerialNumbers = new Set([
-      "C02GF389MD6R",
-      "CN-0N86H9-74445-1A9-0523",
-      "DMPY503AQ2P4",
-      "PF47XM19",
-    ]);
-    const seededUsersToRemove = this.data.users.filter((user) =>
-      seededUsers.has(`${user.id}|${user.username}|${user.email}`),
-    );
-    const seededEmployeesToRemove = this.data.employees.filter((employee) =>
-      seededEmployeeEmails.has(`${employee.id}|${employee.orgEmail}`),
-    );
-    const seededAssetsToRemove = this.data.assets.filter(
-      (asset) =>
-        /^AST-100[1-4]$/.test(asset.id) &&
-        seededAssetSerialNumbers.has(asset.serialNumber),
-    );
-    const seededAttendanceIds = new Set([
-      "ATT-2026-10-01",
-      "ATT-2026-10-02",
-      "ATT-2026-10-03",
-    ]);
-    const seededSalaryIds = new Set([
-      "SAL-2026-10-001",
-      "SAL-2026-10-002",
-    ]);
-
-    this.data.users = this.data.users.filter(
-      (user) =>
-        !seededUsersToRemove.some((seededUser) => seededUser.id === user.id),
-    );
-    this.data.employees = this.data.employees.filter(
-      (employee) =>
-        !seededEmployeesToRemove.some(
-          (seededEmployee) => seededEmployee.id === employee.id,
-        ),
-    );
-    this.data.assets = this.data.assets.filter(
-      (asset) =>
-        !seededAssetsToRemove.some(
-          (seededAsset) => seededAsset.id === asset.id,
-        ),
-    );
-    this.data.attendance = this.data.attendance.filter(
-      (record) => !seededAttendanceIds.has(record.id),
-    );
-    this.data.salaries = this.data.salaries.filter(
-      (record) => !seededSalaryIds.has(record.id),
-    );
-    this.data.auditLogs = this.data.auditLogs.filter(
-      (record) => record.id !== "AUD-BOOT-001",
-    );
-    this.data.categories = this.data.categories.filter(
-      (category) => !LEGACY_DEFAULT_CATEGORIES.has(category),
-    );
-    this.data.brands = this.data.brands.filter(
-      (brand) => !LEGACY_DEFAULT_BRANDS.has(brand),
-    );
-
-    this.data.syncTombstones ??= {};
-    for (const user of seededUsersToRemove) {
-      this.data.syncTombstones[`users:${user.id}`] = now;
-    }
-    for (const employee of seededEmployeesToRemove) {
-      this.data.syncTombstones[`employees:${employee.id}`] = now;
-    }
-    for (const asset of seededAssetsToRemove) {
-      this.data.syncTombstones[`assets:${asset.id}`] = now;
-    }
-    for (const recordId of seededAttendanceIds) {
-      this.data.syncTombstones[`attendance:${recordId}`] = now;
-    }
-    for (const recordId of seededSalaryIds) {
-      this.data.syncTombstones[`salaries:${recordId}`] = now;
-    }
-    this.data.syncTombstones["auditLogs:AUD-BOOT-001"] = now;
-    for (const category of LEGACY_DEFAULT_CATEGORIES) {
-      this.data.syncTombstones[`categories:${category}`] = now;
-    }
-    for (const brand of LEGACY_DEFAULT_BRANDS) {
-      this.data.syncTombstones[`brands:${brand}`] = now;
-    }
-
-    this.data.staticDataCleanupVersion = STATIC_DATA_CLEANUP_VERSION;
     this.save();
   }
 
   public save(): void {
-    try {
-      if (!fs.existsSync(DB_DIR)) {
-        fs.mkdirSync(DB_DIR, { recursive: true });
-      }
-      const tmpFile = `${DB_FILE}.tmp`;
-      fs.writeFileSync(tmpFile, JSON.stringify(this.data, null, 2), "utf-8");
-      fs.renameSync(tmpFile, DB_FILE);
-    } catch (err) {
-      console.error("Failed to save database to disk:", err);
-    }
+    this.dirty = true;
   }
-
   // --- Users ---
   public getUsers(): User[] {
     return this.data.users;
@@ -607,6 +696,15 @@ class DatabaseEngine {
     return this.data.employees.find((e) => e.id === id);
   }
 
+  public setEmployeeVacationLimit(id: string, days: number): Employee | null {
+    const employee = this.data.employees.find((record) => record.id === id);
+    if (!employee) return null;
+    employee.annualVacationLimitDays = days;
+    employee.updatedAt = new Date().toISOString();
+    this.save();
+    return employee;
+  }
+
   public getEmployeeById(
     id: string,
     options?: { decryptSensitive?: boolean },
@@ -639,7 +737,7 @@ class DatabaseEngine {
   public addEmployee(
     employeeData: Omit<
       Employee,
-      "id" | "createdAt" | "updatedAt" | "isSyncedWithMongo"
+      "id" | "createdAt" | "updatedAt"
     >,
   ): Employee {
     const nextNumber = this.data.employees.length + 1001;
@@ -653,14 +751,12 @@ class DatabaseEngine {
       personalEmail: encryptField(employeeData.personalEmail),
       idNumber: encryptField(employeeData.idNumber),
       baseSalary: encryptField(employeeData.baseSalary),
+      annualVacationLimitDays: employeeData.annualVacationLimitDays ?? 21,
       createdAt: now,
       updatedAt: now,
-      isSyncedWithMongo: false,
     };
 
     this.data.employees.push(newEmp);
-    delete this.data.syncTombstones?.[`employees:${id}`];
-    this.data.syncConfig.pendingQueueCount += 1;
     this.save();
     return newEmp;
   }
@@ -692,11 +788,9 @@ class DatabaseEngine {
           ? encryptField(updates.baseSalary)
           : current.baseSalary,
       updatedAt: new Date().toISOString(),
-      isSyncedWithMongo: false,
     };
 
     this.data.employees[index] = updated;
-    this.data.syncConfig.pendingQueueCount += 1;
     this.save();
     return updated;
   }
@@ -706,9 +800,6 @@ class DatabaseEngine {
     if (index === -1) return false;
 
     this.data.employees.splice(index, 1);
-    this.data.syncTombstones ??= {};
-    this.data.syncTombstones[`employees:${id}`] = new Date().toISOString();
-    this.data.syncConfig.pendingQueueCount += 1;
     this.save();
     return true;
   }
@@ -782,8 +873,6 @@ class DatabaseEngine {
 
     if (!this.data.assets) this.data.assets = [];
     this.data.assets.push(newAsset);
-    delete this.data.syncTombstones?.[`assets:${id}`];
-
     if (
       assetData.category &&
       !this.data.categories.includes(assetData.category)
@@ -793,8 +882,6 @@ class DatabaseEngine {
     if (assetData.brand && !this.data.brands.includes(assetData.brand)) {
       this.data.brands.push(assetData.brand);
     }
-
-    this.data.syncConfig.pendingQueueCount += 1;
     this.save();
     return newAsset;
   }
@@ -823,8 +910,6 @@ class DatabaseEngine {
     if (updates.brand && !this.data.brands.includes(updates.brand)) {
       this.data.brands.push(updates.brand);
     }
-
-    this.data.syncConfig.pendingQueueCount += 1;
     this.save();
     return updated;
   }
@@ -835,9 +920,6 @@ class DatabaseEngine {
     if (index === -1) return false;
 
     this.data.assets.splice(index, 1);
-    this.data.syncTombstones ??= {};
-    this.data.syncTombstones[`assets:${id}`] = new Date().toISOString();
-    this.data.syncConfig.pendingQueueCount += 1;
     this.save();
     return true;
   }
@@ -850,7 +932,6 @@ class DatabaseEngine {
     const trimmed = cat.trim();
     if (trimmed && !this.data.categories.includes(trimmed)) {
       this.data.categories.push(trimmed);
-      delete this.data.syncTombstones?.[`categories:${trimmed}`];
       this.save();
     }
     return this.data.categories;
@@ -864,7 +945,6 @@ class DatabaseEngine {
     const trimmed = brand.trim();
     if (trimmed && !this.data.brands.includes(trimmed)) {
       this.data.brands.push(trimmed);
-      delete this.data.syncTombstones?.[`brands:${trimmed}`];
       this.save();
     }
     return this.data.brands;
@@ -947,6 +1027,139 @@ class DatabaseEngine {
     return newRecord;
   }
 
+  public getAdvanceRecords(): AdvanceRecord[] {
+    return this.data.advanceRecords;
+  }
+
+  public addAdvanceRecord(
+    record: Omit<AdvanceRecord, "id" | "createdAt">,
+  ): AdvanceRecord {
+    const now = new Date().toISOString();
+    const newRecord: AdvanceRecord = {
+      ...record,
+      id: `ADV-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+      createdAt: now,
+    };
+    this.data.advanceRecords.unshift(newRecord);
+    this.save();
+    return newRecord;
+  }
+
+  public getPayrollSettings(): PayrollSettings {
+    return this.data.payrollSettings;
+  }
+
+  public getVacationRequests(): VacationRequest[] {
+    return this.data.vacationRequests;
+  }
+
+  public addVacationRequest(
+    request: Omit<VacationRequest, "id" | "createdAt">,
+  ): VacationRequest {
+    const newRequest: VacationRequest = {
+      ...request,
+      id: `VAC-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+      createdAt: new Date().toISOString(),
+    };
+    this.data.vacationRequests.unshift(newRequest);
+    this.save();
+    return newRequest;
+  }
+
+  public updateVacationRequest(
+    id: string,
+    updates: Pick<VacationRequest, "status" | "reviewedBy" | "reviewedAt">,
+  ): VacationRequest | null {
+    const request = this.data.vacationRequests.find(
+      (record) => record.id === id,
+    );
+    if (!request) return null;
+    Object.assign(request, updates);
+    request.updatedAt = new Date().toISOString();
+    this.save();
+    return request;
+  }
+
+  public updatePayrollSettings(
+    updates: Partial<PayrollSettings>,
+  ): PayrollSettings {
+    this.data.payrollSettings = {
+      ...this.data.payrollSettings,
+      ...updates,
+    };
+    this.save();
+    return this.data.payrollSettings;
+  }
+
+  public getDepartmentPayrollSubmissions(): DepartmentPayrollSubmission[] {
+    return this.data.departmentPayrollSubmissions;
+  }
+
+  public getDepartmentPayrollSubmission(
+    department: string,
+    payPeriod: string,
+  ): DepartmentPayrollSubmission | undefined {
+    const normalizedDepartment = department.trim().toLocaleLowerCase();
+    return this.data.departmentPayrollSubmissions.find(
+      (submission) =>
+        submission.payPeriod === payPeriod &&
+        submission.department.trim().toLocaleLowerCase() ===
+          normalizedDepartment,
+    );
+  }
+
+  public saveDepartmentPayrollSubmission(
+    submission: Omit<
+      DepartmentPayrollSubmission,
+      "id" | "createdAt" | "updatedAt"
+    >,
+  ): DepartmentPayrollSubmission {
+    const existing = this.getDepartmentPayrollSubmission(
+      submission.department,
+      submission.payPeriod,
+    );
+    const now = new Date().toISOString();
+    if (existing) {
+      Object.assign(existing, submission, { updatedAt: now });
+      this.save();
+      return existing;
+    }
+
+    const created: DepartmentPayrollSubmission = {
+      ...submission,
+      id: `DPS-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+      createdAt: now,
+      updatedAt: now,
+    };
+    this.data.departmentPayrollSubmissions.unshift(created);
+    this.save();
+    return created;
+  }
+
+  public updateDepartmentPayrollSubmission(
+    id: string,
+    updates: Partial<
+      Pick<
+        DepartmentPayrollSubmission,
+        | "rows"
+        | "status"
+        | "submittedBy"
+        | "submittedAt"
+        | "reviewedBy"
+        | "reviewedAt"
+        | "reviewNotes"
+      >
+    >,
+  ): DepartmentPayrollSubmission | null {
+    const submission = this.data.departmentPayrollSubmissions.find(
+      (record) => record.id === id,
+    );
+    if (!submission) return null;
+    Object.assign(submission, updates, { updatedAt: new Date().toISOString() });
+    this.save();
+    return submission;
+  }
+
   // --- Audit ---
   public getAuditLogs(): AuditLog[] {
     return [...this.data.auditLogs].sort(
@@ -978,244 +1191,6 @@ class DatabaseEngine {
     return fullLog;
   }
 
-  // --- Sync ---
-  public getSyncConfig(): SyncConfig {
-    return this.data.syncConfig;
-  }
-
-  public updateSyncConfig(updates: Partial<SyncConfig>): SyncConfig {
-    this.data.syncConfig = {
-      ...this.data.syncConfig,
-      ...updates,
-    };
-    this.save();
-    return this.data.syncConfig;
-  }
-
-  public getSyncRecords(): SyncRecord[] {
-    const records: SyncRecord[] = [];
-    const addRecords = <T extends SyncRecordPayload & { id: string }>(
-      entity: Exclude<SyncEntity, "categories" | "brands">,
-      values: T[],
-      getModifiedAt: (record: T) => string,
-    ) => {
-      for (const payload of values) {
-        records.push({
-          _id: `${entity}:${payload.id}`,
-          entity,
-          payload,
-          modifiedAt: getModifiedAt(payload),
-        });
-      }
-    };
-
-    addRecords(
-      "users",
-      this.data.users,
-      (record) => record.updatedAt || record.createdAt,
-    );
-    addRecords(
-      "employees",
-      this.data.employees,
-      (record) => record.updatedAt || record.createdAt,
-    );
-    addRecords(
-      "assets",
-      this.data.assets || [],
-      (record) => record.updatedAt || record.createdAt,
-    );
-    addRecords(
-      "attendance",
-      this.data.attendance,
-      (record) => record.createdAt,
-    );
-    addRecords("salaries", this.data.salaries, (record) => record.createdAt);
-    addRecords("auditLogs", this.data.auditLogs, (record) => record.timestamp);
-
-    for (const category of this.data.categories || []) {
-      records.push({
-        _id: `categories:${category}`,
-        entity: "categories",
-        payload: category,
-        modifiedAt: "1970-01-01T00:00:00.000Z",
-      });
-    }
-    for (const brand of this.data.brands || []) {
-      records.push({
-        _id: `brands:${brand}`,
-        entity: "brands",
-        payload: brand,
-        modifiedAt: "1970-01-01T00:00:00.000Z",
-      });
-    }
-
-    for (const [id, modifiedAt] of Object.entries(
-      this.data.syncTombstones || {},
-    )) {
-      const entity = id.split(":", 1)[0] as SyncEntity;
-      if (
-        [
-          "users",
-          "employees",
-          "assets",
-          "attendance",
-          "salaries",
-          "auditLogs",
-          "categories",
-          "brands",
-        ].includes(entity)
-      ) {
-        records.push({ _id: id, entity, modifiedAt, deleted: true });
-      }
-    }
-
-    return records;
-  }
-
-  public mergeSyncRecords(remoteRecords: SyncRecord[]): void {
-    const localRecords = new Map(
-      this.getSyncRecords().map((record) => [record._id, record]),
-    );
-    const timestamp = (value: string) => {
-      const parsed = Date.parse(value);
-      return Number.isFinite(parsed) ? parsed : 0;
-    };
-
-    for (const remote of remoteRecords) {
-      if (
-        !remote ||
-        typeof remote._id !== "string" ||
-        typeof remote.modifiedAt !== "string" ||
-        ![
-          "users",
-          "employees",
-          "assets",
-          "attendance",
-          "salaries",
-          "auditLogs",
-          "categories",
-          "brands",
-        ].includes(remote.entity) ||
-        !remote._id.startsWith(`${remote.entity}:`)
-      ) {
-        continue;
-      }
-
-      const local = localRecords.get(remote._id);
-      if (local && timestamp(local.modifiedAt) > timestamp(remote.modifiedAt))
-        continue;
-
-      const id = remote._id.slice(remote.entity.length + 1);
-      if (!id) continue;
-
-      if (remote.deleted) {
-        if (remote.entity === "employees") {
-          this.data.employees = this.data.employees.filter(
-            (record) => record.id !== id,
-          );
-        } else if (remote.entity === "assets") {
-          this.data.assets = this.data.assets.filter(
-            (record) => record.id !== id,
-          );
-        } else if (remote.entity === "users") {
-          this.data.users = this.data.users.filter(
-            (record) => record.id !== id,
-          );
-        } else if (remote.entity === "attendance") {
-          this.data.attendance = this.data.attendance.filter(
-            (record) => record.id !== id,
-          );
-        } else if (remote.entity === "salaries") {
-          this.data.salaries = this.data.salaries.filter(
-            (record) => record.id !== id,
-          );
-        } else if (remote.entity === "auditLogs") {
-          this.data.auditLogs = this.data.auditLogs.filter(
-            (record) => record.id !== id,
-          );
-        } else if (remote.entity === "categories") {
-          this.data.categories = this.data.categories.filter(
-            (record) => record !== id,
-          );
-        } else if (remote.entity === "brands") {
-          this.data.brands = this.data.brands.filter(
-            (record) => record !== id,
-          );
-        } else {
-          continue;
-        }
-        this.data.syncTombstones ??= {};
-        this.data.syncTombstones[remote._id] = remote.modifiedAt;
-        continue;
-      }
-
-      const payload = remote.payload;
-      if (remote.entity === "categories" || remote.entity === "brands") {
-        if (typeof payload !== "string" || payload !== id) continue;
-        const values =
-          remote.entity === "categories"
-            ? this.data.categories
-            : this.data.brands;
-        if (!values.includes(payload)) values.push(payload);
-        delete this.data.syncTombstones?.[remote._id];
-        continue;
-      }
-      if (!payload || typeof payload !== "object" || !("id" in payload))
-        continue;
-      if (payload.id !== id) continue;
-      if (remote.entity === "employees" || remote.entity === "assets") {
-        delete this.data.syncTombstones?.[remote._id];
-      }
-
-      switch (remote.entity) {
-        case "users":
-          this.data.users = replaceById(this.data.users, payload as User);
-          break;
-        case "employees":
-          this.data.employees = replaceById(
-            this.data.employees,
-            payload as Employee,
-          );
-          break;
-        case "assets":
-          this.data.assets = replaceById(
-            this.data.assets,
-            payload as CustodyAsset,
-          );
-          break;
-        case "attendance":
-          this.data.attendance = replaceById(
-            this.data.attendance,
-            payload as AttendanceRecord,
-          );
-          break;
-        case "salaries":
-          this.data.salaries = replaceById(
-            this.data.salaries,
-            payload as SalaryRecord,
-          );
-          break;
-        case "auditLogs":
-          this.data.auditLogs = replaceById(
-            this.data.auditLogs,
-            payload as AuditLog,
-          );
-          break;
-      }
-    }
-
-    this.save();
-  }
-
-  public markSynced(): void {
-    this.data.employees.forEach((e) => {
-      e.isSyncedWithMongo = true;
-    });
-    this.data.syncConfig.pendingQueueCount = 0;
-    this.data.syncConfig.lastSyncTimestamp = new Date().toISOString();
-    this.data.syncConfig.syncStatus = "idle";
-    this.save();
-  }
 }
 
 export const db = new DatabaseEngine();

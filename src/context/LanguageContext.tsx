@@ -12,24 +12,17 @@ interface LanguageContextType {
 const translations: Record<Language, Record<string, string>> = {
   ar: {
     // Brand & App
-    "app.title": "بوابة إقرأ للموارد البشرية",
-    "app.desktop": "نظام إقرأ المكتبي",
-    "app.tagline": "منظومة إدارة الكوادر، العهد، والمسيرات المالية",
-    "app.local_db": "قاعدة بيانات محلية",
-    "app.online": "متصل",
-    "app.offline": "وضع عدم الاتصال",
-    "app.sync_now": "مزامنة فورية",
-    "app.syncing": "جاري المزامنة...",
-    "app.synced": "متزامن بالكامل",
-    "app.pending_records": "معاملات معلقة",
-    "app.switch_role": "تبديل الصلاحية الاختبارية",
-    "app.active": "نشط",
+    "app.desktop": "نظام اقرأ المكتبي",
+    "app.version": "v0.3.5",
+    "app.saving": "جارٍ الحفظ...",
 
     // Navigation
     "nav.employees": "سجل الموظفين والكوادر",
     "nav.assets": "العهد والأصول التقنية",
     "nav.attendance": "سجل الحضور والدوام",
+    "nav.vacations": "طلبات الإجازة",
     "nav.salaries": "الرواتب والمسيرات المالية",
+    "nav.department_payroll": "بيانات الرواتب الشهرية",
     "nav.audit": "سجل الرقابة والعمليات",
     "nav.verify": "التحقق من البطاقات الذكية",
     "nav.users": "إدارة المستخدمين",
@@ -178,24 +171,17 @@ const translations: Record<Language, Record<string, string>> = {
   },
   en: {
     // Brand & App
-    "app.title": "IQRA HR Portal",
     "app.desktop": "IQRA HR Desktop",
-    "app.tagline": "Personnel, Custody Assets & Payroll Management System",
-    "app.local_db": "Local",
-    "app.online": "Online (MongoDB Cloud Replica)",
-    "app.offline": "Offline Mode (Local SQLite)",
-    "app.sync_now": "Sync Now",
-    "app.syncing": "Syncing...",
-    "app.synced": "Fully Synced",
-    "app.pending_records": "pending records",
-    "app.switch_role": "Switch Test Role",
-    "app.active": "Active",
+    "app.version": "v0.3.5",
+    "app.saving": "Saving...",
 
     // Navigation
     "nav.employees": "Employee Directory",
     "nav.assets": "Custody & Assets",
     "nav.attendance": "Attendance Records",
+    "nav.vacations": "Vacation Requests",
     "nav.salaries": "Salaries & Payroll",
+    "nav.department_payroll": "Department payroll",
     "nav.audit": "Audit Trail",
     "nav.verify": "Card Verification",
     "nav.users": "User Management",

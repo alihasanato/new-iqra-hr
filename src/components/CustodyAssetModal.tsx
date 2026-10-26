@@ -334,7 +334,7 @@ export const CustodyAssetModal: React.FC<CustodyAssetModalProps> = ({
               {isLoading ? (
                 <div className="py-12 text-center text-slate-500">
                   <div className="w-6 h-6 border-2 border-cyan-500 border-t-transparent rounded-full animate-spin mx-auto mb-2" />
-                  <span>{t("app.syncing")}</span>
+                  <span>{t("app.saving")}</span>
                 </div>
               ) : assets.length === 0 ? (
                 <div className="py-12 text-center text-slate-500 bg-slate-950/40 rounded-xl border border-slate-800/80 p-8">
@@ -773,7 +773,7 @@ export const CustodyAssetModal: React.FC<CustodyAssetModalProps> = ({
                   <Check className="w-4 h-4" />
                   <span>
                     {isSubmitting
-                      ? t("app.syncing")
+                      ? t("app.saving")
                       : editingAsset
                         ? t("action.save")
                         : t("asset.add_new")}
@@ -813,7 +813,7 @@ export const CustodyAssetModal: React.FC<CustodyAssetModalProps> = ({
                     إقرار واستمارة استلام عهدة وأصول تقنية
                   </h2>
                   <p className="text-xs text-slate-600 mt-1">
-                    قسم تقنية المعلومات والشؤون الإدارية - منظومة إقرأ
+                    قسم تقنية المعلومات والشؤون الإدارية - منظومة اقرأ
                   </p>
                 </div>
 
@@ -896,7 +896,7 @@ export const CustodyAssetModal: React.FC<CustodyAssetModalProps> = ({
                   </p>
                   أقر أنا الموقع أدناه بأنني استلمت الأجهزة والعهد التقنية
                   الموضحة أعلاه بحالة جيدة وسليمة وصالحة للعمل، وأتعهد بالمحافظة
-                  عليها واستخدامها في نطاق مهام عملي الرسمي لدى منظومة إقرأ،
+                  عليها واستخدامها في نطاق مهام عملي الرسمي لدى منظومة اقرأ،
                   والالتزام بإعادتها فور طلب الإدارة أو عند انتهاء فترة الخدمة
                   أو التكليف.
                 </div>

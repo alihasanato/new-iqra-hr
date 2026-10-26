@@ -12,7 +12,6 @@ interface AuthContextType {
   canEditEmployees: boolean;
   canManageAttendance: boolean;
   canViewAudit: boolean;
-  canSync: boolean;
   authFetch: (url: string, options?: RequestInit) => Promise<Response>;
 }
 
@@ -102,7 +101,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const canEditEmployees = can('employees:write');
   const canManageAttendance = can('attendance:manage');
   const canViewAudit = can('audit:read');
-  const canSync = can('system:sync');
 
   return (
     <AuthContext.Provider
@@ -117,7 +115,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         canEditEmployees,
         canManageAttendance,
         canViewAudit,
-        canSync,
         authFetch,
       }}
     >

@@ -1,4 +1,9 @@
-export type Role = 'super_admin' | 'hr_manager' | 'payroll_officer' | 'auditor';
+export type Role =
+  | "super_admin"
+  | "hr_manager"
+  | "department_manager"
+  | "payroll_officer"
+  | "auditor";
 
 export interface User {
   id: string;
@@ -7,6 +12,7 @@ export interface User {
   fullName: string;
   role: Role;
   permissions: string[];
+  department?: string;
   lastLogin?: string;
   createdAt?: string;
 }
@@ -17,11 +23,11 @@ export interface Employee {
   personalEmail: string; // Masked if not authorized
   orgEmail: string;
   phone: string;
-  gender: 'Male' | 'Female' | 'Other';
+  gender: "Male" | "Female" | "Other";
   birthPlace: string;
   birthDate: string;
   currentResidence: string;
-  maritalStatus: 'Single' | 'Married' | 'Divorced' | 'Widowed';
+  maritalStatus: "Single" | "Married" | "Divorced" | "Widowed";
   weeklyWorkingDays: number;
   weeklyWorkingHours: number;
   workingHours: string;
@@ -32,7 +38,7 @@ export interface Employee {
   workingPlace: string;
   officeLocation: string;
   jobTitle: string;
-  employmentType: 'Permanent' | 'Volunteer' | 'Contract';
+  employmentType: "Permanent" | "Volunteer" | "Contract";
   academicDegree: string;
   certificateIssuer: string;
   certificateFile: string;
@@ -41,13 +47,13 @@ export interface Employee {
   jobDuties: string; // Comma-separated job duties
   englishLevel: number;
   baseSalary: string; // Masked if not authorized
+  annualVacationLimitDays?: number;
   resumeFile: string;
   avatarUrl?: string;
-  status: 'Active' | 'On Leave' | 'Suspended' | 'Terminated';
+  status: "Active" | "On Leave" | "Suspended" | "Terminated";
   qrCodeToken: string;
   createdAt?: string;
   updatedAt?: string;
-  isSyncedWithMongo?: boolean;
 }
 
 export interface CustodyAsset {
@@ -62,11 +68,11 @@ export interface CustodyAsset {
   purchaseDate: string; // YYYY-MM-DD
   purchasePrice: number;
   currency: string;
-  warrantyStatus: 'Valid' | 'Expired' | 'No Warranty';
+  warrantyStatus: "Valid" | "Expired" | "No Warranty";
   warrantyExpiryDate?: string;
   notes?: string;
   assignedDate: string;
-  status: 'Assigned' | 'Returned' | 'Damaged' | 'Lost';
+  status: "Assigned" | "Returned" | "Damaged" | "Lost";
   createdAt?: string;
   updatedAt?: string;
 }
@@ -78,9 +84,36 @@ export interface AttendanceRecord {
   date: string;
   checkIn: string;
   checkOut: string;
-  status: 'Present' | 'Late' | 'Absent' | 'On Leave' | 'Remote';
+  status: "Present" | "Late" | "Absent" | "On Leave" | "Remote";
   hoursWorked: number;
   notes?: string;
+  recordedBy: string;
+  createdAt: string;
+}
+
+export interface VacationRequest {
+  id: string;
+  employeeId: string;
+  employeeName: string;
+  startDate: string;
+  endDate: string;
+  days: number;
+  year: number;
+  reason: string;
+  status: "Pending" | "Approved" | "Rejected";
+  requestedBy: string;
+  reviewedBy?: string;
+  reviewedAt?: string;
+  createdAt: string;
+}
+
+export interface AdvanceRecord {
+  id: string;
+  employeeId: string;
+  employeeName: string;
+  payPeriod: string;
+  amount: number;
+  notes: string;
   recordedBy: string;
   createdAt: string;
 }
@@ -95,12 +128,13 @@ export interface SalaryRecord {
   responsibilityAllowance: number; // Responsibility Allowance / بدل مسؤولية
   absenceDeduction: number; // Absence Deduction / خصم غياب
   advanceDeduction: number; // Advance Deduction / خصم سلفة
+  otherDeduction?: number;
   total: number; // Total / الإجمالي
   allowances: number;
   deductions: number;
   netSalary: number;
   currency: string;
-  paymentStatus: 'Paid' | 'Pending' | 'Processing';
+  paymentStatus: "Paid" | "Pending" | "Processing";
   paymentDate?: string;
   notes?: string;
   approvedBy: string;
@@ -113,8 +147,20 @@ export interface AuditLog {
   actorId: string;
   actorName: string;
   actorRole: string;
-  action: 'CREATE' | 'UPDATE' | 'DELETE' | 'LOGIN' | 'EXPORT' | 'SYNC' | 'ACCESS_SENSITIVE';
-  entityType: 'Employee' | 'Salary' | 'Attendance' | 'User' | 'System' | 'Asset';
+  action:
+    | "CREATE"
+    | "UPDATE"
+    | "DELETE"
+    | "LOGIN"
+    | "EXPORT"
+    | "ACCESS_SENSITIVE";
+  entityType:
+    | "Employee"
+    | "Salary"
+    | "Attendance"
+    | "User"
+    | "System"
+    | "Asset";
   entityId: string;
   details: string;
   changes?: {
@@ -123,15 +169,4 @@ export interface AuditLog {
   };
   ipAddress: string;
   integrityHash: string;
-}
-
-export interface SyncConfig {
-  mongoUri: string;
-  mongoDbName: string;
-  autoSync: boolean;
-  syncIntervalMinutes: number;
-  lastSyncTimestamp: string | null;
-  syncStatus: 'idle' | 'syncing' | 'error' | 'offline';
-  pendingQueueCount: number;
-  databaseType?: string;
 }

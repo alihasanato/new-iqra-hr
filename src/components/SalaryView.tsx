@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useEffect, useMemo, useRef } from "react";
 import {
   Lock,
   DollarSign,
@@ -18,9 +18,53 @@ import { SalaryRecord, Employee } from "../types/index.js";
 import { useAuth } from "../context/AuthContext.js";
 import { useLanguage } from "../context/LanguageContext.js";
 import { SearchableSelect } from "./SearchableSelect.js";
+import { AdvancePaymentsModal } from "./AdvancePaymentsModal.js";
 
 interface SalaryViewProps {
   employees: Employee[];
+}
+
+interface ApprovedPayrollRow {
+  employeeId: string;
+  employeeName: string;
+  baseSalary: number;
+  financialBonus: number;
+  responsibilityAllowance: number;
+  absenceDeduction: number;
+  advanceDeduction: number;
+  otherDeduction: number;
+  netSalary: number;
+  notes: string;
+}
+
+interface DepartmentPayrollSubmission {
+  department: string;
+  status: "Draft" | "Submitted" | "Approved" | "Rejected";
+  rows: ApprovedPayrollRow[];
+}
+
+function salaryPeriodMatches(recordPeriod: string, selectedPeriod: string) {
+  const match = /^([a-z]+)\s+(\d{4})$/i.exec(recordPeriod.trim());
+  if (!match) return recordPeriod === selectedPeriod;
+  const months = [
+    "january",
+    "february",
+    "march",
+    "april",
+    "may",
+    "june",
+    "july",
+    "august",
+    "september",
+    "october",
+    "november",
+    "december",
+  ];
+  const month = months.indexOf(match[1].toLowerCase());
+  return (
+    month >= 0 &&
+    `${match[2]}-${String(month + 1).padStart(2, "0")}` === selectedPeriod
+  );
 }
 
 export const SalaryView: React.FC<SalaryViewProps> = ({ employees }) => {
@@ -29,20 +73,37 @@ export const SalaryView: React.FC<SalaryViewProps> = ({ employees }) => {
   const [salaries, setSalaries] = useState<SalaryRecord[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [showAddForm, setShowAddForm] = useState(false);
+  const [showAdvanceModal, setShowAdvanceModal] = useState(false);
   const [activePayslip, setActivePayslip] = useState<SalaryRecord | null>(null);
+  const [advanceLimitPercentage, setAdvanceLimitPercentage] = useState(30);
+  const [advanceLimitInput, setAdvanceLimitInput] = useState("30");
+  const [monthlyAdvanceTotal, setMonthlyAdvanceTotal] = useState(0);
+  const [monthlyAdvanceLimit, setMonthlyAdvanceLimit] = useState(0);
+  const [isLoadingAdvances, setIsLoadingAdvances] = useState(false);
+  const advanceFetchId = useRef(0);
+  const [actionError, setActionError] = useState("");
+  const [isSavingSettings, setIsSavingSettings] = useState(false);
 
   const ArrowIcon = isRtl ? ArrowRight : ArrowLeft;
 
+  const currentMonth = new Date();
+  const [formPayPeriod, setFormPayPeriod] = useState(
+    `${currentMonth.getFullYear()}-${String(currentMonth.getMonth() + 1).padStart(2, "0")}`,
+  );
   // Form state according to user requirement 2:
   // Base Salary, Financial Bonus, Responsibility Allowance, Absence Deduction, Advance Deduction, Total
   const [formEmployeeId, setFormEmployeeId] = useState("");
-  const [formPayPeriod, setFormPayPeriod] = useState("October 2026");
   const [formBaseSalary, setFormBaseSalary] = useState<number>(4000);
   const [formFinancialBonus, setFormFinancialBonus] = useState<number>(300);
   const [formResponsibilityAllowance, setFormResponsibilityAllowance] =
     useState<number>(250);
   const [formAbsenceDeduction, setFormAbsenceDeduction] = useState<number>(100);
-  const [formAdvanceDeduction, setFormAdvanceDeduction] = useState<number>(150);
+  const [formOtherDeduction, setFormOtherDeduction] = useState<number>(0);
+  const [approvedPayrollRow, setApprovedPayrollRow] =
+    useState<ApprovedPayrollRow | null>(null);
+  const [payrollRowStatus, setPayrollRowStatus] = useState<
+    "loading" | "ready" | "missing" | "error"
+  >("missing");
   const [formCurrency, setFormCurrency] = useState("USD");
   const [formStatus, setFormStatus] = useState<"Paid" | "Pending">("Paid");
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -53,14 +114,15 @@ export const SalaryView: React.FC<SalaryViewProps> = ({ employees }) => {
     const bonus = Number(formFinancialBonus) || 0;
     const resp = Number(formResponsibilityAllowance) || 0;
     const absence = Number(formAbsenceDeduction) || 0;
-    const advance = Number(formAdvanceDeduction) || 0;
-    return base + bonus + resp - absence - advance;
+    const other = Number(formOtherDeduction) || 0;
+    return base + bonus + resp - absence - monthlyAdvanceTotal - other;
   }, [
     formBaseSalary,
     formFinancialBonus,
     formResponsibilityAllowance,
     formAbsenceDeduction,
-    formAdvanceDeduction,
+    formOtherDeduction,
+    monthlyAdvanceTotal,
   ]);
 
   // When selecting an employee, populate base salary from their profile if possible
@@ -70,9 +132,44 @@ export const SalaryView: React.FC<SalaryViewProps> = ({ employees }) => {
     if (emp && emp.baseSalary) {
       // Extract numeric value from e.g. "$4,800" or "4800"
       const numeric = Number(emp.baseSalary.replace(/[^0-9.-]+/g, ""));
-      if (!isNaN(numeric) && numeric > 0) {
+      if (Number.isFinite(numeric) && numeric > 0) {
         setFormBaseSalary(numeric);
       }
+    }
+    setActionError("");
+  };
+
+  const fetchAdvanceDetails = async (employeeId: string, payPeriod: string) => {
+    const fetchId = ++advanceFetchId.current;
+    if (!employeeId || !payPeriod) {
+      setMonthlyAdvanceTotal(0);
+      setMonthlyAdvanceLimit(0);
+      setIsLoadingAdvances(false);
+      return;
+    }
+    setIsLoadingAdvances(true);
+    try {
+      const params = new URLSearchParams({ employeeId, payPeriod });
+      const res = await authFetch(`/api/salaries/advances?${params}`);
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || "Failed to load monthly advances.");
+      }
+      if (fetchId !== advanceFetchId.current) return;
+      setMonthlyAdvanceTotal(data.total);
+      setMonthlyAdvanceLimit(data.limit);
+      setFormBaseSalary(data.baseSalary);
+      setActionError("");
+    } catch (err) {
+      if (fetchId === advanceFetchId.current) {
+        setActionError(
+          err instanceof Error
+            ? err.message
+            : "Failed to load monthly advances.",
+        );
+      }
+    } finally {
+      if (fetchId === advanceFetchId.current) setIsLoadingAdvances(false);
     }
   };
 
@@ -99,11 +196,132 @@ export const SalaryView: React.FC<SalaryViewProps> = ({ employees }) => {
     fetchSalaries();
   }, [canViewSalary]);
 
+  useEffect(() => {
+    if (!canViewSalary) return;
+    authFetch("/api/salaries/settings")
+      .then(async (res) => {
+        const data = await res.json();
+        if (!res.ok)
+          throw new Error(data.error || "Failed to load payroll settings.");
+        setAdvanceLimitPercentage(data.settings.advanceLimitPercentage);
+        setAdvanceLimitInput(String(data.settings.advanceLimitPercentage));
+      })
+      .catch((err) => {
+        console.error("Failed to fetch payroll settings:", err);
+        setActionError(
+          err instanceof Error
+            ? err.message
+            : "Failed to load payroll settings.",
+        );
+      });
+  }, [canViewSalary, authFetch]);
+
+  useEffect(() => {
+    fetchAdvanceDetails(formEmployeeId, formPayPeriod);
+  }, [formEmployeeId, formPayPeriod]);
+
+  useEffect(() => {
+    let isCurrent = true;
+    const employee = employees.find((item) => item.id === formEmployeeId);
+    setApprovedPayrollRow(null);
+    if (!formEmployeeId || !formPayPeriod || !employee) {
+      setPayrollRowStatus("missing");
+      return () => {
+        isCurrent = false;
+      };
+    }
+    setPayrollRowStatus("loading");
+    authFetch(
+      `/api/department-payroll?payPeriod=${encodeURIComponent(formPayPeriod)}`,
+    )
+      .then(async (response) => {
+        const data = await response.json();
+        if (!response.ok)
+          throw new Error(data.error || "Failed to load department payroll.");
+        const department = employee.section.trim().toLocaleLowerCase();
+        const submission = (
+          data.submissions as DepartmentPayrollSubmission[]
+        ).find(
+          (item) =>
+            item.status === "Approved" &&
+            item.department.trim().toLocaleLowerCase() === department,
+        );
+        const row =
+          submission?.rows.find(
+            (item) =>
+              item.employeeId === formEmployeeId && item.employeeName.trim(),
+          ) ?? null;
+        if (!isCurrent) return;
+        setApprovedPayrollRow(row);
+        setPayrollRowStatus(row ? "ready" : "missing");
+        if (row) {
+          setFormBaseSalary(row.baseSalary);
+          setFormFinancialBonus(row.financialBonus);
+          setFormResponsibilityAllowance(row.responsibilityAllowance);
+          setFormAbsenceDeduction(row.absenceDeduction);
+          setFormOtherDeduction(row.otherDeduction);
+        }
+      })
+      .catch((error: unknown) => {
+        if (!isCurrent) return;
+        setPayrollRowStatus("error");
+        setActionError(
+          error instanceof Error
+            ? error.message
+            : "Failed to load department payroll.",
+        );
+      });
+    return () => {
+      isCurrent = false;
+    };
+  }, [authFetch, employees, formEmployeeId, formPayPeriod]);
+
+  const handleSaveAdvanceLimit = async () => {
+    const percentage = Number(advanceLimitInput);
+    if (!Number.isFinite(percentage) || percentage < 0 || percentage > 100) {
+      setActionError(
+        isRtl
+          ? "يجب أن تكون النسبة بين 0 و100."
+          : "Percentage must be between 0 and 100.",
+      );
+      return;
+    }
+    setIsSavingSettings(true);
+    setActionError("");
+    try {
+      const res = await authFetch("/api/salaries/settings", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ advanceLimitPercentage: percentage }),
+      });
+      const data = await res.json();
+      if (!res.ok)
+        throw new Error(data.error || "Failed to save advance limit.");
+      setAdvanceLimitPercentage(data.settings.advanceLimitPercentage);
+      await fetchAdvanceDetails(formEmployeeId, formPayPeriod);
+    } catch (err) {
+      setActionError(
+        err instanceof Error ? err.message : "Failed to save advance limit.",
+      );
+    } finally {
+      setIsSavingSettings(false);
+    }
+  };
+
   const handleCreateSalary = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!formEmployeeId) return;
+    if (payrollRowStatus !== "ready" || !approvedPayrollRow) {
+      setActionError(
+        isRtl
+          ? "لا يمكن إصدار القسيمة قبل اعتماد بيانات الموظف في مسير القسم."
+          : "A voucher cannot be issued until this employee's department payroll row is approved.",
+      );
+      return;
+    }
 
     setIsSubmitting(true);
+    setActionError("");
     try {
       const res = await authFetch("/api/salaries", {
         method: "POST",
@@ -115,19 +333,24 @@ export const SalaryView: React.FC<SalaryViewProps> = ({ employees }) => {
           financialBonus: Number(formFinancialBonus) || 0,
           responsibilityAllowance: Number(formResponsibilityAllowance) || 0,
           absenceDeduction: Number(formAbsenceDeduction) || 0,
-          advanceDeduction: Number(formAdvanceDeduction) || 0,
-          total: computedTotal,
           currency: formCurrency,
           paymentStatus: formStatus,
+          notes: approvedPayrollRow.notes,
         }),
       });
 
+      const data = await res.json();
+      if (!res.ok)
+        throw new Error(data.error || "Failed to issue salary voucher.");
       if (res.ok) {
         setShowAddForm(false);
-        fetchSalaries();
+        await fetchSalaries();
       }
     } catch (err) {
       console.error("Failed to issue salary voucher:", err);
+      setActionError(
+        err instanceof Error ? err.message : "Failed to issue salary voucher.",
+      );
     } finally {
       setIsSubmitting(false);
     }
@@ -142,6 +365,11 @@ export const SalaryView: React.FC<SalaryViewProps> = ({ employees }) => {
       badge: emp.id,
     }));
   }, [employees]);
+  const voucherAlreadyExists = salaries.some(
+    (salary) =>
+      salary.employeeId === formEmployeeId &&
+      salaryPeriodMatches(salary.payPeriod, formPayPeriod),
+  );
 
   // If user lacks permission
   if (!canViewSalary) {
@@ -171,11 +399,12 @@ export const SalaryView: React.FC<SalaryViewProps> = ({ employees }) => {
     const slipResp = Number(activePayslip.responsibilityAllowance) || 0;
     const slipAbs = Number(activePayslip.absenceDeduction) || 0;
     const slipAdv = Number(activePayslip.advanceDeduction) || 0;
+    const slipOther = Number(activePayslip.otherDeduction) || 0;
     const slipTotal =
       activePayslip.total !== undefined
         ? Number(activePayslip.total)
         : Number(activePayslip.netSalary) ||
-          slipBase + slipBonus + slipResp - slipAbs - slipAdv;
+          slipBase + slipBonus + slipResp - slipAbs - slipAdv - slipOther;
 
     return (
       <div className="flex flex-col gap-6 max-w-3xl mx-auto animate-in fade-in duration-200">
@@ -307,6 +536,14 @@ export const SalaryView: React.FC<SalaryViewProps> = ({ employees }) => {
                   -${slipAdv.toLocaleString()}
                 </td>
               </tr>
+              <tr>
+                <td className="py-2.5 px-3 text-rose-800 font-medium">
+                  {isRtl ? "خصومات أخرى" : "Other deductions"}
+                </td>
+                <td className="py-2.5 px-3 text-left font-mono font-semibold text-rose-600">
+                  -${slipOther.toLocaleString()}
+                </td>
+              </tr>
               <tr className="bg-cyan-50/60 font-bold border-t-2 border-cyan-600">
                 <td className="py-3.5 px-3 text-slate-900 text-sm font-extrabold">
                   الإجمالي المستحق المصروف
@@ -388,23 +625,80 @@ export const SalaryView: React.FC<SalaryViewProps> = ({ employees }) => {
         </div>
 
         {can("salary:write") && (
-          <button
-            onClick={() => setShowAddForm(!showAddForm)}
-            className="flex items-center gap-1.5 px-4 py-2 bg-cyan-500 hover:bg-cyan-400 text-slate-950 text-xs font-bold rounded-lg transition-colors shadow-sm shadow-cyan-500/20 cursor-pointer"
-          >
-            <Plus className="w-3.5 h-3.5" />
-            <span>
-              {showAddForm
-                ? isRtl
-                  ? "إغلاق النموذج"
-                  : "Close Form"
-                : isRtl
-                  ? "إصدار قسيمة راتب"
-                  : "Generate Voucher"}
-            </span>
-          </button>
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => setShowAdvanceModal(true)}
+              className="flex items-center gap-1.5 px-3 py-2 bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold rounded-lg"
+            >
+              <Receipt className="w-3.5 h-3.5" />
+              <span>{isRtl ? "سجل السلف" : "Advance payments"}</span>
+            </button>
+            <button
+              onClick={() => setShowAddForm(!showAddForm)}
+              className="flex items-center gap-1.5 px-4 py-2 bg-cyan-500 hover:bg-cyan-400 text-slate-950 text-xs font-bold rounded-lg transition-colors shadow-sm shadow-cyan-500/20 cursor-pointer"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              <span>
+                {showAddForm
+                  ? isRtl
+                    ? "إغلاق النموذج"
+                    : "Close Form"
+                  : isRtl
+                    ? "إصدار قسيمة راتب"
+                    : "Generate Voucher"}
+              </span>
+            </button>
+          </div>
         )}
       </div>
+
+      {can("salary:write") && (
+        <div className="flex flex-wrap items-end justify-between gap-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4 shadow-sm">
+          <div>
+            <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">
+              {isRtl
+                ? "الحد الأقصى للسلفة كنسبة من الراتب الأساسي"
+                : "Monthly advance limit (% of base salary)"}
+            </label>
+            <div className="flex items-center gap-2">
+              <input
+                type="number"
+                min="0"
+                max="100"
+                step="0.1"
+                value={advanceLimitInput}
+                onChange={(e) => setAdvanceLimitInput(e.target.value)}
+                className="w-28 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-sm font-mono"
+                aria-label={
+                  isRtl ? "نسبة حد السلفة" : "Advance limit percentage"
+                }
+              />
+              <span className="text-sm text-slate-500">%</span>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={handleSaveAdvanceLimit}
+            disabled={isSavingSettings}
+            className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-white rounded-lg text-xs font-semibold disabled:opacity-50"
+          >
+            {isSavingSettings
+              ? t("app.saving")
+              : isRtl
+                ? "حفظ الحد"
+                : "Save limit"}
+          </button>
+        </div>
+      )}
+
+      {actionError && (
+        <div
+          role="alert"
+          className="rounded-lg border border-rose-300 bg-rose-50 px-4 py-3 text-xs text-rose-700 dark:border-rose-900 dark:bg-rose-950/40 dark:text-rose-300"
+        >
+          {actionError}
+        </div>
+      )}
 
       {/* In-Page Add Voucher Form (Replacing Modal) */}
       {showAddForm && (
@@ -459,11 +753,13 @@ export const SalaryView: React.FC<SalaryViewProps> = ({ employees }) => {
                   فترة المسير *
                 </label>
                 <input
-                  type="text"
+                  type="month"
                   required
                   value={formPayPeriod}
-                  onChange={(e) => setFormPayPeriod(e.target.value)}
-                  placeholder="October 2026"
+                  onChange={(e) => {
+                    setFormPayPeriod(e.target.value);
+                    setActionError("");
+                  }}
                   className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-slate-900 dark:text-slate-100 focus:outline-none focus:border-cyan-500 shadow-xs font-semibold"
                 />
               </div>
@@ -480,13 +776,10 @@ export const SalaryView: React.FC<SalaryViewProps> = ({ employees }) => {
                   <input
                     type="number"
                     min="0"
-                    step="50"
-                    required
+                    step="0.01"
+                    readOnly
                     value={formBaseSalary}
-                    onChange={(e) =>
-                      setFormBaseSalary(Number(e.target.value) || 0)
-                    }
-                    className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-lg pl-7 pr-3 py-2 text-slate-900 dark:text-slate-100 font-mono focus:outline-none focus:border-cyan-500 shadow-xs font-bold"
+                    className="w-full bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg pl-7 pr-3 py-2 text-slate-900 dark:text-slate-100 font-mono shadow-xs font-bold"
                   />
                 </div>
               </div>
@@ -505,11 +798,9 @@ export const SalaryView: React.FC<SalaryViewProps> = ({ employees }) => {
                     type="number"
                     min="0"
                     step="25"
+                    readOnly
                     value={formFinancialBonus}
-                    onChange={(e) =>
-                      setFormFinancialBonus(Number(e.target.value) || 0)
-                    }
-                    className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-lg pl-8 pr-3 py-2 text-emerald-700 dark:text-emerald-400 font-mono focus:outline-none focus:border-emerald-500 shadow-xs font-semibold"
+                    className="w-full bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg pl-8 pr-3 py-2 text-emerald-700 dark:text-emerald-400 font-mono shadow-xs font-semibold"
                   />
                 </div>
               </div>
@@ -528,13 +819,9 @@ export const SalaryView: React.FC<SalaryViewProps> = ({ employees }) => {
                     type="number"
                     min="0"
                     step="25"
+                    readOnly
                     value={formResponsibilityAllowance}
-                    onChange={(e) =>
-                      setFormResponsibilityAllowance(
-                        Number(e.target.value) || 0,
-                      )
-                    }
-                    className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-lg pl-8 pr-3 py-2 text-sky-700 dark:text-sky-400 font-mono focus:outline-none focus:border-sky-500 shadow-xs font-semibold"
+                    className="w-full bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg pl-8 pr-3 py-2 text-sky-700 dark:text-sky-400 font-mono shadow-xs font-semibold"
                   />
                 </div>
               </div>
@@ -553,36 +840,49 @@ export const SalaryView: React.FC<SalaryViewProps> = ({ employees }) => {
                     type="number"
                     min="0"
                     step="25"
+                    readOnly
                     value={formAbsenceDeduction}
-                    onChange={(e) =>
-                      setFormAbsenceDeduction(Number(e.target.value) || 0)
-                    }
-                    className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-lg pl-8 pr-3 py-2 text-rose-700 dark:text-rose-400 font-mono focus:outline-none focus:border-rose-500 shadow-xs font-semibold"
+                    className="w-full bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg pl-8 pr-3 py-2 text-rose-700 dark:text-rose-400 font-mono shadow-xs font-semibold"
                   />
                 </div>
               </div>
 
-              {/* Advance Deduction */}
               <div>
-                <label className="block text-slate-600 dark:text-slate-400 mb-1 font-semibold flex items-center gap-1.5">
-                  <Receipt className="w-3.5 h-3.5 text-amber-500" />
-                  <span>خصم السلفة</span>
+                <label className="block text-slate-600 dark:text-slate-400 mb-1 font-semibold">
+                  {isRtl ? "خصومات أخرى" : "Other deductions"}
                 </label>
                 <div className="relative">
-                  <span className="absolute left-3 top-2 text-amber-500 font-mono text-xs">
+                  <span className="absolute left-3 top-2 text-rose-500 font-mono text-xs">
                     -$
                   </span>
                   <input
                     type="number"
                     min="0"
-                    step="25"
-                    value={formAdvanceDeduction}
-                    onChange={(e) =>
-                      setFormAdvanceDeduction(Number(e.target.value) || 0)
-                    }
-                    className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-lg pl-8 pr-3 py-2 text-amber-700 dark:text-amber-400 font-mono focus:outline-none focus:border-amber-500 shadow-xs font-semibold"
+                    step="0.01"
+                    readOnly
+                    value={formOtherDeduction}
+                    className="w-full bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg pl-8 pr-3 py-2 text-rose-700 dark:text-rose-400 font-mono shadow-xs font-semibold"
                   />
                 </div>
+              </div>
+
+              {/* Monthly advances are recorded separately and automatically deducted. */}
+              <div className="sm:col-span-2 md:col-span-1 rounded-lg border border-amber-200 dark:border-amber-900 bg-amber-50/70 dark:bg-amber-950/20 p-3">
+                <label className="block text-slate-600 dark:text-slate-400 mb-1 font-semibold flex items-center gap-1.5">
+                  <Receipt className="w-3.5 h-3.5 text-amber-500" />
+                  <span>
+                    {isRtl ? "السلفة لهذا الشهر" : "Advances this month"}
+                  </span>
+                </label>
+                <div className="font-mono font-bold text-amber-700 dark:text-amber-300">
+                  ${monthlyAdvanceTotal.toLocaleString()} / $
+                  {monthlyAdvanceLimit.toLocaleString()}
+                </div>
+                <p className="mt-1 text-[10px] text-slate-500">
+                  {isRtl
+                    ? `المسموح ${advanceLimitPercentage}% من الأساسي. سيُخصم إجمالي هذا الشهر تلقائياً في القسيمة.`
+                    : `Limit ${advanceLimitPercentage}% of base salary; this month's total is deducted automatically.`}
+                </p>
               </div>
 
               {/* Total (Calculated) */}
@@ -594,8 +894,9 @@ export const SalaryView: React.FC<SalaryViewProps> = ({ employees }) => {
                       {isRtl ? "الإجمالي المحسوب:" : "Calculated Total:"}
                     </span>
                     <span className="text-[11px] text-slate-500 dark:text-slate-400">
-                      الأساسي + المكافأة + بدل المسؤولية - خصم الغياب - خصم
-                      السلفة
+                      {isRtl
+                        ? "حسب بيانات المسير المعتمد، بما فيها السلف والخصومات الأخرى."
+                        : "Calculated from the approved payroll row, including advances and other deductions."}
                     </span>
                   </div>
                 </div>
@@ -607,6 +908,35 @@ export const SalaryView: React.FC<SalaryViewProps> = ({ employees }) => {
               </div>
             </div>
 
+            {formEmployeeId && (
+              <div
+                role={payrollRowStatus === "error" ? "alert" : "status"}
+                className={`rounded-lg border px-3 py-2 text-xs ${
+                  payrollRowStatus === "ready"
+                    ? "border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-900 dark:bg-emerald-950/30 dark:text-emerald-300"
+                    : payrollRowStatus === "error"
+                      ? "border-rose-200 bg-rose-50 text-rose-700 dark:border-rose-900 dark:bg-rose-950/30 dark:text-rose-300"
+                      : "border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-300"
+                }`}
+              >
+                {payrollRowStatus === "loading"
+                  ? isRtl
+                    ? "جارٍ تحميل بيانات مسير القسم..."
+                    : "Loading department payroll data..."
+                  : payrollRowStatus === "ready"
+                    ? isRtl
+                      ? `تم تحميل بيانات الموظف من المسير المعتمد${approvedPayrollRow?.notes ? ` — ${approvedPayrollRow.notes}` : ""}`
+                      : `Loaded from the approved department payroll${approvedPayrollRow?.notes ? ` — ${approvedPayrollRow.notes}` : ""}`
+                    : payrollRowStatus === "error"
+                      ? isRtl
+                        ? "تعذر تحميل بيانات المسير المعتمد."
+                        : "Could not load the approved payroll row."
+                      : isRtl
+                        ? "لا يوجد صف معتمد لهذا الموظف والشهر. اعتمد مسير القسم أولاً."
+                        : "No approved payroll row for this employee and month. Approve the department sheet first."}
+              </div>
+            )}
+
             <div className="flex justify-end gap-2 pt-3 border-t border-slate-100 dark:border-slate-800">
               <button
                 type="button"
@@ -617,18 +947,46 @@ export const SalaryView: React.FC<SalaryViewProps> = ({ employees }) => {
               </button>
               <button
                 type="submit"
-                disabled={isSubmitting || !formEmployeeId}
+                disabled={
+                  isSubmitting ||
+                  isLoadingAdvances ||
+                  payrollRowStatus !== "ready" ||
+                  !formEmployeeId ||
+                  voucherAlreadyExists
+                }
                 className="px-5 py-2 bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold rounded-lg text-xs shadow-md disabled:opacity-50 cursor-pointer"
               >
                 {isSubmitting
-                  ? t("app.syncing")
+                  ? t("app.saving")
                   : isRtl
                     ? "اعتماد وصرف القسيمة"
                     : "Authorize Voucher"}
               </button>
             </div>
+            {voucherAlreadyExists && (
+              <p
+                role="alert"
+                className="text-right text-rose-600 dark:text-rose-400"
+              >
+                {isRtl
+                  ? "تم إصدار قسيمة لهذا الموظف في الشهر المحدد بالفعل."
+                  : "A voucher already exists for this employee and month."}
+              </p>
+            )}
           </form>
         </div>
+      )}
+
+      {showAdvanceModal && (
+        <AdvancePaymentsModal
+          employees={employees}
+          onClose={() => setShowAdvanceModal(false)}
+          onAdvanceRecorded={(employeeId, payPeriod) => {
+            if (employeeId === formEmployeeId && payPeriod === formPayPeriod) {
+              fetchAdvanceDetails(employeeId, payPeriod);
+            }
+          }}
+        />
       )}
 
       {/* Salaries Grid Table */}
@@ -654,6 +1012,9 @@ export const SalaryView: React.FC<SalaryViewProps> = ({ employees }) => {
                 <th className="py-3 px-3 text-amber-600 dark:text-amber-400">
                   خصم سلفة
                 </th>
+                <th className="py-3 px-3 text-rose-600 dark:text-rose-400">
+                  خصومات أخرى
+                </th>
                 <th className="py-3 px-3 font-bold text-cyan-700 dark:text-cyan-400">
                   الإجمالي
                 </th>
@@ -664,13 +1025,13 @@ export const SalaryView: React.FC<SalaryViewProps> = ({ employees }) => {
             <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60">
               {isLoading ? (
                 <tr>
-                  <td colSpan={12} className="py-8 text-center text-slate-500">
+                  <td colSpan={13} className="py-8 text-center text-slate-500">
                     جاري فك تشفير مسيرات الرواتب...
                   </td>
                 </tr>
               ) : salaries.length === 0 ? (
                 <tr>
-                  <td colSpan={12} className="py-8 text-center text-slate-500">
+                  <td colSpan={13} className="py-8 text-center text-slate-500">
                     لا توجد مسيرات رواتب مسجلة حتى الآن.
                   </td>
                 </tr>
@@ -681,11 +1042,12 @@ export const SalaryView: React.FC<SalaryViewProps> = ({ employees }) => {
                   const sResp = Number(sal.responsibilityAllowance) || 0;
                   const sAbs = Number(sal.absenceDeduction) || 0;
                   const sAdv = Number(sal.advanceDeduction) || 0;
+                  const sOther = Number(sal.otherDeduction) || 0;
                   const sTotal =
                     sal.total !== undefined
                       ? Number(sal.total)
                       : Number(sal.netSalary) ||
-                        sBase + sBonus + sResp - sAbs - sAdv;
+                        sBase + sBonus + sResp - sAbs - sAdv - sOther;
 
                   return (
                     <tr
@@ -718,6 +1080,9 @@ export const SalaryView: React.FC<SalaryViewProps> = ({ employees }) => {
                       </td>
                       <td className="py-3 px-3 font-mono text-amber-600 dark:text-amber-400">
                         {sAdv > 0 ? `-$${sAdv.toLocaleString()}` : "$0"}
+                      </td>
+                      <td className="py-3 px-3 font-mono text-rose-600 dark:text-rose-400">
+                        {sOther > 0 ? `-$${sOther.toLocaleString()}` : "$0"}
                       </td>
                       <td className="py-3 px-3 font-mono font-bold text-cyan-700 dark:text-cyan-400 whitespace-nowrap">
                         ${sTotal.toLocaleString()}

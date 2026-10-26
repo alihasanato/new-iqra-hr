@@ -12,14 +12,15 @@ import { EmployeeIdCardPage } from "./components/EmployeeIdCardPage.js";
 import { QrVerificationPage } from "./components/QrVerificationPage.js";
 import { CustodyAssetView } from "./components/CustodyAssetView.js";
 import { AttendanceView } from "./components/AttendanceView.js";
+import { VacationView } from "./components/VacationView.js";
 import { SalaryView } from "./components/SalaryView.js";
+import { DepartmentPayrollView } from "./components/DepartmentPayrollView.js";
 import { AuditLogView } from "./components/AuditLogView.js";
-import { SyncSettingsPage } from "./components/SyncSettingsPage.js";
 import { ImportExportPage } from "./components/ImportExportPage.js";
 import { LoginPage } from "./components/LoginPage.js";
 import { UsersPage } from "./components/UsersPage.js";
 import { ConfirmDialog } from "./components/ConfirmDialog.js";
-import { Employee, SyncConfig } from "./types/index.js";
+import { Employee } from "./types/index.js";
 
 function Dashboard() {
   const { authFetch, user } = useAuth();
@@ -30,9 +31,6 @@ function Dashboard() {
   const [activeTab, setActiveTab] = useState<ActiveTab>("employees");
   const [employees, setEmployees] = useState<Employee[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(true);
-  const [syncConfig, setSyncConfig] = useState<SyncConfig | null>(null);
-  const [isOfflineMode, setIsOfflineMode] = useState<boolean>(false);
-  const [isSyncing, setIsSyncing] = useState<boolean>(false);
 
   // Dedicated Page Routing States (Replacing Modals with Pages)
   const [detailEmployee, setDetailEmployee] = useState<Employee | null>(null);
@@ -45,7 +43,6 @@ function Dashboard() {
     empId: string;
     token: string;
   } | null>(null);
-  const [isSyncPageOpen, setIsSyncPageOpen] = useState<boolean>(false);
   const [isImportPageOpen, setIsImportPageOpen] = useState<boolean>(false);
 
   // Custom Themed Confirmation Modal State (Replacing window.confirm / native popups)
@@ -71,136 +68,30 @@ function Dashboard() {
     setIsLoading(true);
     try {
       const res = await authFetch("/api/employees");
-      if (res.ok) {
-        const data = await res.json();
-        setEmployees(data.employees || []);
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        throw new Error(data.error || "Could not load employee records.");
       }
+      const data = await res.json();
+      setEmployees(data.employees || []);
     } catch (err) {
       console.error("Failed to load employees:", err);
       showToast(
-        isRtl
-          ? "تعذر جلب الموظفين عبر الشبكة. يتم استخدام النسخة المحلية."
-          : "Network error loading employees. Using offline cache.",
-        "info",
+        err instanceof Error
+          ? err.message
+          : isRtl
+            ? "تعذر الاتصال بقاعدة البيانات عبر الإنترنت."
+            : "Could not connect to the online database.",
+        "error",
       );
     } finally {
       setIsLoading(false);
     }
   };
 
-  const fetchSyncStatus = async () => {
-    try {
-      const res = await authFetch("/api/sync/status");
-      if (res.ok) {
-        const data = await res.json();
-        setSyncConfig(data);
-      }
-    } catch (err) {
-      console.error("Failed to fetch sync status:", err);
-    }
-  };
-
   useEffect(() => {
     fetchEmployees();
-    fetchSyncStatus();
   }, [user]);
-
-  // Handle Offline Toggle
-  const handleToggleOffline = () => {
-    const nextState = !isOfflineMode;
-    setIsOfflineMode(nextState);
-    if (nextState) {
-      showToast(
-        isRtl
-          ? "تم التحويل لوضع عدم الاتصال. تحفظ التعديلات في SQLite محلياً."
-          : "Switched to Offline Mode. Changes will queue locally in SQLite.",
-        "info",
-      );
-    } else {
-      showToast(
-        isRtl
-          ? "تم الاتصال بالإنترنت والمزامنة مع خوادم MongoDB السحابية."
-          : "Switched to Online Mode. Connected to remote MongoDB Cloud Replica.",
-        "success",
-      );
-      handleTriggerSync(true);
-    }
-  };
-
-  // Trigger Sync with MongoDB
-  const handleTriggerSync = async (allowOnlineTransition = false) => {
-    if (isOfflineMode && !allowOnlineTransition) {
-      showToast(
-        isRtl
-          ? "لا يمكن المزامنة في وضع عدم الاتصال."
-          : "Cannot sync while in Offline Mode.",
-        "error",
-      );
-      return;
-    }
-    setIsSyncing(true);
-    try {
-      const res = await authFetch("/api/sync/trigger", { method: "POST" });
-      if (!res.ok) {
-        const data = (await res.json().catch(() => null)) as {
-          error?: string;
-        } | null;
-        showToast(
-          data?.error ||
-            (isRtl ? "فشلت مزامنة MongoDB." : "MongoDB sync failed."),
-          "error",
-        );
-        await fetchSyncStatus();
-        return;
-      }
-
-      const data = (await res.json()) as { synchronizedRecords?: number };
-      showToast(
-        isRtl
-          ? `اكتملت مزامنة MongoDB بنجاح (${data.synchronizedRecords ?? 0} سجل).`
-          : `MongoDB sync completed (${data.synchronizedRecords ?? 0} records).`,
-        "success",
-      );
-      await fetchEmployees();
-      await fetchSyncStatus();
-    } catch (err) {
-      console.error("MongoDB sync request failed:", err);
-      showToast(
-        isRtl ? "خطأ في عملية المزامنة." : "Sync request error.",
-        "error",
-      );
-      await fetchSyncStatus();
-    } finally {
-      setIsSyncing(false);
-    }
-  };
-
-  // Save Sync Configuration
-  const handleSaveSyncConfig = async (updated: Partial<SyncConfig>) => {
-    const res = await authFetch("/api/sync/config", {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(updated),
-    });
-    if (!res.ok) {
-      const data = (await res.json().catch(() => null)) as {
-        error?: string;
-      } | null;
-      throw new Error(
-        data?.error ||
-          (isRtl
-            ? "فشل تحديث إعدادات مزامنة MongoDB."
-            : "Failed to update MongoDB sync settings."),
-      );
-    }
-    await fetchSyncStatus();
-    showToast(
-      isRtl
-        ? "تم تحديث إعدادات مزامنة MongoDB."
-        : "MongoDB sync configuration updated.",
-      "success",
-    );
-  };
 
   // Save / Update Employee
   const handleSaveEmployee = async (
@@ -233,7 +124,6 @@ function Dashboard() {
           "success",
         );
         fetchEmployees();
-        fetchSyncStatus();
 
         // If user chose to immediately enter assets for new employee
         if (!isEdit && andOpenAssets && data.employee) {
@@ -266,7 +156,6 @@ function Dashboard() {
           "info",
         );
         fetchEmployees();
-        fetchSyncStatus();
       } else {
         showToast(
           isRtl ? "فشل حذف الموظف." : "Failed to delete employee.",
@@ -281,14 +170,38 @@ function Dashboard() {
   };
 
   // Export CSV
-  const handleExportCsv = () => {
-    window.location.href = "/api/import-export/export-csv";
-    showToast(
-      isRtl
-        ? "جاري تصدير جميع السجلات والمهام كملف CSV..."
-        : "Exporting all 28-field records to CSV...",
-      "info",
-    );
+  const handleExportCsv = async () => {
+    try {
+      const res = await authFetch("/api/import-export/export-csv");
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        throw new Error(data.error || "Failed to export employee records.");
+      }
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `iqra_hr_employees_${Date.now()}.csv`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      showToast(
+        isRtl
+          ? "تم تصدير السجلات بنجاح."
+          : "Employee records exported successfully.",
+      );
+    } catch (err) {
+      console.error("Failed to export employees:", err);
+      showToast(
+        err instanceof Error
+          ? err.message
+          : isRtl
+            ? "فشل تصدير السجلات."
+            : "Failed to export employee records.",
+        "error",
+      );
+    }
   };
 
   // Reset all sub-page states when navigating from the top bar
@@ -297,25 +210,22 @@ function Dashboard() {
     setEditingEmployee(undefined);
     setCustodyEmployee(null);
     setCardEmployee(null);
-    setIsSyncPageOpen(false);
     setIsImportPageOpen(false);
     setActiveTab(tab);
   };
 
   // Compute active navigation indicator
-  const computedActiveTab: ActiveTab = isSyncPageOpen
-    ? "sync-settings"
-    : isImportPageOpen
-      ? "import-csv"
-      : detailEmployee
-        ? "employee-detail"
-        : editingEmployee !== undefined
-          ? "employee-form"
-          : custodyEmployee
-            ? "employee-custody"
-            : cardEmployee
-              ? "employee-card"
-              : activeTab;
+  const computedActiveTab: ActiveTab = isImportPageOpen
+    ? "import-csv"
+    : detailEmployee
+      ? "employee-detail"
+      : editingEmployee !== undefined
+        ? "employee-form"
+        : custodyEmployee
+          ? "employee-custody"
+          : cardEmployee
+            ? "employee-card"
+            : activeTab;
 
   return (
     <div className="flex flex-col h-screen w-screen bg-slate-50 dark:bg-slate-950 text-slate-800 dark:text-slate-100 overflow-hidden font-sans transition-colors duration-200">
@@ -335,21 +245,7 @@ function Dashboard() {
       )}
 
       {/* Desktop Window Title Bar with Active Buttons & Theme Switcher */}
-      <DesktopTitleBar
-        syncConfig={syncConfig}
-        isOfflineMode={isOfflineMode}
-        onToggleOffline={handleToggleOffline}
-        onTriggerSync={handleTriggerSync}
-        onOpenSyncSettings={() => {
-          setIsSyncPageOpen(true);
-          setIsImportPageOpen(false);
-          setDetailEmployee(null);
-          setEditingEmployee(undefined);
-          setCustodyEmployee(null);
-          setCardEmployee(null);
-        }}
-        isSyncing={isSyncing}
-      />
+      <DesktopTitleBar />
 
       {/* Top Navigation Bar adhering to Top Bar Contract */}
       <Navigation
@@ -360,7 +256,6 @@ function Dashboard() {
           setDetailEmployee(null);
           setCustodyEmployee(null);
           setCardEmployee(null);
-          setIsSyncPageOpen(false);
           setIsImportPageOpen(false);
         }}
         onOpenVerify={() => {
@@ -418,22 +313,12 @@ function Dashboard() {
               setActiveTab("verify");
             }}
           />
-        ) : isSyncPageOpen ? (
-          /* 5. Full Hybrid Sync Configuration Page */
-          <SyncSettingsPage
-            syncConfig={syncConfig}
-            onBack={() => setIsSyncPageOpen(false)}
-            onSaveConfig={handleSaveSyncConfig}
-            onTriggerSync={handleTriggerSync}
-            isSyncing={isSyncing}
-          />
         ) : isImportPageOpen ? (
-          /* 6. Full CSV Bulk Import & Schema Mapping Page */
+          /* 5. Full CSV Bulk Import & Schema Mapping Page */
           <ImportExportPage
             onBack={() => setIsImportPageOpen(false)}
             onImportComplete={() => {
               fetchEmployees();
-              fetchSyncStatus();
               setIsImportPageOpen(false);
             }}
           />
@@ -467,7 +352,16 @@ function Dashboard() {
               <AttendanceView employees={employees} />
             )}
 
+            {activeTab === "vacations" && (
+              <VacationView
+                employees={employees}
+                onEmployeesUpdated={fetchEmployees}
+              />
+            )}
+
             {activeTab === "salaries" && <SalaryView employees={employees} />}
+
+            {activeTab === "department-payroll" && <DepartmentPayrollView />}
 
             {activeTab === "audit" && <AuditLogView />}
 

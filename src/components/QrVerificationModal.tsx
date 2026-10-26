@@ -203,7 +203,7 @@ export const QrVerificationModal: React.FC<QrVerificationModalProps> = ({
                   </h3>
                   <p className="text-xs text-slate-400">
                     {verificationResult.valid
-                      ? "The digital signature matches the immutable record registered in the encrypted SQLite HR database."
+                      ? "The digital signature matches the active employee record in MongoDB."
                       : verificationResult.error ||
                         "Token mismatch or employee does not exist."}
                   </p>

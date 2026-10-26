@@ -184,8 +184,8 @@ export const QrVerificationPage: React.FC<QrVerificationPageProps> = ({
                     </h3>
                     <p className="text-xs text-emerald-600 dark:text-emerald-400">
                       {isRtl
-                        ? "البصمة الرقمية مطابقة تماماً لسجل الموظف المشفر في قاعدة بيانات SQLite."
-                        : "Cryptographic signature matches active employee record in encrypted local store."}
+                        ? "البصمة الرقمية مطابقة تماماً لسجل الموظف في قاعدة البيانات."
+                        : "Cryptographic signature matches the active employee record stored in the database."}
                     </p>
                   </div>
                 </div>

@@ -1,6 +1,5 @@
 // Electron main process for IQRA HR Desktop Application
 const { app, BrowserWindow, dialog, ipcMain, Menu } = require('electron');
-const fs = require('fs');
 const path = require('path');
 const net = require('net');
 
@@ -31,15 +30,11 @@ function getAvailablePort() {
 }
 
 async function startBackend() {
-  const dataDirectory = app.getPath('userData');
-  fs.mkdirSync(dataDirectory, { recursive: true });
-
   process.env.NODE_ENV = 'production';
   process.env.HOST = '127.0.0.1';
   process.env.PORT = String(await getAvailablePort());
   process.env.IQRA_APP_PATH = app.getAppPath();
   process.env.IQRA_WEB_PATH = path.join(app.getAppPath(), 'app-build');
-  process.env.IQRA_DATA_DIR = dataDirectory;
   process.env.IQRA_ELECTRON = 'true';
 
   const { serverReady } = require(path.join(app.getAppPath(), 'app-build', 'server.cjs'));

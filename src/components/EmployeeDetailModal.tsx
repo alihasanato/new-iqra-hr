@@ -455,14 +455,6 @@ export const EmployeeDetailModal: React.FC<EmployeeDetailModalProps> = ({
                   {employee.qrCodeToken}
                 </span>
               </div>
-              <div className="bg-slate-950/40 p-2.5 rounded border border-slate-800/60">
-                <span className="text-slate-500 block text-[11px]">
-                  مزامنة السحابة (MongoDB)
-                </span>
-                <span className="text-emerald-400 font-semibold">
-                  {t("app.synced")}
-                </span>
-              </div>
             </div>
           </div>
         </div>

@@ -788,7 +788,7 @@ export const EmployeeFormModal: React.FC<EmployeeFormModalProps> = ({
               <Save className="w-4 h-4" />
               <span>
                 {isSubmitting
-                  ? t("app.syncing")
+                  ? t("app.saving")
                   : isEdit
                     ? t("action.save")
                     : t("nav.new_employee")}

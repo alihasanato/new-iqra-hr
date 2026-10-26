@@ -6,9 +6,11 @@ import employeeRoutes from "./server/routes/employees.routes.js";
 import attendanceRoutes from "./server/routes/attendance.routes.js";
 import salaryRoutes from "./server/routes/salaries.routes.js";
 import auditRoutes from "./server/routes/audit.routes.js";
-import syncRoutes from "./server/routes/sync.routes.js";
 import importExportRoutes from "./server/routes/import-export.routes.js";
 import assetRoutes from "./server/routes/assets.routes.js";
+import vacationRoutes from "./server/routes/vacations.routes.js";
+import departmentPayrollRoutes from "./server/routes/department-payroll.routes.js";
+import { db } from "./server/db/database.js";
 
 const app = express();
 const PORT = Number(process.env.PORT) || 3000;
@@ -31,13 +33,15 @@ app.use(express.json({ limit: "20mb" }));
 app.use(express.urlencoded({ extended: true, limit: "20mb" }));
 
 // Mount API routes
+app.use("/api", db.middleware());
 app.use("/api/auth", authRoutes);
 app.use("/api/employees", employeeRoutes);
 app.use("/api/assets", assetRoutes);
 app.use("/api/attendance", attendanceRoutes);
+app.use("/api/vacations", vacationRoutes);
 app.use("/api/salaries", salaryRoutes);
+app.use("/api/department-payroll", departmentPayrollRoutes);
 app.use("/api/audit-logs", auditRoutes);
-app.use("/api/sync", syncRoutes);
 app.use("/api/import-export", importExportRoutes);
 
 // Health check
@@ -47,12 +51,16 @@ app.get("/api/health", (req, res) => {
     app: "IQRA HR Portal",
     version: "2.4.0",
     encryption: "AES-256-GCM At Rest & TLS In Transit",
+    database: "MongoDB",
     mode: process.env.NODE_ENV || "development",
   });
 });
 
 async function startServer() {
-  const isDev = process.env.NODE_ENV !== "production";
+  await db.connect();
+  const isDev =
+    process.env.NODE_ENV !== "production" &&
+    !process.argv.includes("--production");
 
   if (isDev) {
     const { createServer: createViteServer } = await import("vite");

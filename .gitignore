@@ -8,3 +8,6 @@ coverage/
 !.env.example
 /app-build
 /release
+package-lock.json
+/.vscode
+

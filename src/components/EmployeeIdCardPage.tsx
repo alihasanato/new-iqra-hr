@@ -36,14 +36,14 @@ export const EmployeeIdCardPage: React.FC<EmployeeIdCardPageProps> = ({
 
   const ArrowIcon = isRtl ? ArrowRight : ArrowLeft;
 
-  // Robust QR generation: Generates locally via qrcode library first, then synchronizes with backend
+  // Generate the QR payload in the browser; verification is performed by the backend.
   useEffect(() => {
     let isCancelled = false;
     setIsGenerating(true);
 
     const generateQr = async () => {
       const payload = JSON.stringify({
-        org: "IQRA HR Portal",
+        org: "IQRA Employee ID",
         empId: employee.id,
         name: employee.fullName,
         role: employee.jobTitle,
@@ -53,7 +53,7 @@ export const EmployeeIdCardPage: React.FC<EmployeeIdCardPageProps> = ({
         vUrl: `/verify?id=${employee.id}&token=${employee.qrCodeToken}`,
       });
 
-      // 1. Immediate client-side generation ensures instant display and 100% offline reliability
+      // Client-side generation provides an immediate preview.
       try {
         const localUrl = await QRCode.toDataURL(payload, {
           errorCorrectionLevel: "H",

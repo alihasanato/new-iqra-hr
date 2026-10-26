@@ -212,7 +212,7 @@ export const EmployeeFormPage: React.FC<EmployeeFormPageProps> = ({
             <Save className="w-4 h-4" />
             <span>
               {isSubmitting
-                ? t("app.syncing")
+                ? t("app.saving")
                 : isEdit
                   ? t("action.save")
                   : t("nav.new_employee")}
@@ -815,7 +815,7 @@ export const EmployeeFormPage: React.FC<EmployeeFormPageProps> = ({
             <Save className="w-4 h-4" />
             <span>
               {isSubmitting
-                ? t("app.syncing")
+                ? t("app.saving")
                 : isEdit
                   ? t("action.save")
                   : t("nav.new_employee")}

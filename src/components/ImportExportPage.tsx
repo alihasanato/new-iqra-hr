@@ -31,6 +31,7 @@ export const ImportExportPage: React.FC<ImportExportPageProps> = ({
   const [csvContent, setCsvContent] = useState("");
   const [selectedFileName, setSelectedFileName] = useState<string | null>(null);
   const [isProcessing, setIsProcessing] = useState(false);
+  const [isDownloadingTemplate, setIsDownloadingTemplate] = useState(false);
   const [result, setResult] = useState<{
     success: boolean;
     importedCount?: number;
@@ -61,7 +62,7 @@ export const ImportExportPage: React.FC<ImportExportPageProps> = ({
       const res = await authFetch("/api/import-export/import-csv", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ csvData: csvContent }),
+        body: JSON.stringify({ csvText: csvContent }),
       });
 
       const data = await res.json();
@@ -88,8 +89,35 @@ export const ImportExportPage: React.FC<ImportExportPageProps> = ({
     }
   };
 
-  const handleDownloadTemplate = () => {
-    window.location.href = "/api/import-export/template-csv";
+  const handleDownloadTemplate = async () => {
+    setIsDownloadingTemplate(true);
+    setResult(null);
+    try {
+      const res = await authFetch("/api/import-export/template-csv");
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        throw new Error(data.error || "Failed to download CSV template.");
+      }
+      const url = URL.createObjectURL(await res.blob());
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "iqra_hr_employee_template.csv";
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch (err) {
+      setResult({
+        success: false,
+        errors: [
+          err instanceof Error
+            ? err.message
+            : "Failed to download CSV template.",
+        ],
+      });
+    } finally {
+      setIsDownloadingTemplate(false);
+    }
   };
 
   return (
@@ -128,11 +156,18 @@ export const ImportExportPage: React.FC<ImportExportPageProps> = ({
         {/* Download CSV Template Button */}
         <button
           onClick={handleDownloadTemplate}
-          className="flex items-center gap-2 px-4 py-2 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-cyan-700 dark:text-cyan-300 font-semibold rounded-xl text-xs border border-slate-200 dark:border-slate-700 transition-colors shadow-xs"
+          disabled={isDownloadingTemplate}
+          className="flex items-center gap-2 px-4 py-2 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-cyan-700 dark:text-cyan-300 font-semibold rounded-xl text-xs border border-slate-200 dark:border-slate-700 transition-colors shadow-xs disabled:opacity-50"
         >
           <Download className="w-4 h-4" />
           <span>
-            {isRtl ? "تحميل قالب CSV المعتمد" : "Download CSV Template"}
+            {isDownloadingTemplate
+              ? isRtl
+                ? "جاري التحميل..."
+                : "Downloading..."
+              : isRtl
+                ? "تحميل قالب CSV المعتمد"
+                : "Download CSV Template"}
           </span>
         </button>
       </div>

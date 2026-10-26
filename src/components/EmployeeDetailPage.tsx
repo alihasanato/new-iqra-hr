@@ -476,14 +476,6 @@ export const EmployeeDetailPage: React.FC<EmployeeDetailPageProps> = ({
                 {employee.qrCodeToken}
               </span>
             </div>
-            <div className="bg-slate-50 dark:bg-slate-950/40 p-3 rounded-xl border border-slate-200/70 dark:border-slate-800/60">
-              <span className="text-slate-500 block text-[11px] mb-0.5">
-                مزامنة السحابة (MongoDB)
-              </span>
-              <span className="text-emerald-600 dark:text-emerald-400 font-semibold">
-                {t("app.synced")}
-              </span>
-            </div>
           </div>
         </div>
       </div>

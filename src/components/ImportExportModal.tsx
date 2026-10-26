@@ -16,8 +16,8 @@ interface ImportExportModalProps {
   onImportComplete: () => void;
 }
 
-const SAMPLE_CSV = `Full name;Personal Email Address;Organization Email Address;Phone number;Gender;Birth place;Birth date;Current residence;Marital Status;Weekly Working Days;Weekly Working Hours;Working Hours;ID Number;Working Start Date;Section;Office/Project;Working Place (City-District);Office Location;Job Title;Permanent or volunteer;Academic Degree;Certificate Issuer;Certificate (file);College/Institute - Department;Skills (comma separated);English level (scale 1-5);Base Salary;Resume (file)
-Sultan Al-Otaibi;sultan.otaibi@gmail.com;s.otaibi@iqra.org;+966 50 998 7766;Male;Riyadh;1987-03-12;Riyadh, Al Malqa;Married;5;40;08:00 - 16:00;1087459123;2020-05-01;Operations & Logistics;Central Fleet;Riyadh - Al Malqa;Logistics Hub 1;Logistics Manager;Permanent;Master in Supply Chain;King Saud Univ;sultan_msc.pdf;College of Business;Fleet Management, ERP Systems, Auditing;4;$5,200;sultan_cv.pdf`;
+const SAMPLE_CSV = `Full name;Personal Email Address;Organization Email Address;Phone number;Gender;Birth place;Birth date;Current residence;Marital Status;Weekly Working Days;Weekly Working Hours;Working Hours;ID Number;Working Start Date;Section;Office/Project;Working Place (City-District);Office Location;Job Title;Permanent or volunteer;Academic Degree;Certificate Issuer;Certificate (file);College/Institute - Department;Skills (comma separated);Job duties;English level (scale 1-5);Base Salary;Resume (file)
+Sultan Al-Otaibi;sultan.otaibi@gmail.com;s.otaibi@iqra.org;+966 50 998 7766;Male;Riyadh;1987-03-12;Riyadh, Al Malqa;Married;5;40;08:00 - 16:00;1087459123;2020-05-01;Operations & Logistics;Central Fleet;Riyadh - Al Malqa;Logistics Hub 1;Logistics Manager;Permanent;Master in Supply Chain;King Saud Univ;sultan_msc.pdf;College of Business;Fleet Management, ERP Systems, Auditing;Fleet coordination and logistics planning;4;$5,200;sultan_cv.pdf`;
 
 export const ImportExportModal: React.FC<ImportExportModalProps> = ({
   onClose,

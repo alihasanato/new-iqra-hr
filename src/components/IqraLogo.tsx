@@ -25,7 +25,7 @@ export const IqraLogo: React.FC<IqraLogoProps> = ({
 
   return (
     <div className={`flex items-center gap-2.5 select-none ${className}`}>
-      {/* Precision Geometric Kufic Emblem "إقرأ" */}
+      {/* Precision Geometric Kufic Emblem "اقرأ" */}
       <img src={logoUrl} alt="" className="w-25" />
 
       {showWordmark && (
