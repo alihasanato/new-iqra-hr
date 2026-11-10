@@ -1,7 +1,7 @@
 {
-  "name": "react-example",
+  "name": "Iqra-HR-portal",
   "private": true,
-  "version": "0.0.1",
+  "version": "0.5.6",
   "description": "IQRA HR Portal",
   "author": "devKaiHa",
   "main": "electron/main.cjs",

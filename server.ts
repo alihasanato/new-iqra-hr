@@ -11,10 +11,11 @@ import assetRoutes from "./server/routes/assets.routes.js";
 import vacationRoutes from "./server/routes/vacations.routes.js";
 import departmentPayrollRoutes from "./server/routes/department-payroll.routes.js";
 import { db } from "./server/db/database.js";
+import { api } from "./src/types/api.js";
 
 const app = express();
-const PORT = Number(process.env.PORT) || 3000;
-const HOST = process.env.HOST || "0.0.0.0";
+const PORT = Number(api.PORT) || 3000;
+const HOST = api.HOST || "0.0.0.0";
 
 // Security and transit encryption headers
 app.use((req, res, next) => {
@@ -52,15 +53,14 @@ app.get("/api/health", (req, res) => {
     version: "2.4.0",
     encryption: "AES-256-GCM At Rest & TLS In Transit",
     database: "MongoDB",
-    mode: process.env.NODE_ENV || "development",
+    mode: api.NODE_ENV || "development",
   });
 });
 
 async function startServer() {
   await db.connect();
   const isDev =
-    process.env.NODE_ENV !== "production" &&
-    !process.argv.includes("--production");
+    api.NODE_ENV !== "production" && !process.argv.includes("--production");
 
   if (isDev) {
     const { createServer: createViteServer } = await import("vite");
@@ -70,8 +70,8 @@ async function startServer() {
     });
     app.use(vite.middlewares);
   } else {
-    const appPath = process.env.IQRA_APP_PATH || process.cwd();
-    const webPath = process.env.IQRA_WEB_PATH || path.join(appPath, "dist");
+    const appPath = api.IQRA_APP_PATH || process.cwd();
+    const webPath = api.IQRA_WEB_PATH || path.join(appPath, "dist");
     const distPath = path.resolve(webPath);
     app.use(express.static(distPath));
     app.get("*", (req, res) => {
@@ -88,7 +88,7 @@ async function startServer() {
 
 export const serverReady = startServer();
 
-if (process.env.IQRA_ELECTRON !== "true") {
+if (api.IQRA_ELECTRON !== "true") {
   serverReady.catch((err) => {
     console.error("Failed to start server:", err);
     process.exit(1);

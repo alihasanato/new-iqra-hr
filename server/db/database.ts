@@ -7,7 +7,9 @@ import {
   decryptField,
   generateAuditHash,
 } from "../services/crypto.js";
+import { api } from "@/src/types/api.js";
 
+//#region Interfaces
 export interface User {
   id: string;
   username: string;
@@ -241,6 +243,7 @@ interface MongoRecord extends Document {
 interface MongoStringRecord extends MongoRecord {
   value: string;
 }
+//#endregion
 
 const INITIAL_CATEGORIES = [
   "أجهزة حاسوب محمولة / Laptops",
@@ -291,7 +294,7 @@ class DatabaseEngine {
   private requestQueue: Promise<void> = Promise.resolve();
 
   public async connect(): Promise<void> {
-    const uri = process.env.MONGODB_URI?.trim();
+    const uri = api.MONGODB_URI?.trim();
     if (!uri) {
       throw new Error("MONGODB_URI must be configured to start the server.");
     }
@@ -300,9 +303,7 @@ class DatabaseEngine {
     try {
       await client.connect();
       this.mongoClient = client;
-      this.mongoDatabase = client.db(
-        process.env.MONGODB_DB_NAME?.trim() || undefined,
-      );
+      this.mongoDatabase = client.db(api.MONGODB_DB_NAME?.trim() || undefined);
       await this.refreshFromMongo();
 
       const isEmpty = Object.entries(this.data).every(
@@ -318,15 +319,19 @@ class DatabaseEngine {
       try {
         await client.close();
       } catch (closeError) {
-        console.error("Failed to close MongoDB after startup error:", closeError);
+        console.error(
+          "Failed to close MongoDB after startup error:",
+          closeError,
+        );
       }
       throw error;
     }
   }
 
-  private async loadRecords<T extends { id: string }>(name: string): Promise<T[]> {
-    const records = await this.mongoDatabase!
-      .collection<MongoRecord>(name)
+  private async loadRecords<T extends { id: string }>(
+    name: string,
+  ): Promise<T[]> {
+    const records = await this.mongoDatabase!.collection<MongoRecord>(name)
       .find({})
       .toArray();
     return records.map((record) => {
@@ -355,13 +360,23 @@ class DatabaseEngine {
       this.loadRecords<User>("users"),
       this.loadRecords<Employee>("employees"),
       this.loadRecords<CustodyAsset>("assets"),
-      this.mongoDatabase.collection<MongoStringRecord>("categories").find({}).toArray(),
-      this.mongoDatabase.collection<MongoStringRecord>("brands").find({}).toArray(),
+      this.mongoDatabase
+        .collection<MongoStringRecord>("categories")
+        .find({})
+        .toArray(),
+      this.mongoDatabase
+        .collection<MongoStringRecord>("brands")
+        .find({})
+        .toArray(),
       this.loadRecords<AttendanceRecord>("attendance"),
       this.loadRecords<SalaryRecord>("salaries"),
       this.loadRecords<AdvanceRecord>("advanceRecords"),
-      this.mongoDatabase.collection<MongoRecord & PayrollSettings>("settings").findOne({ _id: "payroll" }),
-      this.loadRecords<DepartmentPayrollSubmission>("departmentPayrollSubmissions"),
+      this.mongoDatabase
+        .collection<MongoRecord & PayrollSettings>("settings")
+        .findOne({ _id: "payroll" }),
+      this.loadRecords<DepartmentPayrollSubmission>(
+        "departmentPayrollSubmissions",
+      ),
       this.loadRecords<VacationRequest>("vacationRequests"),
       this.loadRecords<AuditLog>("auditLogs"),
     ]);
@@ -375,7 +390,9 @@ class DatabaseEngine {
       attendance,
       salaries,
       advanceRecords,
-      payrollSettings: { advanceLimitPercentage: payrollSettings?.advanceLimitPercentage ?? 30 },
+      payrollSettings: {
+        advanceLimitPercentage: payrollSettings?.advanceLimitPercentage ?? 30,
+      },
       departmentPayrollSubmissions,
       vacationRequests,
       auditLogs,
@@ -383,19 +400,24 @@ class DatabaseEngine {
     this.dirty = false;
   }
 
-  private async persistRecords<T extends { id: string }>(name: string, records: T[]): Promise<void> {
+  private async persistRecords<T extends { id: string }>(
+    name: string,
+    records: T[],
+  ): Promise<void> {
     const collection = this.mongoDatabase!.collection<MongoRecord>(name);
     if (records.length > 0) {
-      await collection.bulkWrite(records.map((record) => ({
-        updateOne: {
-          filter: { _id: record.id },
-          update: {
-            $set: record,
-            $setOnInsert: { _id: record.id },
+      await collection.bulkWrite(
+        records.map((record) => ({
+          updateOne: {
+            filter: { _id: record.id },
+            update: {
+              $set: record,
+              $setOnInsert: { _id: record.id },
+            },
+            upsert: true,
           },
-          upsert: true,
-        },
-      })));
+        })),
+      );
     }
     await collection.deleteMany(
       records.length > 0
@@ -404,21 +426,28 @@ class DatabaseEngine {
     );
   }
 
-  private async persistStringRecords(name: string, values: string[]): Promise<void> {
+  private async persistStringRecords(
+    name: string,
+    values: string[],
+  ): Promise<void> {
     const collection = this.mongoDatabase!.collection<MongoStringRecord>(name);
     if (values.length > 0) {
-      await collection.bulkWrite(values.map((value) => ({
-        updateOne: {
-          filter: { _id: value },
-          update: {
-            $set: { value },
-            $setOnInsert: { _id: value },
+      await collection.bulkWrite(
+        values.map((value) => ({
+          updateOne: {
+            filter: { _id: value },
+            update: {
+              $set: { value },
+              $setOnInsert: { _id: value },
+            },
+            upsert: true,
           },
-          upsert: true,
-        },
-      })));
+        })),
+      );
     }
-    await collection.deleteMany(values.length > 0 ? { _id: { $nin: values } } : {});
+    await collection.deleteMany(
+      values.length > 0 ? { _id: { $nin: values } } : {},
+    );
   }
 
   private async persist(): Promise<void> {
@@ -432,22 +461,27 @@ class DatabaseEngine {
       this.persistRecords("attendance", this.data.attendance),
       this.persistRecords("salaries", this.data.salaries),
       this.persistRecords("advanceRecords", this.data.advanceRecords),
-      this.persistRecords("departmentPayrollSubmissions", this.data.departmentPayrollSubmissions),
+      this.persistRecords(
+        "departmentPayrollSubmissions",
+        this.data.departmentPayrollSubmissions,
+      ),
       this.persistRecords("vacationRequests", this.data.vacationRequests),
       this.persistRecords("auditLogs", this.data.auditLogs),
       this.persistStringRecords("categories", this.data.categories),
       this.persistStringRecords("brands", this.data.brands),
-      this.mongoDatabase.collection<MongoRecord & PayrollSettings>("settings").updateOne(
-        { _id: "payroll" },
-        {
-          $set: {
-            advanceLimitPercentage:
-              this.data.payrollSettings.advanceLimitPercentage,
+      this.mongoDatabase
+        .collection<MongoRecord & PayrollSettings>("settings")
+        .updateOne(
+          { _id: "payroll" },
+          {
+            $set: {
+              advanceLimitPercentage:
+                this.data.payrollSettings.advanceLimitPercentage,
+            },
+            $setOnInsert: { _id: "payroll" },
           },
-          $setOnInsert: { _id: "payroll" },
-        },
-        { upsert: true },
-      ),
+          { upsert: true },
+        ),
     ]);
     this.dirty = false;
   }
@@ -521,7 +555,10 @@ class DatabaseEngine {
           try {
             await releaseMongoLock();
           } catch (releaseError) {
-            console.error("Failed to release the MongoDB request lock:", releaseError);
+            console.error(
+              "Failed to release the MongoDB request lock:",
+              releaseError,
+            );
           }
         }
         releaseRequest();
@@ -545,24 +582,38 @@ class DatabaseEngine {
           .then(() => {
             void releaseAll()
               .catch((error: unknown) =>
-                console.error("Failed to release the MongoDB request lock:", error),
+                console.error(
+                  "Failed to release the MongoDB request lock:",
+                  error,
+                ),
               )
               .finally(() => originalSend(...args));
           })
           .catch((error: unknown) => {
             console.error("Failed to persist request to MongoDB:", error);
             void releaseAll().catch((releaseError: unknown) =>
-              console.error("Failed to release the MongoDB request lock:", releaseError),
+              console.error(
+                "Failed to release the MongoDB request lock:",
+                releaseError,
+              ),
             );
             if (res.headersSent) {
-              res.destroy(error instanceof Error ? error : new Error("MongoDB persistence failed."));
+              res.destroy(
+                error instanceof Error
+                  ? error
+                  : new Error("MongoDB persistence failed."),
+              );
               return;
             }
             res.statusCode = 503;
             res.removeHeader("Content-Length");
             res.removeHeader("Content-Disposition");
             res.setHeader("Content-Type", "application/json; charset=utf-8");
-            originalSend(JSON.stringify({ error: "The database operation could not be saved." }));
+            originalSend(
+              JSON.stringify({
+                error: "The database operation could not be saved.",
+              }),
+            );
           });
         return res;
       }) as Response["send"];
@@ -571,10 +622,15 @@ class DatabaseEngine {
         if (responseStarted) return;
         responseStarted = true;
         void this.persist()
-          .catch((error: unknown) => console.error("Failed to persist request to MongoDB:", error))
+          .catch((error: unknown) =>
+            console.error("Failed to persist request to MongoDB:", error),
+          )
           .finally(() => {
             void releaseAll().catch((error: unknown) =>
-              console.error("Failed to release the MongoDB request lock:", error),
+              console.error(
+                "Failed to release the MongoDB request lock:",
+                error,
+              ),
             );
           });
       });
@@ -583,7 +639,7 @@ class DatabaseEngine {
   }
 
   private seedInitialRecords(): void {
-    const initialAdminPassword = process.env.INITIAL_ADMIN_PASSWORD;
+    const initialAdminPassword = api.INITIAL_ADMIN_PASSWORD;
     if (!initialAdminPassword || initialAdminPassword.length < 12) {
       throw new Error(
         "Set INITIAL_ADMIN_PASSWORD to a value with at least 12 characters before initializing MongoDB.",
@@ -591,28 +647,30 @@ class DatabaseEngine {
     }
 
     const now = new Date().toISOString();
-    this.data.users = [{
-      id: "USR-001",
-      username: "admin",
-      email: "hr.iqra@iqracharity.org",
-      fullName: "عبد الرحمن أبو بكر",
-      passwordHash: bcrypt.hashSync(initialAdminPassword, 12),
-      role: "super_admin",
-      permissions: [
-        "employees:read",
-        "employees:write",
-        "employees:delete",
-        "salary:read_sensitive",
-        "salary:write",
-        "attendance:manage",
-        "audit:read",
-        "users:manage",
-        "cards:print",
-        "assets:manage",
-      ],
-      isActive: true,
-      createdAt: now,
-    }];
+    this.data.users = [
+      {
+        id: "USR-001",
+        username: "admin",
+        email: "hr.iqra@iqracharity.org",
+        fullName: "عبد الرحمن أبو بكر",
+        passwordHash: bcrypt.hashSync(initialAdminPassword, 12),
+        role: "super_admin",
+        permissions: [
+          "employees:read",
+          "employees:write",
+          "employees:delete",
+          "salary:read_sensitive",
+          "salary:write",
+          "attendance:manage",
+          "audit:read",
+          "users:manage",
+          "cards:print",
+          "assets:manage",
+        ],
+        isActive: true,
+        createdAt: now,
+      },
+    ];
     this.data.categories = [...INITIAL_CATEGORIES];
     this.data.brands = [...INITIAL_BRANDS];
     this.save();
@@ -735,10 +793,7 @@ class DatabaseEngine {
   }
 
   public addEmployee(
-    employeeData: Omit<
-      Employee,
-      "id" | "createdAt" | "updatedAt"
-    >,
+    employeeData: Omit<Employee, "id" | "createdAt" | "updatedAt">,
   ): Employee {
     const nextNumber = this.data.employees.length + 1001;
     const id = `IQRA-EMP-${nextNumber}`;
@@ -1190,7 +1245,6 @@ class DatabaseEngine {
     this.save();
     return fullLog;
   }
-
 }
 
 export const db = new DatabaseEngine();
