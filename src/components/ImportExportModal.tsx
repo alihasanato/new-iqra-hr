@@ -16,8 +16,8 @@ interface ImportExportModalProps {
   onImportComplete: () => void;
 }
 
-const SAMPLE_CSV = `Full name;Personal Email Address;Organization Email Address;Phone number;Gender;Birth place;Birth date;Current residence;Marital Status;Weekly Working Days;Weekly Working Hours;Working Hours;ID Number;Working Start Date;Section;Office/Project;Working Place (City-District);Office Location;Job Title;Permanent or volunteer;Academic Degree;Certificate Issuer;Certificate (file);College/Institute - Department;Skills (comma separated);Job duties;English level (scale 1-5);Base Salary;Resume (file)
-Sultan Al-Otaibi;sultan.otaibi@gmail.com;s.otaibi@iqra.org;+966 50 998 7766;Male;Riyadh;1987-03-12;Riyadh, Al Malqa;Married;5;40;08:00 - 16:00;1087459123;2020-05-01;Operations & Logistics;Central Fleet;Riyadh - Al Malqa;Logistics Hub 1;Logistics Manager;Permanent;Master in Supply Chain;King Saud Univ;sultan_msc.pdf;College of Business;Fleet Management, ERP Systems, Auditing;Fleet coordination and logistics planning;4;$5,200;sultan_cv.pdf`;
+const SAMPLE_CSV = `"Full name","Personal Email Address","Organization Email Address","Phone number","Gender","Birth place","Birth date","Current residence","Marital Status","Weekly Working Days","Weekly Working Hours","Working Hours","ID Number","Working Start Date","Section","Office/Project","Working Place (City-District)","Office Location","Job Title","Permanent or volunteer","Academic Degree","Certificate Issuer","College/Institute - Department","Skills (comma separated)","Job duties","English level (scale 1-5)","Base Salary"
+"Sultan Al-Otaibi","sultan.otaibi@gmail.com","s.otaibi@iqra.org","+966 50 998 7766","Male","Riyadh","1987-03-12","Riyadh, Al Malqa","Married","5","40","08:00 - 16:00","1087459123","2020-05-01","Operations & Logistics","Central Fleet","Riyadh - Al Malqa","Logistics Hub 1","Logistics Manager","Permanent","Master in Supply Chain","King Saud Univ","College of Business","Fleet Management, ERP Systems, Auditing","Fleet coordination and logistics planning","4","$5,200"`;
 
 export const ImportExportModal: React.FC<ImportExportModalProps> = ({
   onClose,
@@ -92,12 +92,12 @@ export const ImportExportModal: React.FC<ImportExportModalProps> = ({
               <h2 className="text-sm font-bold text-slate-100 flex items-center gap-2">
                 Bulk Employee CSV Importer
                 <span className="text-[10px] text-cyan-400 font-mono bg-cyan-950/60 border border-cyan-800/50 px-2 py-0.5 rounded-full">
-                  All 28 Fields
+                  27 Fields
                 </span>
               </h2>
               <p className="text-xs text-slate-400">
-                Matches the exact semicolon-delimited schema specified in
-                organization requirements.
+                Use one CSV column per field. Attachments are not included in
+                exported data.
               </p>
             </div>
           </div>
@@ -151,7 +151,7 @@ export const ImportExportModal: React.FC<ImportExportModalProps> = ({
                 Select a .csv file from your computer
               </span>
               <span className="text-[11px] text-slate-500">
-                Supports semicolon (;) or comma (,) delimited CSV files
+                Supports comma (,) or semicolon (;) delimited CSV files
               </span>
             </div>
 
@@ -202,7 +202,7 @@ export const ImportExportModal: React.FC<ImportExportModalProps> = ({
               rows={10}
               value={csvText}
               onChange={(e) => setCsvText(e.target.value)}
-              placeholder="Paste semicolon-separated CSV here..."
+              placeholder="Paste comma-separated CSV here..."
               className="w-full bg-slate-950 border border-slate-800 rounded-lg p-3 text-slate-200 font-mono text-[11px] leading-relaxed focus:outline-none focus:border-cyan-500 whitespace-pre"
             />
           </div>

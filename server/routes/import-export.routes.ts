@@ -33,13 +33,11 @@ const CSV_HEADERS = [
   "Permanent or volunteer",
   "Academic Degree",
   "Certificate Issuer",
-  "Certificate (file)",
   "College/Institute - Department",
   "Skills (comma separated)",
   "Job duties",
   "English level (scale 1-5)",
   "Base Salary",
-  "Resume (file)",
 ];
 
 function encodeCsvCell(value: unknown): string {
@@ -102,7 +100,7 @@ router.get("/export-csv", authenticate, (req: AuthenticatedRequest, res) => {
 
   const employees = db.getEmployees({ decryptSensitive: allowSensitive });
 
-  const rows = [CSV_HEADERS.map(encodeCsvCell).join(";")];
+  const rows = [CSV_HEADERS.map(encodeCsvCell).join(",")];
 
   for (const emp of employees) {
     const row = [
@@ -128,15 +126,13 @@ router.get("/export-csv", authenticate, (req: AuthenticatedRequest, res) => {
       emp.employmentType || "",
       emp.academicDegree || "",
       emp.certificateIssuer || "",
-      emp.certificateFile || "",
       emp.collegeDepartment || "",
       emp.skills || "",
       emp.jobDuties || "",
       emp.englishLevel ?? 3,
       emp.baseSalary || "",
-      emp.resumeFile || "",
     ];
-    rows.push(row.map(encodeCsvCell).join(";"));
+    rows.push(row.map(encodeCsvCell).join(","));
   }
 
   const csvContent = `\uFEFF${rows.join("\r\n")}`;
@@ -171,7 +167,7 @@ router.get(
       "Content-Disposition",
       'attachment; filename="iqra_hr_employee_template.csv"',
     );
-    res.send(`\uFEFF${CSV_HEADERS.map(encodeCsvCell).join(";")}\r\n`);
+    res.send(`\uFEFF${CSV_HEADERS.map(encodeCsvCell).join(",")}\r\n`);
   },
 );
 
