@@ -187,19 +187,15 @@ router.post(
     try {
       rows = parseCsv(csvText);
     } catch (err) {
-      res
-        .status(400)
-        .json({
-          error: err instanceof Error ? err.message : "Invalid CSV format.",
-        });
+      res.status(400).json({
+        error: err instanceof Error ? err.message : "Invalid CSV format.",
+      });
       return;
     }
     if (rows.length < 2) {
-      res
-        .status(400)
-        .json({
-          error: "CSV must contain at least a header row and one data record.",
-        });
+      res.status(400).json({
+        error: "CSV must contain at least a header row and one data record.",
+      });
       return;
     }
 
@@ -224,10 +220,8 @@ router.post(
         rowObj["Organization Email Address"] || rowObj["orgEmail"] || "";
       const jobTitle = rowObj["Job Title"] || rowObj["jobTitle"] || "";
 
-      if (!fullName || !orgEmail) {
-        errors.push(
-          `Row ${i}: Skipped due to missing Full name or Organization Email.`,
-        );
+      if (!fullName /* || !orgEmail*/) {
+        errors.push(`Row ${i}: Skipped due to missing Full name.`);
         continue;
       }
 
