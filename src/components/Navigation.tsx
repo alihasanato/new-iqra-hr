@@ -4,8 +4,10 @@ import {
   Banknote,
   BriefcaseBusiness,
   CalendarDays,
+  Building2,
   ClipboardList,
   FileSpreadsheet,
+  FileText,
   Package,
   QrCode,
   ScanQrCode,
@@ -25,13 +27,15 @@ export type ActiveTab =
   | "salaries"
   | "department-payroll"
   | "audit"
+  | "reports"
   | "verify"
   | "employee-detail"
   | "employee-form"
   | "employee-custody"
   | "employee-card"
   | "import-csv"
-  | "users";
+  | "users"
+  | "organization";
 
 interface NavigationProps {
   activeTab: ActiveTab;
@@ -46,7 +50,7 @@ export const Navigation: React.FC<NavigationProps> = ({
   onOpenCreateEmployee,
   onOpenVerify,
 }) => {
-  const { canEditEmployees, can } = useAuth();
+  const { can } = useAuth();
   const { t } = useLanguage();
 
   const navItems: { id: ActiveTab; label: string; icon: LucideIcon }[] = [
@@ -63,6 +67,15 @@ export const Navigation: React.FC<NavigationProps> = ({
         ]
       : []),
     { id: "salaries", label: t("nav.salaries"), icon: Banknote },
+    ...(can("employees:read")
+      ? [
+          {
+            id: "reports" as ActiveTab,
+            label: t("nav.reports"),
+            icon: FileText,
+          },
+        ]
+      : []),
     ...(can("department_payroll:manage") || can("salary:write")
       ? [
           {
@@ -76,6 +89,11 @@ export const Navigation: React.FC<NavigationProps> = ({
     { id: "verify", label: t("nav.verify"), icon: ScanQrCode },
   ];
   if (can("users:manage")) {
+    navItems.push({
+      id: "organization",
+      label: t("nav.organization"),
+      icon: Building2,
+    });
     navItems.push({
       id: "users",
       label: t("nav.users", "Users"),
@@ -95,14 +113,19 @@ export const Navigation: React.FC<NavigationProps> = ({
         : activeTab;
 
   return (
-    <nav className="flex items-center justify-between gap-8 px-6 py-3 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 shrink-0 transition-colors">
-      {/* Zone 1: Brand title & IQRA wordmark */}
-      <div className="flex items-center gap-3 whitespace-nowrap shrink-0">
-        <IqraLogo size="sm" showWordmark={true} />
+    <aside className="flex h-full w-16 shrink-0 flex-col border-e border-slate-200 bg-white transition-[width] dark:border-slate-800 dark:bg-slate-900 sm:w-60">
+      <div className="flex min-h-16 items-center justify-center border-b border-slate-200 px-2 dark:border-slate-800 sm:justify-start sm:px-4">
+        <IqraLogo
+          size="sm"
+          showWordmark={false}
+          className="[&>img]:w-8 sm:hidden"
+        />
+        <IqraLogo size="sm" showWordmark={true} className="hidden sm:flex" />
       </div>
-
-      {/* Navigation labels are available as tooltips and accessible names. */}
-      <div className="flex items-center gap-1 text-sm font-medium">
+      <nav
+        aria-label={t("nav.navigation", "Main navigation")}
+        className="flex-1 space-y-1 overflow-y-auto p-2 sm:p-3"
+      >
         {navItems.map((item) => {
           const isActive = currentPrimaryTab === item.id;
           const Icon = item.icon;
@@ -111,44 +134,20 @@ export const Navigation: React.FC<NavigationProps> = ({
               key={item.id}
               onClick={() => onSelectTab(item.id)}
               type="button"
-              title={item.label}
               aria-label={item.label}
               aria-current={isActive ? "page" : undefined}
-              className={`relative flex h-10 w-10 shrink-0 items-center justify-center rounded-lg transition-colors cursor-pointer ${
+              className={`flex min-h-10 w-full items-center justify-center gap-3 rounded-lg px-2 text-start text-sm font-medium transition-colors sm:justify-start sm:px-3 ${
                 isActive
                   ? "bg-cyan-50 text-cyan-700 dark:bg-cyan-950/60 dark:text-cyan-400"
                   : "text-slate-600 dark:text-slate-400 hover:bg-slate-100 hover:text-slate-900 dark:hover:bg-slate-800 dark:hover:text-slate-200"
               }`}
             >
-              <Icon className="h-5 w-5" aria-hidden="true" />
-              {isActive && (
-                <span className="absolute bottom-0 left-1/2 h-0.5 w-5 -translate-x-1/2 rounded-full bg-cyan-500" />
-              )}
+              <Icon className="h-5 w-5 shrink-0" aria-hidden="true" />
+              <span className="hidden truncate sm:inline">{item.label}</span>
             </button>
           );
         })}
-      </div>
-
-      {/* Zone 3: 1 primary action */}
-      <div className="flex items-center gap-3 shrink-0">
-        {canEditEmployees ? (
-          <button
-            onClick={onOpenCreateEmployee}
-            className="flex items-center gap-2 px-4 py-2 text-xs font-bold text-slate-950 bg-cyan-400 hover:bg-cyan-300 rounded-lg transition-colors whitespace-nowrap shrink-0 shadow-sm shadow-cyan-500/20 cursor-pointer"
-          >
-            <UserPlus className="w-3.5 h-3.5" />
-            <span>{t("nav.new_employee")}</span>
-          </button>
-        ) : (
-          <button
-            onClick={onOpenVerify}
-            className="flex items-center gap-2 px-4 py-2 text-xs font-medium text-slate-700 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-          >
-            <QrCode className="w-3.5 h-3.5 text-cyan-600 dark:text-cyan-400" />
-            <span>{t("nav.verify_card")}</span>
-          </button>
-        )}
-      </div>
-    </nav>
+      </nav>
+    </aside>
   );
 };

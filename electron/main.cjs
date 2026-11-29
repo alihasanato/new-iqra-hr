@@ -147,6 +147,31 @@ ipcMain.on("window-close", () => {
   if (mainWindow) mainWindow.close();
 });
 
+ipcMain.handle("print-to-pdf", async (_event, options) => {
+  if (!mainWindow) {
+    throw new Error("The report window is not available.");
+  }
+
+  const requestedName =
+    typeof options?.filename === "string" ? path.basename(options.filename) : "";
+  const defaultName = requestedName.toLowerCase().endsWith(".pdf")
+    ? requestedName
+    : `${requestedName || "report"}.pdf`;
+  const { canceled, filePath } = await dialog.showSaveDialog(mainWindow, {
+    title: "Save report as PDF",
+    defaultPath: defaultName,
+    filters: [{ name: "PDF", extensions: ["pdf"] }],
+  });
+  if (canceled || !filePath) return { canceled: true };
+
+  const pdf = await mainWindow.webContents.printToPDF({
+    printBackground: true,
+    pageSize: "A4",
+  });
+  await fs.promises.writeFile(filePath, pdf);
+  return { canceled: false };
+});
+
 app.whenReady().then(() => {
   const appUrlPromise = app.isPackaged
     ? startBackend()

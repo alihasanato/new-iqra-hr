@@ -11,6 +11,9 @@ import { CustodyAsset, Employee } from "../types/index.js";
 import { useAuth } from "../context/AuthContext.js";
 import { useLanguage } from "../context/LanguageContext.js";
 import { SearchableSelect } from "./SearchableSelect.js";
+import { Pagination } from "./Pagination.js";
+import { usePagination } from "../hooks/usePagination.js";
+import { usePersistentState } from "../hooks/usePersistentState.js";
 
 interface CustodyAssetViewProps {
   employees: Employee[];
@@ -30,12 +33,34 @@ export const CustodyAssetView: React.FC<CustodyAssetViewProps> = ({
   const [isLoading, setIsLoading] = useState(true);
 
   // Search & Filters
-  const [searchTerm, setSearchTerm] = useState("");
-  const [selectedEmployeeId, setSelectedEmployeeId] = useState("ALL");
-  const [selectedCategory, setSelectedCategory] = useState("ALL");
-  const [selectedBrand, setSelectedBrand] = useState("ALL");
-  const [selectedStatus, setSelectedStatus] = useState("ALL");
-  const [selectedWarranty, setSelectedWarranty] = useState("ALL");
+  const [searchTerm, setSearchTerm] = usePersistentState(
+    "iqra_hr.assets.search",
+    "",
+  );
+  const [selectedEmployeeId, setSelectedEmployeeId] = usePersistentState(
+    "iqra_hr.assets.employee",
+    "ALL",
+  );
+  const [selectedCategory, setSelectedCategory] = usePersistentState(
+    "iqra_hr.assets.category",
+    "ALL",
+  );
+  const [selectedBrand, setSelectedBrand] = usePersistentState(
+    "iqra_hr.assets.brand",
+    "ALL",
+  );
+  const [selectedStatus, setSelectedStatus] = usePersistentState(
+    "iqra_hr.assets.status",
+    "ALL",
+  );
+  const [selectedWarranty, setSelectedWarranty] = usePersistentState(
+    "iqra_hr.assets.warranty",
+    "ALL",
+  );
+  const [pageSize, setPageSize] = usePersistentState(
+    "iqra_hr.assets.pageSize",
+    25,
+  );
 
   const fetchAssets = async () => {
     setIsLoading(true);
@@ -90,6 +115,19 @@ export const CustodyAssetView: React.FC<CustodyAssetViewProps> = ({
       matchesWarranty
     );
   });
+  const { currentPage, setCurrentPage, totalPages, pageItems } =
+    usePagination(
+      filteredAssets,
+      pageSize,
+      JSON.stringify([
+        searchTerm,
+        selectedEmployeeId,
+        selectedCategory,
+        selectedBrand,
+        selectedStatus,
+        selectedWarranty,
+      ]),
+    );
 
   // Calculate statistics
   const totalAssetsCount = assets.length;
@@ -282,7 +320,7 @@ export const CustodyAssetView: React.FC<CustodyAssetViewProps> = ({
                   </td>
                 </tr>
               ) : (
-                filteredAssets.map((asset) => {
+                pageItems.map((asset) => {
                   const emp = employees.find((e) => e.id === asset.employeeId);
                   const isWarrantyValid = asset.warrantyStatus === "Valid";
 
@@ -419,6 +457,14 @@ export const CustodyAssetView: React.FC<CustodyAssetViewProps> = ({
             جميع الأرقام التسلسلية فريدة ومسجلة بسجل الرقابة
           </span>
         </div>
+        <Pagination
+          currentPage={currentPage}
+          pageSize={pageSize}
+          totalItems={filteredAssets.length}
+          totalPages={totalPages}
+          onPageChange={setCurrentPage}
+          onPageSizeChange={setPageSize}
+        />
       </div>
     </div>
   );

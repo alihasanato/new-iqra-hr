@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React from "react";
 import {
   Search,
   Filter,
@@ -14,11 +14,17 @@ import {
   AlertCircle,
   Package,
   Briefcase,
+  Users,
+  Banknote,
+  UserRoundCheck,
 } from "lucide-react";
-import { Employee } from "../types/index.js";
+import { Employee, OrganizationCountry, OrganizationManager, OrganizationProject } from "../types/index.js";
 import { useAuth } from "../context/AuthContext.js";
 import { useLanguage } from "../context/LanguageContext.js";
 import { SearchableSelect } from "./SearchableSelect.js";
+import { Pagination } from "./Pagination.js";
+import { usePagination } from "../hooks/usePagination.js";
+import { usePersistentState } from "../hooks/usePersistentState.js";
 
 interface EmployeeTableProps {
   employees: Employee[];
@@ -30,6 +36,10 @@ interface EmployeeTableProps {
   onManageAssets: (employee: Employee) => void;
   onOpenImportModal: () => void;
   onExportCsv: () => void;
+  onRefresh?: () => void;
+  countries?: OrganizationCountry[];
+  projects?: OrganizationProject[];
+  managers?: OrganizationManager[];
 }
 
 export const EmployeeTable: React.FC<EmployeeTableProps> = ({
@@ -42,28 +52,84 @@ export const EmployeeTable: React.FC<EmployeeTableProps> = ({
   onManageAssets,
   onOpenImportModal,
   onExportCsv,
+  onRefresh,
+  countries = [],
+  projects = [],
+  managers = [],
 }) => {
-  const { can, canViewSalary, canEditEmployees } = useAuth();
+  const { can, canViewSalary, canEditEmployees, authFetch } = useAuth();
   const { t, isRtl } = useLanguage();
 
-  const [searchTerm, setSearchTerm] = useState("");
-  const [selectedSection, setSelectedSection] = useState("ALL");
-  const [selectedType, setSelectedType] = useState("ALL");
-  const [selectedStatus, setSelectedStatus] = useState("ALL");
+  const [searchTerm, setSearchTerm] = usePersistentState(
+    "iqra_hr.employees.search",
+    "",
+  );
+  const [selectedSection, setSelectedSection] = usePersistentState(
+    "iqra_hr.employees.section",
+    "ALL",
+  );
+  const [selectedType, setSelectedType] = usePersistentState(
+    "iqra_hr.employees.type",
+    "ALL",
+  );
+  const [selectedStatus, setSelectedStatus] = usePersistentState(
+    "iqra_hr.employees.status",
+    "ALL",
+  );
+  const [selectedCountry, setSelectedCountry] = usePersistentState("iqra_hr.employees.country", "ALL");
+  const [selectedCity, setSelectedCity] = usePersistentState("iqra_hr.employees.city", "ALL");
+  const [selectedOffice, setSelectedOffice] = usePersistentState("iqra_hr.employees.office", "ALL");
+  const [selectedProject, setSelectedProject] = usePersistentState("iqra_hr.employees.project", "ALL");
+  const [selectedManager, setSelectedManager] = usePersistentState("iqra_hr.employees.manager", "ALL");
+  const [managerFilter, setManagerFilter] = usePersistentState("iqra_hr.employees.managerFilter", "ALL");
+  const [departureTarget, setDepartureTarget] = React.useState<Employee | null>(null);
+  const [departureDate, setDepartureDate] = React.useState(new Date().toISOString().slice(0, 10));
+  const [departureSaving, setDepartureSaving] = React.useState(false);
+  const [departureError, setDepartureError] = React.useState("");
+  const [pageSize, setPageSize] = usePersistentState(
+    "iqra_hr.employees.pageSize",
+    25,
+  );
 
   const sections = [
     "ALL",
     ...Array.from(new Set(employees.map((e) => e.section).filter(Boolean))),
   ];
 
+  const allCityEntries = countries.flatMap((country) =>
+    country.cities.map((city) => ({
+      ...city,
+      countryName: country.name,
+      countryId: country.id,
+    })),
+  );
+  const cityEntries = allCityEntries.filter(
+    (city) => selectedCountry === "ALL" || city.countryId === selectedCountry,
+  );
+  const officeEntries = cityEntries
+    .filter((city) => selectedCity === "ALL" || city.id === selectedCity)
+    .flatMap((city) =>
+      city.offices.map((office) => ({
+        ...office,
+        cityName: city.name,
+        cityId: city.id,
+      })),
+    );
+  const managerIds = new Set(projects.flatMap((project) => [project.mainManagerId, ...project.cityAssignments.map((assignment) => assignment.managerId), ...(project.subProjects ?? []).map((subProject) => subProject.managerId)]));
+  const managerOptions = managers.filter((manager) => managerIds.has(manager.id));
+  const departments = Array.from(new Set(employees.map((employee) => employee.section).filter(Boolean)));
+
   const filteredEmployees = employees.filter((emp) => {
-    const q = searchTerm.toLowerCase();
+    const q = searchTerm.trim().toLowerCase();
     const matchesSearch =
       emp.fullName.toLowerCase().includes(q) ||
       emp.id.toLowerCase().includes(q) ||
       emp.jobTitle.toLowerCase().includes(q) ||
       emp.section.toLowerCase().includes(q) ||
-      emp.orgEmail.toLowerCase().includes(q) ||
+      (emp.orgEmail || "").toLowerCase().includes(q) ||
+      (emp.phone || "").toLowerCase().includes(q) ||
+      (emp.officeProject || "").toLowerCase().includes(q) ||
+      (emp.workingPlace || "").toLowerCase().includes(q) ||
       (emp.jobDuties && emp.jobDuties.toLowerCase().includes(q)) ||
       (emp.skills && emp.skills.toLowerCase().includes(q));
 
@@ -73,9 +139,132 @@ export const EmployeeTable: React.FC<EmployeeTableProps> = ({
       selectedType === "ALL" || emp.employmentType === selectedType;
     const matchesStatus =
       selectedStatus === "ALL" || emp.status === selectedStatus;
+    const employeeCountry = countries.find(
+      (country) =>
+        country.id === emp.countryId ||
+        (Boolean(emp.country) && country.name === emp.country),
+    );
+    const employeeCity =
+      allCityEntries.find((entry) => entry.id === emp.cityId) ||
+      allCityEntries.find(
+        (entry) =>
+          entry.countryId === employeeCountry?.id &&
+          (entry.name === emp.city || entry.name === emp.workingPlace),
+      );
+    const selectedCountryOption = countries.find(
+      (country) => country.id === selectedCountry,
+    );
+    const selectedCityOption = cityEntries.find(
+      (city) => city.id === selectedCity,
+    );
+    const selectedOfficeOption = officeEntries.find(
+      (office) => office.id === selectedOffice,
+    );
+    const matchesCountry =
+      selectedCountry === "ALL" ||
+      emp.countryId === selectedCountry ||
+      employeeCountry?.id === selectedCountry ||
+      selectedCountryOption?.name === emp.country;
+    const matchesCity =
+      selectedCity === "ALL" ||
+      emp.cityId === selectedCity ||
+      employeeCity?.id === selectedCity ||
+      selectedCityOption?.name === emp.city ||
+      selectedCityOption?.name === emp.workingPlace;
+    const matchesOffice =
+      selectedOffice === "ALL" ||
+      emp.officeId === selectedOffice ||
+      selectedOfficeOption?.name === emp.officeLocation;
+    const matchingProject = projects.find((project) => project.id === emp.projectId || project.name === emp.officeProject);
+    const assignedSubProject = matchingProject?.subProjects?.find((subProject) => subProject.id === emp.subProjectId);
+    const matchesProject = selectedProject === "ALL" || matchingProject?.id === selectedProject;
+    const matchesManager =
+      selectedManager === "ALL" ||
+      matchingProject?.mainManagerId === selectedManager ||
+      assignedSubProject?.managerId === selectedManager ||
+      matchingProject?.cityAssignments.some(
+        (assignment) =>
+          assignment.cityId === employeeCity?.id &&
+          assignment.managerId === selectedManager,
+      );
+    const isManager = Boolean(emp.isManager);
+    const matchesManagerFlag = managerFilter === "ALL" || (managerFilter === "MANAGER" ? isManager : !isManager);
 
-    return matchesSearch && matchesSection && matchesType && matchesStatus;
+    return (
+      matchesSearch &&
+      matchesSection &&
+      matchesType &&
+      matchesStatus &&
+      matchesCountry &&
+      matchesCity &&
+      matchesOffice &&
+      matchesProject &&
+      matchesManager &&
+      matchesManagerFlag
+    );
   });
+  const hasEmployeeFilters = Boolean(
+    searchTerm ||
+      selectedSection !== "ALL" ||
+      selectedType !== "ALL" ||
+      selectedStatus !== "ALL" ||
+      selectedCountry !== "ALL" ||
+      selectedCity !== "ALL" ||
+      selectedOffice !== "ALL" ||
+      selectedProject !== "ALL" ||
+      selectedManager !== "ALL" ||
+      managerFilter !== "ALL",
+  );
+  const clearEmployeeFilters = () => {
+    setSearchTerm("");
+    setSelectedSection("ALL");
+    setSelectedType("ALL");
+    setSelectedStatus("ALL");
+    setSelectedCountry("ALL");
+    setSelectedCity("ALL");
+    setSelectedOffice("ALL");
+    setSelectedProject("ALL");
+    setSelectedManager("ALL");
+    setManagerFilter("ALL");
+  };
+  const totalMonthlySalary = filteredEmployees.reduce((sum, emp) => {
+    if (!canViewSalary || emp.baseSalary.includes("Restricted") || emp.baseSalary.includes("محجوب") || emp.baseSalary.startsWith("••••")) return sum;
+    const amounts = emp.baseSalary.match(/\d[\d,.]*/g);
+    if (!amounts?.length) return sum;
+    const value = Number(amounts[0].replace(/,/g, ""));
+    if (!Number.isFinite(value)) return sum;
+    const lower = emp.baseSalary.toLowerCase();
+    return sum + (lower.includes("year") || lower.includes("سنوي") ? value / 12 : value);
+  }, 0);
+  const currency = filteredEmployees.map((emp) => emp.baseSalary.match(/\$|€|£|\b[A-Z]{3}\b/)?.[0]).find(Boolean) || "USD";
+  const maleCount = filteredEmployees.filter((emp) => emp.gender === "Male").length;
+  const femaleCount = filteredEmployees.filter((emp) => emp.gender === "Female").length;
+  const activeCount = filteredEmployees.filter((emp) => emp.status === "Active").length;
+  const formatMoney = new Intl.NumberFormat(isRtl ? "ar" : "en", { style: "currency", currency: currency === "$" ? "USD" : currency === "€" ? "EUR" : currency === "£" ? "GBP" : currency, maximumFractionDigits: 0 });
+
+  const markDeparted = async () => {
+    if (!departureTarget) return;
+    setDepartureSaving(true);
+    setDepartureError("");
+    try {
+      const response = await authFetch(`/api/employees/${departureTarget.id}/departure`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ departureDate }) });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || t("employee.departure_error"));
+      setDepartureTarget(null);
+      onRefresh?.();
+    } catch (error) {
+      setDepartureError(
+        error instanceof Error ? error.message : t("employee.departure_error"),
+      );
+    }
+    finally { setDepartureSaving(false); }
+  };
+  const { currentPage, setCurrentPage, totalPages, pageItems } =
+    usePagination(
+      filteredEmployees,
+      pageSize,
+      JSON.stringify([searchTerm, selectedSection, selectedType, selectedStatus, selectedCountry, selectedCity, selectedOffice, selectedProject, selectedManager, managerFilter]),
+    );
 
   return (
     <div className="flex flex-col gap-4">
@@ -113,6 +302,13 @@ export const EmployeeTable: React.FC<EmployeeTableProps> = ({
             />
           </div>
 
+          <select value={selectedCountry} onChange={(e) => { setSelectedCountry(e.target.value); setSelectedCity("ALL"); setSelectedOffice("ALL"); }} className="bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-lg px-2.5 py-1.5 text-xs"><option value="ALL">{t("employee.all_countries")}</option>{countries.map((country) => <option key={country.id} value={country.id}>{country.name}</option>)}</select>
+          <select value={selectedCity} onChange={(e) => { setSelectedCity(e.target.value); setSelectedOffice("ALL"); }} className="bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-lg px-2.5 py-1.5 text-xs"><option value="ALL">{t("employee.all_cities")}</option>{cityEntries.map((city) => <option key={city.id} value={city.id}>{city.name}</option>)}</select>
+          <select value={selectedOffice} onChange={(e) => setSelectedOffice(e.target.value)} className="bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-lg px-2.5 py-1.5 text-xs"><option value="ALL">{t("employee.all_offices")}</option>{officeEntries.map((office) => <option key={office.id} value={office.id}>{office.name}</option>)}</select>
+          <select value={selectedProject} onChange={(e) => setSelectedProject(e.target.value)} className="bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-lg px-2.5 py-1.5 text-xs"><option value="ALL">{t("employee.all_projects")}</option>{projects.map((project) => <option key={project.id} value={project.id}>{project.name}</option>)}</select>
+          <select value={selectedManager} onChange={(e) => setSelectedManager(e.target.value)} className="bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-lg px-2.5 py-1.5 text-xs"><option value="ALL">{t("employee.all_managers")}</option>{managerOptions.map((manager) => <option key={manager.id} value={manager.id}>{manager.fullName}</option>)}</select>
+          <select value={managerFilter} onChange={(e) => setManagerFilter(e.target.value)} className="bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-lg px-2.5 py-1.5 text-xs"><option value="ALL">{t("employee.manager_status_all")}</option><option value="MANAGER">{t("employee.managers_only")}</option><option value="NON_MANAGER">{t("employee.non_managers")}</option></select>
+
           {/* Employment Type Filter */}
           <select
             value={selectedType}
@@ -144,6 +340,14 @@ export const EmployeeTable: React.FC<EmployeeTableProps> = ({
 
         {/* CSV Import & Export Actions */}
         <div className="flex items-center gap-2">
+          {hasEmployeeFilters && (
+            <button
+              onClick={clearEmployeeFilters}
+              className="px-3 py-1.5 text-xs font-semibold text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white"
+            >
+              {t("action.clear")}
+            </button>
+          )}
           {canEditEmployees && (
             <button
               onClick={onOpenImportModal}
@@ -165,6 +369,14 @@ export const EmployeeTable: React.FC<EmployeeTableProps> = ({
           </button>
         </div>
       </div>
+
+      <div className="grid gap-3 sm:grid-cols-3">
+        <div className="rounded-xl border border-cyan-200 bg-cyan-50 p-4 dark:border-cyan-900 dark:bg-cyan-950/40"><div className="flex items-center gap-2 text-cyan-800 dark:text-cyan-300"><Banknote className="h-4 w-4"/><span className="text-xs font-semibold">{t("employee.stat_monthly_salary")}</span></div><div className="mt-2 text-xl font-bold tabular-nums text-slate-900 dark:text-white">{canViewSalary ? formatMoney.format(totalMonthlySalary) : t("employee.salary_restricted")}</div></div>
+        <div className="rounded-xl border border-indigo-200 bg-indigo-50 p-4 dark:border-indigo-900 dark:bg-indigo-950/40"><div className="flex items-center gap-2 text-indigo-800 dark:text-indigo-300"><Users className="h-4 w-4"/><span className="text-xs font-semibold">{t("employee.stat_employees")}</span></div><div className="mt-1 text-2xl font-bold tabular-nums text-slate-900 dark:text-white">{filteredEmployees.length}</div><div className="text-[11px] text-slate-500 dark:text-slate-400">{t("employee.males")}: {maleCount} · {t("employee.females")}: {femaleCount}</div></div>
+        <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 dark:border-emerald-900 dark:bg-emerald-950/40"><div className="flex items-center gap-2 text-emerald-800 dark:text-emerald-300"><UserRoundCheck className="h-4 w-4"/><span className="text-xs font-semibold">{t("employee.stat_active")}</span></div><div className="mt-2 text-xl font-bold tabular-nums text-slate-900 dark:text-white">{activeCount}</div></div>
+      </div>
+
+      {departureTarget && <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4"><div role="dialog" aria-modal="true" className="w-full max-w-md space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-xl dark:border-slate-700 dark:bg-slate-900"><h2 className="text-lg font-bold">{t("employee.mark_departed")}</h2><p className="text-sm text-slate-500">{departureTarget.fullName}</p><label className="block text-xs font-semibold">{t("employee.departure_date")}<input type="date" value={departureDate} onChange={(e) => setDepartureDate(e.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-950"/></label>{departureError && <p role="alert" className="text-sm text-rose-600">{departureError}</p>}<div className="flex justify-end gap-2"><button onClick={() => setDepartureTarget(null)} className="rounded-lg px-3 py-2 text-sm">{t("action.cancel")}</button><button onClick={() => void markDeparted()} disabled={departureSaving} className="rounded-lg bg-rose-600 px-3 py-2 text-sm font-semibold text-white disabled:opacity-50">{departureSaving ? t("app.saving") : t("employee.confirm_departure")}</button></div></div></div>}
 
       {/* High-Density Data Grid Table */}
       <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden shadow-sm transition-colors">
@@ -204,7 +416,7 @@ export const EmployeeTable: React.FC<EmployeeTableProps> = ({
                   </td>
                 </tr>
               ) : (
-                filteredEmployees.map((emp) => {
+                pageItems.map((emp) => {
                   const isRestrictedSalary =
                     emp.baseSalary.includes("Restricted") ||
                     emp.baseSalary.includes("محجوب") ||
@@ -396,6 +608,8 @@ export const EmployeeTable: React.FC<EmployeeTableProps> = ({
                             </button>
                           )}
 
+                          {canEditEmployees && emp.status !== "Terminated" && <button onClick={() => { setDepartureError(""); setDepartureTarget(emp); }} className="p-1.5 text-slate-500 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950 rounded-lg" title={t("employee.mark_departed")}><UserRoundCheck className="h-3.5 w-3.5"/></button>}
+
                           {/* Delete */}
                           {can("employees:delete") && (
                             <button
@@ -432,6 +646,14 @@ export const EmployeeTable: React.FC<EmployeeTableProps> = ({
             </span>
           </div>
         </div>
+        <Pagination
+          currentPage={currentPage}
+          pageSize={pageSize}
+          totalItems={filteredEmployees.length}
+          totalPages={totalPages}
+          onPageChange={setCurrentPage}
+          onPageSizeChange={setPageSize}
+        />
       </div>
     </div>
   );

@@ -5,10 +5,14 @@ import {
   LoaderCircle,
   Send,
   Save,
+  Search,
   X,
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext.js";
 import { useLanguage } from "../context/LanguageContext.js";
+import { Pagination } from "./Pagination.js";
+import { usePagination } from "../hooks/usePagination.js";
+import { usePersistentState } from "../hooks/usePersistentState.js";
 
 interface PayrollRow {
   employeeId: string;
@@ -61,10 +65,24 @@ export const DepartmentPayrollView: React.FC = () => {
   const isArabic = language === "ar";
   const isManager = user?.role === "department_manager";
   const isFinance = can("salary:write");
-  const [payPeriod, setPayPeriod] = useState(monthNow);
+  const [payPeriod, setPayPeriod] = usePersistentState(
+    "iqra_hr.departmentPayroll.payPeriod",
+    monthNow(),
+  );
+  const [searchTerm, setSearchTerm] = usePersistentState(
+    "iqra_hr.departmentPayroll.search",
+    "",
+  );
+  const [pageSize, setPageSize] = usePersistentState(
+    "iqra_hr.departmentPayroll.pageSize",
+    25,
+  );
   const [submissions, setSubmissions] = useState<PayrollSubmission[]>([]);
   const [employees, setEmployees] = useState<DepartmentEmployee[]>([]);
-  const [selectedId, setSelectedId] = useState("");
+  const [selectedId, setSelectedId] = usePersistentState(
+    "iqra_hr.departmentPayroll.submission",
+    "",
+  );
   const [rows, setRows] = useState<PayrollRow[]>([]);
   const [reviewNotes, setReviewNotes] = useState("");
   const [error, setError] = useState("");
@@ -80,6 +98,27 @@ export const DepartmentPayrollView: React.FC = () => {
     isManager &&
     currentSubmission?.status !== "Submitted" &&
     currentSubmission?.status !== "Approved";
+  const filteredRows = rows.filter((row) => {
+    const query = searchTerm.trim().toLowerCase();
+    return (
+      !query ||
+      row.employeeName.toLowerCase().includes(query) ||
+      row.employeeId.toLowerCase().includes(query) ||
+      row.jobTitle.toLowerCase().includes(query) ||
+      row.officeProject.toLowerCase().includes(query)
+    );
+  });
+  const {
+    currentPage,
+    setCurrentPage,
+    totalPages,
+    pageItems,
+    startIndex,
+  } = usePagination(
+    filteredRows,
+    pageSize,
+    JSON.stringify([searchTerm, payPeriod, selectedId]),
+  );
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -418,7 +457,21 @@ export const DepartmentPayrollView: React.FC = () => {
             </div>
           )}
 
-          <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
+          <div className="overflow-x-auto rounded-t-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
+            <div className="flex items-center gap-2 border-b border-slate-200 p-3 dark:border-slate-800">
+              <Search className="h-4 w-4 text-slate-400" />
+              <input
+                type="search"
+                value={searchTerm}
+                onChange={(event) => setSearchTerm(event.target.value)}
+                placeholder={
+                  isArabic
+                    ? "ابحث بالاسم أو الرمز أو المسمى..."
+                    : "Search employees, IDs, job titles..."
+                }
+                className="w-full max-w-md rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs dark:border-slate-700 dark:bg-slate-950"
+              />
+            </div>
             <table className="min-w-[1450px] w-full text-start text-xs">
               <thead className="bg-slate-50 text-slate-600 dark:bg-slate-800/70 dark:text-slate-300">
                 <tr>
@@ -433,7 +486,8 @@ export const DepartmentPayrollView: React.FC = () => {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-                {rows.map((row, index) => {
+                {pageItems.map((row, pageIndex) => {
+                  const index = startIndex + pageIndex;
                   const net =
                     row.baseSalary +
                     row.financialBonus +
@@ -501,7 +555,7 @@ export const DepartmentPayrollView: React.FC = () => {
                     </tr>
                   );
                 })}
-                {rows.length === 0 && (
+                {filteredRows.length === 0 && (
                   <tr>
                     <td
                       colSpan={12}
@@ -533,6 +587,14 @@ export const DepartmentPayrollView: React.FC = () => {
               )}
             </table>
           </div>
+          <Pagination
+            currentPage={currentPage}
+            pageSize={pageSize}
+            totalItems={filteredRows.length}
+            totalPages={totalPages}
+            onPageChange={setCurrentPage}
+            onPageSizeChange={setPageSize}
+          />
 
           {editable && (
             <div className="flex flex-wrap gap-3">

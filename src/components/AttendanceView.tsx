@@ -15,6 +15,9 @@ import { AttendanceRecord, Employee } from "../types/index.js";
 import { useAuth } from "../context/AuthContext.js";
 import { useLanguage } from "../context/LanguageContext.js";
 import { SearchableSelect } from "./SearchableSelect.js";
+import { Pagination } from "./Pagination.js";
+import { usePagination } from "../hooks/usePagination.js";
+import { usePersistentState } from "../hooks/usePersistentState.js";
 
 interface AttendanceViewProps {
   employees: Employee[];
@@ -28,8 +31,18 @@ export const AttendanceView: React.FC<AttendanceViewProps> = ({
   const [attendance, setAttendance] = useState<AttendanceRecord[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [showLogForm, setShowLogForm] = useState(false);
-  const [selectedDate, setSelectedDate] = useState("");
-  const [selectedEmployee, setSelectedEmployee] = useState("ALL");
+  const [selectedDate, setSelectedDate] = usePersistentState(
+    "iqra_hr.attendance.date",
+    "",
+  );
+  const [selectedEmployee, setSelectedEmployee] = usePersistentState(
+    "iqra_hr.attendance.employee",
+    "ALL",
+  );
+  const [pageSize, setPageSize] = usePersistentState(
+    "iqra_hr.attendance.pageSize",
+    25,
+  );
 
   // New record form state
   const [formEmployeeId, setFormEmployeeId] = useState("");
@@ -97,6 +110,12 @@ export const AttendanceView: React.FC<AttendanceViewProps> = ({
     const matchesDate = !selectedDate || item.date === selectedDate;
     return matchesEmp && matchesDate;
   });
+  const { currentPage, setCurrentPage, totalPages, pageItems } =
+    usePagination(
+      filtered,
+      pageSize,
+      JSON.stringify([selectedDate, selectedEmployee]),
+    );
 
   // Calculate statistics
   const presentCount = filtered.filter(
@@ -382,7 +401,7 @@ export const AttendanceView: React.FC<AttendanceViewProps> = ({
                   </td>
                 </tr>
               ) : (
-                filtered.map((rec) => (
+                pageItems.map((rec) => (
                   <tr
                     key={rec.id}
                     className="hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors"
@@ -429,6 +448,14 @@ export const AttendanceView: React.FC<AttendanceViewProps> = ({
             </tbody>
           </table>
         </div>
+        <Pagination
+          currentPage={currentPage}
+          pageSize={pageSize}
+          totalItems={filtered.length}
+          totalPages={totalPages}
+          onPageChange={setCurrentPage}
+          onPageSizeChange={setPageSize}
+        />
       </div>
     </div>
   );

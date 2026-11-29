@@ -16,6 +16,7 @@ import { Employee } from "../types/index.js";
 import { useAuth } from "../context/AuthContext.js";
 import { useLanguage } from "../context/LanguageContext.js";
 import { EmployeeFileInput } from "./EmployeeFileInput.js";
+import type { OrganizationCountry, OrganizationProject } from "../types/index.js";
 
 interface EmployeeFormPageProps {
   employee?: Employee | null; // If null, mode is Create
@@ -24,12 +25,16 @@ interface EmployeeFormPageProps {
     formData: Partial<Employee>,
     andOpenAssets?: boolean,
   ) => Promise<boolean>;
+  countries?: OrganizationCountry[];
+  projects?: OrganizationProject[];
 }
 
 export const EmployeeFormPage: React.FC<EmployeeFormPageProps> = ({
   employee,
   onBack,
   onSave,
+  countries = [],
+  projects = [],
 }) => {
   const { canViewSalary, user } = useAuth();
   const { t, isRtl } = useLanguage();
@@ -43,6 +48,12 @@ export const EmployeeFormPage: React.FC<EmployeeFormPageProps> = ({
 
   const [formData, setFormData] = useState<Partial<Employee>>({
     fullName: "",
+    countryId: "",
+    cityId: "",
+    officeId: "",
+    projectId: "",
+    subProjectId: "",
+    isManager: false,
     personalEmail: "",
     orgEmail: "",
     phone: "",
@@ -53,6 +64,7 @@ export const EmployeeFormPage: React.FC<EmployeeFormPageProps> = ({
     maritalStatus: "Single",
     weeklyWorkingDays: 5,
     weeklyWorkingHours: 40,
+    annualVacationLimitDays: 21,
     workingHours: "08:00 - 16:00",
     idNumber: "",
     workingStartDate: new Date().toISOString().split("T")[0],
@@ -83,6 +95,14 @@ export const EmployeeFormPage: React.FC<EmployeeFormPageProps> = ({
     if (employee) {
       setFormData({
         fullName: employee.fullName || "",
+        countryId: employee.countryId || "",
+        country: employee.country || "",
+        cityId: employee.cityId || "",
+        city: employee.city || "",
+        officeId: employee.officeId || "",
+        projectId: employee.projectId || "",
+        subProjectId: employee.subProjectId || "",
+        isManager: employee.isManager || false,
         personalEmail: employee.personalEmail.startsWith("••••")
           ? ""
           : employee.personalEmail,
@@ -95,6 +115,7 @@ export const EmployeeFormPage: React.FC<EmployeeFormPageProps> = ({
         maritalStatus: employee.maritalStatus || "Single",
         weeklyWorkingDays: employee.weeklyWorkingDays ?? 5,
         weeklyWorkingHours: employee.weeklyWorkingHours ?? 40,
+        annualVacationLimitDays: employee.annualVacationLimitDays ?? 21,
         workingHours: employee.workingHours || "08:00 - 16:00",
         idNumber: employee.idNumber.startsWith("••••") ? "" : employee.idNumber,
         workingStartDate: employee.workingStartDate || "",
@@ -121,19 +142,62 @@ export const EmployeeFormPage: React.FC<EmployeeFormPageProps> = ({
     }
   }, [employee]);
 
+  useEffect(() => {
+    if (!employee) return;
+
+    setFormData((current) => {
+      const country = countries.find(
+        (item) => item.id === current.countryId || item.name === current.country,
+      );
+      const cityEntries = countries.flatMap((item) =>
+        item.cities.map((city) => ({ ...city, countryId: item.id })),
+      );
+      const city =
+        cityEntries.find((item) => item.id === current.cityId) ||
+        cityEntries.find(
+          (item) =>
+            (!country || item.countryId === country.id) &&
+            (item.name === current.city || item.name === current.workingPlace),
+        );
+      const office =
+        city?.offices.find((item) => item.id === current.officeId) ||
+        city?.offices.find((item) => item.name === current.officeLocation);
+      const project = projects.find(
+        (item) =>
+          item.id === current.projectId || item.name === current.officeProject,
+      );
+      const next = {
+        ...current,
+        countryId: current.countryId || country?.id || "",
+        cityId: current.cityId || city?.id || "",
+        officeId: current.officeId || office?.id || "",
+        projectId: current.projectId || project?.id || "",
+      };
+
+      return next.countryId === current.countryId &&
+        next.cityId === current.cityId &&
+        next.officeId === current.officeId &&
+        next.projectId === current.projectId
+        ? current
+        : next;
+    });
+  }, [employee, countries, projects]);
+
   const handleChange = (field: keyof Employee, value: any) => {
     setFormData((prev) => ({ ...prev, [field]: value }));
   };
+  const selectedCountry = countries.find((country) => country.id === formData.countryId);
+  const selectedCity = selectedCountry?.cities.find((city) => city.id === formData.cityId);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
 
-    if (!formData.fullName || !formData.orgEmail || !formData.jobTitle) {
+    if (!formData.fullName || !formData.jobTitle) {
       setError(
         isRtl
-          ? "يرجى تعبئة الحقول الإلزامية: الاسم الكامل، البريد المؤسسي، والمسمى الوظيفي."
-          : "Please fill in required fields: Full Name, Organization Email, and Job Title.",
+          ? "يرجى تعبئة الحقول الإلزامية: الاسم الكامل والمسمى الوظيفي."
+          : "Please fill in required fields: Full Name and Job Title.",
       );
       return;
     }
@@ -315,20 +379,24 @@ export const EmployeeFormPage: React.FC<EmployeeFormPageProps> = ({
               </label>
               <input
                 type="email"
+                disabled={isEdit && !canViewSalary}
                 value={formData.personalEmail || ""}
                 onChange={(e) => handleChange("personalEmail", e.target.value)}
-                placeholder="personal@gmail.com"
+                placeholder={
+                  employee?.personalEmail.startsWith("••••")
+                    ? t("employee.sensitive_unchanged")
+                    : "personal@gmail.com"
+                }
                 className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-slate-900 dark:text-slate-100 focus:outline-none focus:border-cyan-500 text-xs shadow-xs font-mono"
               />
             </div>
 
             <div>
               <label className="block text-slate-600 dark:text-slate-400 mb-1 font-semibold">
-                {t("field.orgEmail")} *
+                {t("field.orgEmail")}
               </label>
               <input
                 type="email"
-                required
                 value={formData.orgEmail || ""}
                 onChange={(e) => handleChange("orgEmail", e.target.value)}
                 placeholder="employee@iqra-portal.org"
@@ -360,6 +428,7 @@ export const EmployeeFormPage: React.FC<EmployeeFormPageProps> = ({
               >
                 <option value="Male">{t("status.Male")}</option>
                 <option value="Female">{t("status.Female")}</option>
+                <option value="Other">{isRtl ? "أخرى" : "Other"}</option>
               </select>
             </div>
 
@@ -428,9 +497,14 @@ export const EmployeeFormPage: React.FC<EmployeeFormPageProps> = ({
               </label>
               <input
                 type="text"
+                disabled={isEdit && !canViewSalary}
                 value={formData.idNumber || ""}
                 onChange={(e) => handleChange("idNumber", e.target.value)}
-                placeholder="الهوية الوطنية / الإقامة"
+                placeholder={
+                  employee?.idNumber.startsWith("••••")
+                    ? t("employee.sensitive_unchanged")
+                    : "الهوية الوطنية / الإقامة"
+                }
                 className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-slate-900 dark:text-slate-100 font-mono text-xs focus:outline-none focus:border-cyan-500 shadow-xs"
               />
             </div>
@@ -509,40 +583,45 @@ export const EmployeeFormPage: React.FC<EmployeeFormPageProps> = ({
               <label className="block text-slate-600 dark:text-slate-400 mb-1 font-semibold">
                 {t("field.officeProject")}
               </label>
-              <input
-                type="text"
-                value={formData.officeProject || ""}
-                onChange={(e) => handleChange("officeProject", e.target.value)}
-                placeholder="المشروع أو الفرع"
-                className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-slate-900 dark:text-slate-100 focus:outline-none focus:border-cyan-500 text-xs shadow-xs"
-              />
+              <select value={formData.projectId || ""} onChange={(e) => { const project = projects.find((item) => item.id === e.target.value); handleChange("projectId", e.target.value); handleChange("subProjectId", ""); handleChange("officeProject", project?.name || ""); }} className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-slate-900 dark:text-slate-100 focus:outline-none focus:border-cyan-500 text-xs shadow-xs">
+                <option value="">{formData.officeProject || t("employee.no_project")}</option>{projects.map((project) => <option key={project.id} value={project.id}>{project.name}</option>)}
+              </select>
+              {projects.find((project) => project.id === formData.projectId)?.subProjects?.length ? (
+                <select
+                  value={formData.subProjectId || ""}
+                  onChange={(e) => handleChange("subProjectId", e.target.value)}
+                  className="mt-2 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-900 dark:border-slate-800 dark:bg-slate-950 dark:text-slate-100"
+                >
+                  <option value="">{t("employee.no_subproject")}</option>
+                  {projects.find((project) => project.id === formData.projectId)?.subProjects?.map((subProject) => (
+                    <option key={subProject.id} value={subProject.id}>{subProject.name}</option>
+                  ))}
+                </select>
+              ) : null}
             </div>
 
             <div>
               <label className="block text-slate-600 dark:text-slate-400 mb-1 font-semibold">
                 {t("field.workingPlace")}
               </label>
-              <input
-                type="text"
-                value={formData.workingPlace || ""}
-                onChange={(e) => handleChange("workingPlace", e.target.value)}
-                placeholder="الرياض - العليا..."
-                className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-slate-900 dark:text-slate-100 focus:outline-none focus:border-cyan-500 text-xs shadow-xs"
-              />
+              <select value={formData.countryId || ""} onChange={(e) => { const country = countries.find((item) => item.id === e.target.value); handleChange("countryId", e.target.value); handleChange("country", country?.name || ""); handleChange("cityId", ""); handleChange("city", ""); handleChange("workingPlace", ""); handleChange("officeId", ""); handleChange("officeLocation", ""); }} className="mb-2 w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-slate-900 dark:text-slate-100 text-xs">
+                <option value="">{formData.country || t("employee.select_country")}</option>{countries.map((country) => <option key={country.id} value={country.id}>{country.name}</option>)}
+              </select>
+              <select value={formData.cityId || ""} disabled={!selectedCountry} onChange={(e) => { const city = selectedCountry?.cities.find((item) => item.id === e.target.value); handleChange("cityId", e.target.value); handleChange("city", city?.name || ""); handleChange("officeId", ""); handleChange("officeLocation", ""); handleChange("workingPlace", city?.name || ""); }} className="mb-2 w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-slate-900 dark:text-slate-100 text-xs disabled:opacity-50">
+                <option value="">{formData.city || formData.workingPlace || t("employee.select_city")}</option>{selectedCountry?.cities.map((city) => <option key={city.id} value={city.id}>{city.name}</option>)}
+              </select>
+              <select value={formData.officeId || ""} disabled={!selectedCity} onChange={(e) => { handleChange("officeId", e.target.value); const office = selectedCity?.offices.find((item) => item.id === e.target.value); handleChange("officeLocation", office?.name || ""); }} className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-slate-900 dark:text-slate-100 text-xs disabled:opacity-50">
+                <option value="">{formData.officeLocation || t("employee.select_office")}</option>{selectedCity?.offices.map((office) => <option key={office.id} value={office.id}>{office.name}</option>)}
+              </select>
             </div>
 
             <div>
               <label className="block text-slate-600 dark:text-slate-400 mb-1 font-semibold">
                 {t("field.officeLocation")}
               </label>
-              <input
-                type="text"
-                value={formData.officeLocation || ""}
-                onChange={(e) => handleChange("officeLocation", e.target.value)}
-                placeholder="المبنى الرئيسي، جناح 402"
-                className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-slate-900 dark:text-slate-100 focus:outline-none focus:border-cyan-500 text-xs shadow-xs"
-              />
+              <input type="text" disabled={Boolean(formData.officeId)} value={formData.officeLocation || ""} onChange={(e) => handleChange("officeLocation", e.target.value)} placeholder="المبنى الرئيسي، جناح 402" className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-slate-900 dark:text-slate-100 focus:outline-none focus:border-cyan-500 text-xs shadow-xs disabled:opacity-60" />
             </div>
+            <label className="flex items-center gap-2 self-end rounded-lg border border-slate-200 p-3 text-xs font-semibold dark:border-slate-700"><input type="checkbox" checked={Boolean(formData.isManager)} onChange={(e) => handleChange("isManager", e.target.checked)} />{t("employee.is_manager")}</label>
 
             <div>
               <label className="block text-slate-600 dark:text-slate-400 mb-1 font-semibold">
@@ -586,6 +665,22 @@ export const EmployeeFormPage: React.FC<EmployeeFormPageProps> = ({
                 value={formData.weeklyWorkingDays ?? 5}
                 onChange={(e) =>
                   handleChange("weeklyWorkingDays", Number(e.target.value))
+                }
+                className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-slate-900 dark:text-slate-100 focus:outline-none focus:border-cyan-500 text-xs shadow-xs font-mono"
+              />
+            </div>
+
+            <div>
+              <label className="block text-slate-600 dark:text-slate-400 mb-1 font-semibold">
+                {t("field.annualVacationLimitDays")}
+              </label>
+              <input
+                type="number"
+                min={0}
+                max={365}
+                value={formData.annualVacationLimitDays ?? 21}
+                onChange={(e) =>
+                  handleChange("annualVacationLimitDays", Number(e.target.value))
                 }
                 className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-slate-900 dark:text-slate-100 focus:outline-none focus:border-cyan-500 text-xs shadow-xs font-mono"
               />
@@ -757,7 +852,11 @@ export const EmployeeFormPage: React.FC<EmployeeFormPageProps> = ({
                 disabled={!canEditSalary}
                 value={formData.baseSalary || ""}
                 onChange={(e) => handleChange("baseSalary", e.target.value)}
-                placeholder="e.g. $4,500 / شهر"
+                placeholder={
+                  employee?.baseSalary.startsWith("••••")
+                    ? t("employee.sensitive_unchanged")
+                    : "e.g. $4,500 / شهر"
+                }
                 className={`w-full bg-slate-50 dark:bg-slate-950 border rounded-lg px-3 py-2 text-slate-900 dark:text-slate-100 font-mono text-xs focus:outline-none focus:border-cyan-500 shadow-xs ${
                   !canEditSalary
                     ? "opacity-50 cursor-not-allowed border-slate-200 dark:border-slate-800"

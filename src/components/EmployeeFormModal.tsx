@@ -123,11 +123,11 @@ export const EmployeeFormModal: React.FC<EmployeeFormModalProps> = ({
     e.preventDefault();
     setError(null);
 
-    if (!formData.fullName || !formData.orgEmail || !formData.jobTitle) {
+    if (!formData.fullName || !formData.jobTitle) {
       setError(
         isRtl
-          ? "يرجى تعبئة الحقول الإلزامية: الاسم الكامل، البريد المؤسسي، والمسمى الوظيفي."
-          : "Please fill in required fields: Full Name, Organization Email, and Job Title.",
+          ? "يرجى تعبئة الحقول الإلزامية: الاسم الكامل والمسمى الوظيفي."
+          : "Please fill in required fields: Full Name and Job Title.",
       );
       return;
     }
@@ -295,11 +295,10 @@ export const EmployeeFormModal: React.FC<EmployeeFormModalProps> = ({
 
               <div>
                 <label className="block text-slate-400 mb-1">
-                  {t("field.orgEmail")} *
+                  {t("field.orgEmail")}
                 </label>
                 <input
                   type="email"
-                  required
                   value={formData.orgEmail || ""}
                   onChange={(e) => handleChange("orgEmail", e.target.value)}
                   placeholder="a.rashid@iqra.org"

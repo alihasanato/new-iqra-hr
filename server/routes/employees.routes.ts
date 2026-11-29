@@ -29,7 +29,7 @@ router.get('/', authenticate, (req: AuthenticatedRequest, res) => {
       e.id.toLowerCase().includes(q) ||
       e.jobTitle.toLowerCase().includes(q) ||
       e.section.toLowerCase().includes(q) ||
-      e.orgEmail.toLowerCase().includes(q)
+      (e.orgEmail || '').toLowerCase().includes(q)
     );
   }
 
@@ -53,6 +53,37 @@ router.get('/', authenticate, (req: AuthenticatedRequest, res) => {
       userRole: req.user?.role,
     },
   });
+});
+
+router.get("/reports", authenticate, requirePermission("employees:read"), (req: AuthenticatedRequest, res) => {
+  const from = typeof req.query.from === "string" ? req.query.from : "";
+  const to = typeof req.query.to === "string" ? req.query.to : "";
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(from) || !/^\d{4}-\d{2}-\d{2}$/.test(to) || from > to) {
+    res.status(400).json({ error: "Provide a valid date range." }); return;
+  }
+  const allowSensitive = canViewSensitive(req);
+  const newEmployees = db.getEmployees({ decryptSensitive: allowSensitive }).filter((employee) => {
+    const registered = (employee.createdAt || employee.workingStartDate || "").slice(0, 10);
+    return registered >= from && registered <= to;
+  });
+  const departedEmployees = db.getDepartedEmployees({ decryptSensitive: allowSensitive }).filter((employee) => {
+    const departed = employee.departureDate || "";
+    return departed >= from && departed <= to;
+  });
+  res.json({ newEmployees, departedEmployees, dateRange: { from, to } });
+});
+
+router.patch("/:id/departure", authenticate, requirePermission("employees:write"), (req: AuthenticatedRequest, res) => {
+  const employee = db.getRawEmployeeById(req.params.id);
+  const date = req.body?.departureDate;
+  if (!employee) { res.status(404).json({ error: "Employee not found." }); return; }
+  if (typeof date !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(Date.parse(`${date}T00:00:00Z`))) {
+    res.status(400).json({ error: "Provide a valid departure date." }); return;
+  }
+  db.archiveDepartedEmployee(employee, date);
+  db.deleteEmployee(employee.id);
+  db.logAudit({ actorId: req.user!.id, actorName: req.user!.fullName, actorRole: req.user!.role, action: "UPDATE", entityType: "Employee", entityId: employee.id, details: `Marked employee '${employee.fullName}' as departed on ${date}`, ipAddress: req.ip || "127.0.0.1" });
+  res.json({ success: true, departureDate: date });
 });
 
 // GET /api/employees/:id - Single employee
@@ -147,9 +178,30 @@ router.post('/verify-qr', (req, res) => {
 router.post('/', authenticate, requirePermission('employees:write'), (req: AuthenticatedRequest, res) => {
   const data = req.body;
 
-  if (!data.fullName || !data.orgEmail || !data.jobTitle) {
-    res.status(400).json({ error: 'Full name, Organization email, and Job title are required fields.' });
+  if (!data.fullName || !data.jobTitle) {
+    res.status(400).json({ error: 'Full name and Job title are required fields.' });
     return;
+  }
+
+  const annualVacationLimitDays =
+    data.annualVacationLimitDays === undefined
+      ? 21
+      : Number(data.annualVacationLimitDays);
+  if (
+    !Number.isInteger(annualVacationLimitDays) ||
+    annualVacationLimitDays < 0 ||
+    annualVacationLimitDays > 365
+  ) {
+    res.status(400).json({ error: 'Annual vacation days must be between 0 and 365.' });
+    return;
+  }
+
+  if (data.subProjectId) {
+    const project = db.getProjects().find((item) => item.id === data.projectId);
+    if (!project?.subProjects?.some((subProject) => subProject.id === data.subProjectId)) {
+      res.status(400).json({ error: "Select a sub-project that belongs to the selected project." });
+      return;
+    }
   }
 
   const qrToken = `IQRA-VERIFY-${crypto.randomBytes(6).toString('hex')}`;
@@ -157,7 +209,7 @@ router.post('/', authenticate, requirePermission('employees:write'), (req: Authe
   const newEmployee = db.addEmployee({
     fullName: data.fullName,
     personalEmail: data.personalEmail || '',
-    orgEmail: data.orgEmail,
+    orgEmail: data.orgEmail || '',
     phone: data.phone || '',
     gender: data.gender || 'Male',
     birthPlace: data.birthPlace || '',
@@ -166,10 +218,18 @@ router.post('/', authenticate, requirePermission('employees:write'), (req: Authe
     maritalStatus: data.maritalStatus || 'Single',
     weeklyWorkingDays: Number(data.weeklyWorkingDays) || 5,
     weeklyWorkingHours: Number(data.weeklyWorkingHours) || 40,
+    annualVacationLimitDays,
     workingHours: data.workingHours || '08:00 - 16:00',
     idNumber: data.idNumber || '',
     workingStartDate: data.workingStartDate || new Date().toISOString().split('T')[0],
     section: data.section || 'General Operations',
+    countryId: data.countryId || undefined,
+    country: data.country || '',
+    cityId: data.cityId || undefined,
+    officeId: data.officeId || undefined,
+    projectId: data.projectId || undefined,
+    subProjectId: data.subProjectId || undefined,
+    isManager: Boolean(data.isManager),
     officeProject: data.officeProject || 'Central HQ',
     workingPlace: data.workingPlace || 'HQ Campus',
     officeLocation: data.officeLocation || 'Main Building',
@@ -228,7 +288,45 @@ router.put('/:id', authenticate, requirePermission('employees:write'), (req: Aut
   }
 
   const updates = req.body;
+  if (updates.isManager !== undefined && typeof updates.isManager !== "boolean") {
+    res.status(400).json({ error: "Manager status must be a boolean." }); return;
+  }
+  if (updates.subProjectId === "") updates.subProjectId = undefined;
+  const projectId = updates.projectId ?? existingRaw.projectId;
+  const subProjectId =
+    updates.subProjectId === undefined &&
+    updates.projectId !== undefined &&
+    updates.projectId !== existingRaw.projectId
+      ? undefined
+      : updates.subProjectId ?? existingRaw.subProjectId;
+  if (subProjectId) {
+    const project = db.getProjects().find((item) => item.id === projectId);
+    if (!project?.subProjects?.some((subProject) => subProject.id === subProjectId)) {
+      res.status(400).json({ error: "Select a sub-project that belongs to the selected project." });
+      return;
+    }
+    updates.subProjectId = subProjectId;
+  } else if (updates.subProjectId !== undefined || updates.projectId !== undefined) {
+    updates.subProjectId = undefined;
+  }
+  if (updates.annualVacationLimitDays !== undefined) {
+    const annualVacationLimitDays = Number(updates.annualVacationLimitDays);
+    if (
+      !Number.isInteger(annualVacationLimitDays) ||
+      annualVacationLimitDays < 0 ||
+      annualVacationLimitDays > 365
+    ) {
+      res.status(400).json({ error: "Annual vacation days must be between 0 and 365." });
+      return;
+    }
+    updates.annualVacationLimitDays = annualVacationLimitDays;
+  }
   const allowSensitive = canViewSensitive(req);
+
+  if (!allowSensitive) {
+    delete updates.personalEmail;
+    delete updates.idNumber;
+  }
 
   // If user lacks permission to write salary, do not allow changing baseSalary
   if (updates.baseSalary !== undefined && !req.user!.permissions.includes('salary:write') && req.user!.role !== 'super_admin' && req.user!.role !== 'payroll_officer') {
@@ -239,6 +337,13 @@ router.put('/:id', authenticate, requirePermission('employees:write'), (req: Aut
   if (!updated) {
     res.status(500).json({ error: 'Failed to update employee' });
     return;
+  }
+
+  if (updated.status === "Terminated") {
+    const departureDate = typeof updates.departureDate === "string" && /^\d{4}-\d{2}-\d{2}$/.test(updates.departureDate)
+      ? updates.departureDate
+      : new Date().toISOString().slice(0, 10);
+    db.archiveDepartedEmployee(updated, departureDate);
   }
 
   // Record audit log

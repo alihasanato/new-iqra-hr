@@ -9,6 +9,7 @@ export interface ConfirmDialogProps {
   confirmLabel?: string;
   cancelLabel?: string;
   variant?: "danger" | "warning" | "info" | "success";
+  showConfirm?: boolean;
   onConfirm: () => void;
   onCancel: () => void;
 }
@@ -20,6 +21,7 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
   confirmLabel,
   cancelLabel,
   variant = "danger",
+  showConfirm = true,
   onConfirm,
   onCancel,
 }) => {
@@ -98,13 +100,15 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
           >
             {cancelLabel || t("action.cancel", "Cancel")}
           </button>
-          <button
-            type="button"
-            onClick={onConfirm}
-            className={`px-4 py-2 text-xs font-bold rounded-lg shadow-md transition-all ${confirmBtnColors[variant]}`}
-          >
-            {confirmLabel || t("action.confirm_delete", "Confirm")}
-          </button>
+          {showConfirm && (
+            <button
+              type="button"
+              onClick={onConfirm}
+              className={`px-4 py-2 text-xs font-bold rounded-lg shadow-md transition-all ${confirmBtnColors[variant]}`}
+            >
+              {confirmLabel || t("action.confirm_delete", "Confirm")}
+            </button>
+          )}
         </div>
       </div>
     </div>

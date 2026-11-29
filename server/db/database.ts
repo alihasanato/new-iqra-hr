@@ -47,6 +47,14 @@ export interface Employee {
   idNumber: string; // Encrypted at rest
   workingStartDate: string;
   section: string; // Department
+  countryId?: string;
+  country?: string;
+  cityId?: string;
+  city?: string;
+  officeId?: string;
+  projectId?: string;
+  subProjectId?: string;
+  isManager?: boolean;
   officeProject: string;
   workingPlace: string; // City-District
   officeLocation: string;
@@ -64,6 +72,7 @@ export interface Employee {
   jobDuties: string; // Comma-separated job duties list
   avatarUrl?: string;
   status: "Active" | "On Leave" | "Suspended" | "Terminated";
+  departureDate?: string;
   qrCodeToken: string;
   createdAt: string;
   updatedAt: string;
@@ -190,6 +199,44 @@ export interface VacationRequest {
   updatedAt?: string;
 }
 
+export interface ProjectCityAssignment {
+  cityId: string;
+  managerId: string;
+}
+
+export interface OrganizationSubProject {
+  id: string;
+  name: string;
+  managerId: string;
+}
+
+export interface OrganizationProject {
+  id: string;
+  name: string;
+  mainManagerId: string;
+  cityAssignments: ProjectCityAssignment[];
+  subProjects?: OrganizationSubProject[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface OrganizationOffice {
+  id: string;
+  name: string;
+}
+
+export interface OrganizationCity {
+  id: string;
+  name: string;
+  offices: OrganizationOffice[];
+}
+
+export interface OrganizationCountry {
+  id: string;
+  name: string;
+  cities: OrganizationCity[];
+}
+
 export interface AuditLog {
   id: string;
   timestamp: string;
@@ -223,6 +270,7 @@ export interface AuditLog {
 interface DatabaseSchema {
   users: User[];
   employees: Employee[];
+  departedEmployees: Employee[];
   assets: CustodyAsset[];
   categories: string[];
   brands: string[];
@@ -232,6 +280,8 @@ interface DatabaseSchema {
   payrollSettings: PayrollSettings;
   departmentPayrollSubmissions: DepartmentPayrollSubmission[];
   vacationRequests: VacationRequest[];
+  organization: OrganizationCountry[];
+  projects: OrganizationProject[];
   auditLogs: AuditLog[];
 }
 
@@ -277,6 +327,7 @@ class DatabaseEngine {
   private data: DatabaseSchema = {
     users: [],
     employees: [],
+    departedEmployees: [],
     assets: [],
     categories: [],
     brands: [],
@@ -286,6 +337,8 @@ class DatabaseEngine {
     payrollSettings: { advanceLimitPercentage: 30 },
     departmentPayrollSubmissions: [],
     vacationRequests: [],
+    organization: [],
+    projects: [],
     auditLogs: [],
   };
   private mongoClient?: MongoClient;
@@ -355,6 +408,9 @@ class DatabaseEngine {
       payrollSettings,
       departmentPayrollSubmissions,
       vacationRequests,
+      departedEmployees,
+      organization,
+      projects,
       auditLogs,
     ] = await Promise.all([
       this.loadRecords<User>("users"),
@@ -378,12 +434,18 @@ class DatabaseEngine {
         "departmentPayrollSubmissions",
       ),
       this.loadRecords<VacationRequest>("vacationRequests"),
+      this.loadRecords<Employee>("departedEmployees"),
+      this.mongoDatabase
+        .collection<MongoRecord & { countries: OrganizationCountry[] }>("settings")
+        .findOne({ _id: "organization" }),
+      this.loadRecords<OrganizationProject>("projects"),
       this.loadRecords<AuditLog>("auditLogs"),
     ]);
 
     this.data = {
       users,
       employees,
+      departedEmployees,
       assets,
       categories: categories.map((record) => record.value),
       brands: brands.map((record) => record.value),
@@ -395,6 +457,8 @@ class DatabaseEngine {
       },
       departmentPayrollSubmissions,
       vacationRequests,
+      organization: organization?.countries ?? [],
+      projects,
       auditLogs,
     };
     this.dirty = false;
@@ -457,6 +521,7 @@ class DatabaseEngine {
     await Promise.all([
       this.persistRecords("users", this.data.users),
       this.persistRecords("employees", this.data.employees),
+      this.persistRecords("departedEmployees", this.data.departedEmployees),
       this.persistRecords("assets", this.data.assets),
       this.persistRecords("attendance", this.data.attendance),
       this.persistRecords("salaries", this.data.salaries),
@@ -466,6 +531,7 @@ class DatabaseEngine {
         this.data.departmentPayrollSubmissions,
       ),
       this.persistRecords("vacationRequests", this.data.vacationRequests),
+      this.persistRecords("projects", this.data.projects),
       this.persistRecords("auditLogs", this.data.auditLogs),
       this.persistStringRecords("categories", this.data.categories),
       this.persistStringRecords("brands", this.data.brands),
@@ -482,6 +548,11 @@ class DatabaseEngine {
           },
           { upsert: true },
         ),
+      this.mongoDatabase.collection<MongoRecord & { countries: OrganizationCountry[] }>("settings").updateOne(
+        { _id: "organization" },
+        { $set: { countries: this.data.organization }, $setOnInsert: { _id: "organization" } },
+        { upsert: true },
+      ),
     ]);
     this.dirty = false;
   }
@@ -684,6 +755,24 @@ class DatabaseEngine {
     return this.data.users;
   }
 
+  public getOrganization(): OrganizationCountry[] {
+    return this.data.organization;
+  }
+
+  public saveOrganization(countries: OrganizationCountry[]): void {
+    this.data.organization = countries;
+    this.save();
+  }
+
+  public getProjects(): OrganizationProject[] {
+    return this.data.projects;
+  }
+
+  public saveProjects(projects: OrganizationProject[]): void {
+    this.data.projects = projects;
+    this.save();
+  }
+
   public getUserByUsername(username: string): User | undefined {
     return this.data.users.find(
       (u) => u.username.toLowerCase() === username.toLowerCase(),
@@ -752,6 +841,33 @@ class DatabaseEngine {
 
   public getRawEmployeeById(id: string): Employee | undefined {
     return this.data.employees.find((e) => e.id === id);
+  }
+
+  public getDepartedEmployees(options?: { decryptSensitive?: boolean }): Employee[] {
+    const decrypt = options?.decryptSensitive ?? false;
+    return this.data.departedEmployees.map((emp) => decrypt ? {
+      ...emp,
+      personalEmail: decryptField(emp.personalEmail),
+      idNumber: decryptField(emp.idNumber),
+      baseSalary: decryptField(emp.baseSalary),
+    } : {
+      ...emp,
+      personalEmail: emp.personalEmail.startsWith("enc:") ? "••••••@••••••.com" : emp.personalEmail,
+      idNumber: emp.idNumber.startsWith("enc:") ? "••••••••••" : emp.idNumber,
+      baseSalary: emp.baseSalary.startsWith("enc:") ? "•••••• (محجوب / Restricted)" : emp.baseSalary,
+    });
+  }
+
+  public archiveDepartedEmployee(employee: Employee, departureDate: string): void {
+    const existing = this.data.departedEmployees.find((record) => record.id === employee.id);
+    if (existing) {
+      existing.departureDate = departureDate;
+      existing.status = "Terminated";
+      existing.updatedAt = new Date().toISOString();
+    } else {
+      this.data.departedEmployees.push({ ...employee, departureDate, status: "Terminated", updatedAt: new Date().toISOString() });
+    }
+    this.save();
   }
 
   public setEmployeeVacationLimit(id: string, days: number): Employee | null {
@@ -854,7 +970,8 @@ class DatabaseEngine {
     const index = this.data.employees.findIndex((e) => e.id === id);
     if (index === -1) return false;
 
-    this.data.employees.splice(index, 1);
+    const [employee] = this.data.employees.splice(index, 1);
+    this.archiveDepartedEmployee(employee, new Date().toISOString().slice(0, 10));
     this.save();
     return true;
   }

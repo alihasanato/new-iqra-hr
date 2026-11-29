@@ -220,7 +220,7 @@ router.post(
         rowObj["Organization Email Address"] || rowObj["orgEmail"] || "";
       const jobTitle = rowObj["Job Title"] || rowObj["jobTitle"] || "";
 
-      if (!fullName /* || !orgEmail*/) {
+      if (!fullName) {
         errors.push(`Row ${i}: Skipped due to missing Full name.`);
         continue;
       }

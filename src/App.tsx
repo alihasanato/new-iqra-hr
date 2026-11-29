@@ -16,11 +16,13 @@ import { VacationView } from "./components/VacationView.js";
 import { SalaryView } from "./components/SalaryView.js";
 import { DepartmentPayrollView } from "./components/DepartmentPayrollView.js";
 import { AuditLogView } from "./components/AuditLogView.js";
+import { ReportsPage } from "./components/ReportsPage.js";
 import { ImportExportPage } from "./components/ImportExportPage.js";
 import { LoginPage } from "./components/LoginPage.js";
 import { UsersPage } from "./components/UsersPage.js";
+import { OrganizationPage } from "./components/OrganizationPage.js";
 import { ConfirmDialog } from "./components/ConfirmDialog.js";
-import { Employee } from "./types/index.js";
+import { Employee, OrganizationCountry, OrganizationManager, OrganizationProject } from "./types/index.js";
 
 function Dashboard() {
   const { authFetch, user } = useAuth();
@@ -30,6 +32,9 @@ function Dashboard() {
   // Navigation tab & page state
   const [activeTab, setActiveTab] = useState<ActiveTab>("employees");
   const [employees, setEmployees] = useState<Employee[]>([]);
+  const [organizationCountries, setOrganizationCountries] = useState<OrganizationCountry[]>([]);
+  const [organizationProjects, setOrganizationProjects] = useState<OrganizationProject[]>([]);
+  const [organizationManagers, setOrganizationManagers] = useState<OrganizationManager[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(true);
 
   // Dedicated Page Routing States (Replacing Modals with Pages)
@@ -89,8 +94,22 @@ function Dashboard() {
     }
   };
 
+  const fetchOrganization = async () => {
+    try {
+      const response = await authFetch("/api/organization");
+      if (!response.ok) return;
+      const data = await response.json();
+      setOrganizationCountries(data.countries ?? []);
+      setOrganizationProjects(data.projects ?? []);
+      setOrganizationManagers(data.managers ?? []);
+    } catch (error) {
+      console.error("Failed to load organization structure:", error);
+    }
+  };
+
   useEffect(() => {
     fetchEmployees();
+    void fetchOrganization();
   }, [user]);
 
   // Save / Update Employee
@@ -247,25 +266,25 @@ function Dashboard() {
       {/* Desktop Window Title Bar with Active Buttons & Theme Switcher */}
       <DesktopTitleBar />
 
-      {/* Top Navigation Bar adhering to Top Bar Contract */}
-      <Navigation
-        activeTab={computedActiveTab}
-        onSelectTab={handleSelectPrimaryTab}
-        onOpenCreateEmployee={() => {
-          setEditingEmployee(null); // null = Create Mode
-          setDetailEmployee(null);
-          setCustodyEmployee(null);
-          setCardEmployee(null);
-          setIsImportPageOpen(false);
-        }}
-        onOpenVerify={() => {
-          setVerifyTarget(null);
-          handleSelectPrimaryTab("verify");
-        }}
-      />
+      <div className="flex min-h-0 flex-1">
+        <Navigation
+          activeTab={computedActiveTab}
+          onSelectTab={handleSelectPrimaryTab}
+          onOpenCreateEmployee={() => {
+            setEditingEmployee(null); // null = Create Mode
+            setDetailEmployee(null);
+            setCustodyEmployee(null);
+            setCardEmployee(null);
+            setIsImportPageOpen(false);
+          }}
+          onOpenVerify={() => {
+            setVerifyTarget(null);
+            handleSelectPrimaryTab("verify");
+          }}
+        />
 
       {/* Main Content Viewport */}
-      <main className="flex-1 overflow-y-auto p-6 max-w-7xl mx-auto w-full">
+      <main className="min-w-0 flex-1 overflow-y-auto p-4 sm:p-6">
         {/* ======================================================== */}
         {/* FULL PAGE VIEWS (Replacing Modals with Dedicated Pages) */}
         {/* ======================================================== */}
@@ -294,6 +313,8 @@ function Dashboard() {
             employee={editingEmployee}
             onBack={() => setEditingEmployee(undefined)}
             onSave={handleSaveEmployee}
+            countries={organizationCountries}
+            projects={organizationProjects}
           />
         ) : custodyEmployee ? (
           /* 3. Full Custody Assets Management Page for Employee */
@@ -330,10 +351,14 @@ function Dashboard() {
             {activeTab === "employees" && (
               <EmployeeTable
                 employees={employees}
+                countries={organizationCountries}
+                projects={organizationProjects}
+                managers={organizationManagers}
                 isLoading={isLoading}
                 onViewEmployee={setDetailEmployee}
                 onEditEmployee={setEditingEmployee}
                 onDeleteEmployee={setEmployeeToDelete}
+                onRefresh={() => void fetchEmployees()}
                 onPrintCard={setCardEmployee}
                 onManageAssets={setCustodyEmployee}
                 onOpenImportModal={() => setIsImportPageOpen(true)}
@@ -365,7 +390,13 @@ function Dashboard() {
 
             {activeTab === "audit" && <AuditLogView />}
 
+            {activeTab === "reports" && <ReportsPage />}
+
             {activeTab === "users" && <UsersPage />}
+
+            {activeTab === "organization" && (
+              <OrganizationPage employees={employees} />
+            )}
 
             {activeTab === "verify" && (
               <QrVerificationPage
@@ -378,6 +409,7 @@ function Dashboard() {
           </>
         )}
       </main>
+      </div>
 
       {/* ======================================================== */}
       {/* CUSTOM THEMED CONFIRMATION MODALS (Kept & Themed)         */}

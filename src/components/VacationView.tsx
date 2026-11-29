@@ -1,9 +1,12 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { CalendarDays, Check, Clock, Plus, X } from "lucide-react";
+import { CalendarDays, Check, Clock, Plus, Search, X } from "lucide-react";
 import { Employee, VacationRequest } from "../types/index.js";
 import { useAuth } from "../context/AuthContext.js";
 import { useLanguage } from "../context/LanguageContext.js";
 import { SearchableSelect } from "./SearchableSelect.js";
+import { Pagination } from "./Pagination.js";
+import { usePagination } from "../hooks/usePagination.js";
+import { usePersistentState } from "../hooks/usePersistentState.js";
 
 interface VacationViewProps {
   employees: Employee[];
@@ -18,7 +21,26 @@ export const VacationView: React.FC<VacationViewProps> = ({
   const { t, isRtl } = useLanguage();
   const [requests, setRequests] = useState<VacationRequest[]>([]);
   const [isLoading, setIsLoading] = useState(true);
-  const [selectedYear, setSelectedYear] = useState(new Date().getFullYear());
+  const [selectedYear, setSelectedYear] = usePersistentState(
+    "iqra_hr.vacations.year",
+    new Date().getFullYear(),
+  );
+  const [employeePageSize, setEmployeePageSize] = usePersistentState(
+    "iqra_hr.vacations.employees.pageSize",
+    25,
+  );
+  const [requestPageSize, setRequestPageSize] = usePersistentState(
+    "iqra_hr.vacations.requests.pageSize",
+    25,
+  );
+  const [requestSearch, setRequestSearch] = usePersistentState(
+    "iqra_hr.vacations.requests.search",
+    "",
+  );
+  const [requestStatus, setRequestStatus] = usePersistentState(
+    "iqra_hr.vacations.requests.status",
+    "ALL",
+  );
   const [showRequestForm, setShowRequestForm] = useState(false);
   const [employeeId, setEmployeeId] = useState("");
   const [startDate, setStartDate] = useState("");
@@ -55,6 +77,28 @@ export const VacationView: React.FC<VacationViewProps> = ({
   const yearRequests = useMemo(
     () => requests.filter((request) => request.year === selectedYear),
     [requests, selectedYear],
+  );
+  const filteredYearRequests = yearRequests.filter((request) => {
+    const query = requestSearch.trim().toLowerCase();
+    const matchesSearch =
+      !query ||
+      request.employeeName.toLowerCase().includes(query) ||
+      request.employeeId.toLowerCase().includes(query) ||
+      request.reason.toLowerCase().includes(query);
+    return (
+      matchesSearch &&
+      (requestStatus === "ALL" || request.status === requestStatus)
+    );
+  });
+  const employeePagination = usePagination(
+    employees,
+    employeePageSize,
+    String(employees.length),
+  );
+  const requestPagination = usePagination(
+    filteredYearRequests,
+    requestPageSize,
+    JSON.stringify([selectedYear, requestSearch, requestStatus]),
   );
 
   const getUsedDays = (id: string) =>
@@ -295,7 +339,7 @@ export const VacationView: React.FC<VacationViewProps> = ({
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-              {employees.map((employee) => {
+              {employeePagination.pageItems.map((employee) => {
                 const defaultLimit = employee.annualVacationLimitDays ?? 21;
                 const editedLimit = Number(
                   limitInputs[employee.id] ?? defaultLimit,
@@ -361,11 +405,45 @@ export const VacationView: React.FC<VacationViewProps> = ({
             </tbody>
           </table>
         </div>
+        <Pagination
+          currentPage={employeePagination.currentPage}
+          pageSize={employeePageSize}
+          totalItems={employees.length}
+          totalPages={employeePagination.totalPages}
+          onPageChange={employeePagination.setCurrentPage}
+          onPageSizeChange={setEmployeePageSize}
+        />
       </section>
 
       <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden shadow-sm">
         <div className="px-4 py-3 border-b border-slate-200 dark:border-slate-800 font-bold text-sm">
           {isRtl ? "طلبات الإجازة" : "Vacation requests"}
+        </div>
+        <div className="flex flex-wrap items-center gap-2 border-b border-slate-200 p-3 dark:border-slate-800">
+          <div className="relative min-w-[220px] flex-1">
+            <Search
+              className={`absolute ${isRtl ? "right-3" : "left-3"} top-2.5 h-4 w-4 text-slate-400`}
+            />
+            <input
+              type="search"
+              value={requestSearch}
+              onChange={(event) => setRequestSearch(event.target.value)}
+              placeholder={
+                isRtl ? "ابحث بالاسم أو السبب..." : "Search employee or reason..."
+              }
+              className={`w-full rounded-lg border border-slate-200 bg-slate-50 py-1.5 text-xs dark:border-slate-700 dark:bg-slate-950 ${isRtl ? "pl-3 pr-9" : "pl-9 pr-3"}`}
+            />
+          </div>
+          <select
+            value={requestStatus}
+            onChange={(event) => setRequestStatus(event.target.value)}
+            className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs dark:border-slate-700 dark:bg-slate-950"
+          >
+            <option value="ALL">{isRtl ? "جميع الحالات" : "All statuses"}</option>
+            <option value="Pending">{isRtl ? "قيد الانتظار" : "Pending"}</option>
+            <option value="Approved">{isRtl ? "مقبول" : "Approved"}</option>
+            <option value="Rejected">{isRtl ? "مرفوض" : "Rejected"}</option>
+          </select>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
@@ -390,8 +468,8 @@ export const VacationView: React.FC<VacationViewProps> = ({
                     {isRtl ? "جاري التحميل..." : "Loading..."}
                   </td>
                 </tr>
-              ) : yearRequests.length ? (
-                yearRequests.map((request) => (
+              ) : filteredYearRequests.length ? (
+                requestPagination.pageItems.map((request) => (
                   <tr key={request.id}>
                     <td className="px-4 py-3 font-semibold">
                       {request.employeeName}
@@ -447,6 +525,14 @@ export const VacationView: React.FC<VacationViewProps> = ({
             </tbody>
           </table>
         </div>
+        <Pagination
+          currentPage={requestPagination.currentPage}
+          pageSize={requestPageSize}
+          totalItems={filteredYearRequests.length}
+          totalPages={requestPagination.totalPages}
+          onPageChange={requestPagination.setCurrentPage}
+          onPageSizeChange={setRequestPageSize}
+        />
       </section>
     </div>
   );

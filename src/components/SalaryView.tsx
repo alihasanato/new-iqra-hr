@@ -13,12 +13,16 @@ import {
   Award,
   MinusCircle,
   Receipt,
+  Search,
 } from "lucide-react";
 import { SalaryRecord, Employee } from "../types/index.js";
 import { useAuth } from "../context/AuthContext.js";
 import { useLanguage } from "../context/LanguageContext.js";
 import { SearchableSelect } from "./SearchableSelect.js";
 import { AdvancePaymentsModal } from "./AdvancePaymentsModal.js";
+import { Pagination } from "./Pagination.js";
+import { usePagination } from "../hooks/usePagination.js";
+import { usePersistentState } from "../hooks/usePersistentState.js";
 
 interface SalaryViewProps {
   employees: Employee[];
@@ -72,6 +76,18 @@ export const SalaryView: React.FC<SalaryViewProps> = ({ employees }) => {
   const { t, isRtl } = useLanguage();
   const [salaries, setSalaries] = useState<SalaryRecord[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [salarySearch, setSalarySearch] = usePersistentState(
+    "iqra_hr.salary.search",
+    "",
+  );
+  const [salaryStatus, setSalaryStatus] = usePersistentState(
+    "iqra_hr.salary.status",
+    "ALL",
+  );
+  const [salaryPageSize, setSalaryPageSize] = usePersistentState(
+    "iqra_hr.salary.pageSize",
+    25,
+  );
   const [showAddForm, setShowAddForm] = useState(false);
   const [showAdvanceModal, setShowAdvanceModal] = useState(false);
   const [activePayslip, setActivePayslip] = useState<SalaryRecord | null>(null);
@@ -107,6 +123,29 @@ export const SalaryView: React.FC<SalaryViewProps> = ({ employees }) => {
   const [formCurrency, setFormCurrency] = useState("USD");
   const [formStatus, setFormStatus] = useState<"Paid" | "Pending">("Paid");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const filteredSalaries = salaries.filter((salary) => {
+    const query = salarySearch.trim().toLowerCase();
+    const matchesSearch =
+      !query ||
+      salary.employeeName.toLowerCase().includes(query) ||
+      salary.employeeId.toLowerCase().includes(query) ||
+      salary.id.toLowerCase().includes(query) ||
+      salary.payPeriod.toLowerCase().includes(query);
+    const matchesStatus =
+      salaryStatus === "ALL" ||
+      (salary.paymentStatus || "Paid") === salaryStatus;
+    return matchesSearch && matchesStatus;
+  });
+  const {
+    currentPage: salaryPage,
+    setCurrentPage: setSalaryPage,
+    totalPages: salaryTotalPages,
+    pageItems: salaryPageItems,
+  } = usePagination(
+    filteredSalaries,
+    salaryPageSize,
+    JSON.stringify([salarySearch, salaryStatus]),
+  );
 
   // Automatically calculated Total
   const computedTotal = useMemo(() => {
@@ -989,6 +1028,31 @@ export const SalaryView: React.FC<SalaryViewProps> = ({ employees }) => {
         />
       )}
 
+      {/* Salary Search and Filters */}
+      <div className="flex flex-wrap items-center gap-2 rounded-xl border border-slate-200 bg-white p-3 dark:border-slate-800 dark:bg-slate-900/60">
+        <div className="relative min-w-[220px] flex-1">
+          <Search
+            className={`absolute ${isRtl ? "right-3" : "left-3"} top-2.5 h-4 w-4 text-slate-400`}
+          />
+          <input
+            type="search"
+            value={salarySearch}
+            onChange={(event) => setSalarySearch(event.target.value)}
+            placeholder={isRtl ? "ابحث بالاسم أو الفترة أو الرمز..." : "Search by employee, voucher, or period..."}
+            className={`w-full rounded-lg border border-slate-200 bg-slate-50 py-1.5 text-xs text-slate-900 dark:border-slate-800 dark:bg-slate-950 dark:text-slate-100 ${isRtl ? "pl-3 pr-9" : "pl-9 pr-3"}`}
+          />
+        </div>
+        <select
+          value={salaryStatus}
+          onChange={(event) => setSalaryStatus(event.target.value)}
+          className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs dark:border-slate-800 dark:bg-slate-950"
+        >
+          <option value="ALL">{isRtl ? "جميع الحالات" : "All statuses"}</option>
+          <option value="Paid">{isRtl ? "مدفوع" : "Paid"}</option>
+          <option value="Pending">{isRtl ? "قيد الانتظار" : "Pending"}</option>
+        </select>
+      </div>
+
       {/* Salaries Grid Table */}
       <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden shadow-sm transition-colors">
         <div className="overflow-x-auto">
@@ -1029,14 +1093,14 @@ export const SalaryView: React.FC<SalaryViewProps> = ({ employees }) => {
                     جاري فك تشفير مسيرات الرواتب...
                   </td>
                 </tr>
-              ) : salaries.length === 0 ? (
+              ) : filteredSalaries.length === 0 ? (
                 <tr>
                   <td colSpan={13} className="py-8 text-center text-slate-500">
                     لا توجد مسيرات رواتب مسجلة حتى الآن.
                   </td>
                 </tr>
               ) : (
-                salaries.map((sal) => {
+                salaryPageItems.map((sal) => {
                   const sBase = Number(sal.baseSalary) || 0;
                   const sBonus = Number(sal.financialBonus) || 0;
                   const sResp = Number(sal.responsibilityAllowance) || 0;
@@ -1114,6 +1178,14 @@ export const SalaryView: React.FC<SalaryViewProps> = ({ employees }) => {
             </tbody>
           </table>
         </div>
+        <Pagination
+          currentPage={salaryPage}
+          pageSize={salaryPageSize}
+          totalItems={filteredSalaries.length}
+          totalPages={salaryTotalPages}
+          onPageChange={setSalaryPage}
+          onPageSizeChange={setSalaryPageSize}
+        />
       </div>
     </div>
   );

@@ -12,15 +12,31 @@ import {
 import { AuditLog } from "../types/index.js";
 import { useAuth } from "../context/AuthContext.js";
 import { useLanguage } from "../context/LanguageContext.js";
+import { Pagination } from "./Pagination.js";
+import { usePagination } from "../hooks/usePagination.js";
+import { usePersistentState } from "../hooks/usePersistentState.js";
 
 export const AuditLogView: React.FC = () => {
   const { authFetch } = useAuth();
   const { t, isRtl } = useLanguage();
   const [logs, setLogs] = useState<AuditLog[]>([]);
   const [isLoading, setIsLoading] = useState(true);
-  const [searchTerm, setSearchTerm] = useState("");
-  const [filterAction, setFilterAction] = useState("ALL");
-  const [filterEntity, setFilterEntity] = useState("ALL");
+  const [searchTerm, setSearchTerm] = usePersistentState(
+    "iqra_hr.audit.search",
+    "",
+  );
+  const [filterAction, setFilterAction] = usePersistentState(
+    "iqra_hr.audit.action",
+    "ALL",
+  );
+  const [filterEntity, setFilterEntity] = usePersistentState(
+    "iqra_hr.audit.entity",
+    "ALL",
+  );
+  const [pageSize, setPageSize] = usePersistentState(
+    "iqra_hr.audit.pageSize",
+    25,
+  );
   const [activeDiffLog, setActiveDiffLog] = useState<AuditLog | null>(null);
 
   // Integrity Check State
@@ -74,6 +90,12 @@ export const AuditLogView: React.FC = () => {
 
     return matchesSearch && matchesAction && matchesEntity;
   });
+  const { currentPage, setCurrentPage, totalPages, pageItems } =
+    usePagination(
+      filteredLogs,
+      pageSize,
+      JSON.stringify([searchTerm, filterAction, filterEntity]),
+    );
 
   const handleExportJson = () => {
     const blob = new Blob([JSON.stringify(logs, null, 2)], {
@@ -318,7 +340,7 @@ export const AuditLogView: React.FC = () => {
                   </td>
                 </tr>
               ) : (
-                filteredLogs.map((log) => {
+                pageItems.map((log) => {
                   const isCreate =
                     log.action.includes("CREATE") ||
                     log.action.includes("ASSIGN") ||
@@ -377,6 +399,14 @@ export const AuditLogView: React.FC = () => {
             </tbody>
           </table>
         </div>
+        <Pagination
+          currentPage={currentPage}
+          pageSize={pageSize}
+          totalItems={filteredLogs.length}
+          totalPages={totalPages}
+          onPageChange={setCurrentPage}
+          onPageSizeChange={setPageSize}
+        />
       </div>
     </div>
   );
