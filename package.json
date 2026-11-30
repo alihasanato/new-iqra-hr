@@ -1,7 +1,7 @@
 {
   "name": "Iqra-HR-portal",
   "private": true,
-  "version": "0.6.2",
+  "version": "0.6.4",
   "description": "IQRA HR Portal",
   "author": "devKaiHa",
   "main": "electron/main.cjs",
