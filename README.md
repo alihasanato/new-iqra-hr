@@ -39,3 +39,21 @@ account is created; it is not needed for an already-initialized database.
 Keep `.env` private and do not commit MongoDB credentials. The existing local
 JSON database is not imported; the MongoDB database starts with the standard
 administrator account and asset lookup lists.
+
+## Desktop app updates
+
+The Electron app checks the public GitHub Releases page for updates on startup.
+Users can also select **Check for updates** in the title bar, download an
+available version, and restart to install it. The update replaces application
+files only; the MongoDB configuration in Electron's user-data folder is kept.
+
+The first release containing the updater is version 0.6.0. Users on older
+versions must install its setup file once; subsequent stable releases install
+through the app.
+
+To publish a release, update the version in `package.json`, create and push a
+matching `v<version>` tag, and run `npm run electron:publish` with a GitHub
+`GH_TOKEN` available in the publishing environment. The command uploads the
+Windows installer and update metadata to the configured public GitHub
+repository. Never put the token in source code or the installed app. Keep
+releases backward-compatible with the existing MongoDB data and deployment.

@@ -18,7 +18,7 @@ import {
   Banknote,
   UserRoundCheck,
 } from "lucide-react";
-import { Employee, OrganizationCountry, OrganizationManager, OrganizationProject } from "../types/index.js";
+import { Employee, OrganizationCountry, OrganizationManager, OrganizationProject, OrganizationSubProject } from "../types/index.js";
 import { useAuth } from "../context/AuthContext.js";
 import { useLanguage } from "../context/LanguageContext.js";
 import { SearchableSelect } from "./SearchableSelect.js";
@@ -115,7 +115,13 @@ export const EmployeeTable: React.FC<EmployeeTableProps> = ({
         cityId: city.id,
       })),
     );
-  const managerIds = new Set(projects.flatMap((project) => [project.mainManagerId, ...project.cityAssignments.map((assignment) => assignment.managerId), ...(project.subProjects ?? []).map((subProject) => subProject.managerId)]));
+  const collectProjectManagerIds = (items: typeof projects[number]["subProjects"] = []): string[] =>
+    (items ?? []).flatMap((item) => [item.managerId, ...collectProjectManagerIds(item.children)]);
+  const managerIds = new Set(projects.flatMap((project) => [
+    project.mainManagerId,
+    ...project.cityAssignments.map((assignment) => assignment.managerId),
+    ...collectProjectManagerIds(project.subProjects),
+  ]));
   const managerOptions = managers.filter((manager) => managerIds.has(manager.id));
   const departments = Array.from(new Set(employees.map((employee) => employee.section).filter(Boolean)));
 
@@ -176,7 +182,11 @@ export const EmployeeTable: React.FC<EmployeeTableProps> = ({
       emp.officeId === selectedOffice ||
       selectedOfficeOption?.name === emp.officeLocation;
     const matchingProject = projects.find((project) => project.id === emp.projectId || project.name === emp.officeProject);
-    const assignedSubProject = matchingProject?.subProjects?.find((subProject) => subProject.id === emp.subProjectId);
+    const flattenProjectLevels = (items: OrganizationSubProject[] = []): OrganizationSubProject[] =>
+      items.flatMap((item) => [item, ...flattenProjectLevels(item.children ?? [])]);
+    const assignedSubProject = matchingProject
+      ? flattenProjectLevels(matchingProject.subProjects).find((subProject) => subProject.id === emp.subProjectId)
+      : undefined;
     const matchesProject = selectedProject === "ALL" || matchingProject?.id === selectedProject;
     const matchesManager =
       selectedManager === "ALL" ||

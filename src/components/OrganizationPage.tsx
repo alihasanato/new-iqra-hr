@@ -19,6 +19,7 @@ import type {
   OrganizationManager,
   OrganizationOffice,
   OrganizationProject,
+  OrganizationSubProject,
 } from "../types/index.js";
 
 const box =
@@ -511,14 +512,15 @@ const ProjectsManager: React.FC<ProjectsManagerProps> = ({
   const updateSubProject = (
     subProjectId: string,
     update: { name?: string; managerId?: string },
-  ) =>
-    updateEditor({
-      subProjects: (editor?.subProjects ?? []).map((subProject) =>
-        subProject.id === subProjectId
-          ? { ...subProject, ...update }
-          : subProject,
-      ),
-    });
+  ) => {
+    const updateRecursive = (items: OrganizationSubProject[]): OrganizationSubProject[] =>
+      items.map((item) =>
+        item.id === subProjectId
+          ? { ...item, ...update }
+          : { ...item, children: updateRecursive(item.children ?? []) },
+      );
+    updateEditor({ subProjects: updateRecursive(editor?.subProjects ?? []) });
+  };
 
   const saveProjectList = async (nextProjects: OrganizationProject[]) => {
     const response = await authFetch("/api/organization/projects", {
@@ -535,13 +537,19 @@ const ProjectsManager: React.FC<ProjectsManagerProps> = ({
 
   const saveEditor = async () => {
     if (!editor) return;
+    const validateLevels = (items: OrganizationSubProject[], level: number): boolean =>
+      level <= 3 &&
+      items.every(
+        (item) =>
+          Boolean(item.name.trim()) &&
+          Boolean(item.managerId) &&
+          validateLevels(item.children ?? [], level + 1),
+      );
     if (
       !editor.name.trim() ||
       !editor.mainManagerId ||
       editor.cityAssignments.some((assignment) => !assignment.managerId) ||
-      (editor.subProjects ?? []).some(
-        (subProject) => !subProject.name.trim() || !subProject.managerId,
-      )
+      !validateLevels(editor.subProjects ?? [], 2)
     ) {
       setError(t("org.project_validation"));
       return;
@@ -599,15 +607,12 @@ const ProjectsManager: React.FC<ProjectsManagerProps> = ({
       return;
     }
     if (deleteTarget.kind === "subproject") {
+      const removeRecursive = (items: OrganizationSubProject[]): OrganizationSubProject[] =>
+        items
+          .filter((item) => item.id !== deleteTarget.subProjectId)
+          .map((item) => ({ ...item, children: removeRecursive(item.children ?? []) }));
       setEditor((current) =>
-        current
-          ? {
-              ...current,
-              subProjects: (current.subProjects ?? []).filter(
-                (subProject) => subProject.id !== deleteTarget.subProjectId,
-              ),
-            }
-          : current,
+        current ? { ...current, subProjects: removeRecursive(current.subProjects ?? []) } : current,
       );
       setDeleteTarget(null);
       return;
@@ -648,6 +653,73 @@ const ProjectsManager: React.FC<ProjectsManagerProps> = ({
       ],
     });
   };
+
+  const addChildLevel = (parentId: string) => {
+    const addRecursive = (items: OrganizationSubProject[]): OrganizationSubProject[] =>
+      items.map((item) =>
+        item.id === parentId
+          ? { ...item, children: [...(item.children ?? []), { id: makeId(), name: "", managerId: "" }] }
+          : { ...item, children: addRecursive(item.children ?? []) },
+      );
+    updateEditor({ subProjects: addRecursive(editor?.subProjects ?? []) });
+  };
+
+  const renderProjectLevels = (items: OrganizationSubProject[], level: number): React.ReactNode =>
+    items.map((item) => (
+      <div
+        key={item.id}
+        className="space-y-3 rounded-lg bg-slate-50 p-3 dark:bg-slate-950"
+        style={{ marginInlineStart: level > 2 ? "1rem" : undefined }}
+      >
+        <div className="grid items-end gap-3 sm:grid-cols-[1fr_1fr_auto]">
+          <label className="space-y-1 text-xs font-semibold">
+            {level === 2 ? t("org.subproject") : t("org.subproject")}
+            <input
+              className={input}
+              disabled={!canManage}
+              value={item.name}
+              placeholder={t("org.subproject_placeholder")}
+              onChange={(event) => updateSubProject(item.id, { name: event.target.value })}
+            />
+          </label>
+          <label className="space-y-1 text-xs font-semibold">
+            {t("org.manager")}
+            <select
+              className={input}
+              disabled={!canManage}
+              value={item.managerId}
+              onChange={(event) => updateSubProject(item.id, { managerId: event.target.value })}
+            >
+              <option value="">{t("org.select_manager")}</option>
+              {managers.map((manager) => (
+                <option key={manager.id} value={manager.id}>{manager.fullName}</option>
+              ))}
+            </select>
+          </label>
+          {canManage && (
+            <button
+              onClick={() => setDeleteTarget({ kind: "subproject", project: editor!, subProjectId: item.id, subProjectName: item.name })}
+              aria-label={`${t("org.remove_subproject")}: ${item.name}`}
+              className="rounded-lg p-2 text-rose-600 hover:bg-rose-50"
+            >
+              <Trash2 className="h-4 w-4" />
+            </button>
+          )}
+        </div>
+        {level < 3 && canManage && (
+          <button
+            onClick={() => addChildLevel(item.id)}
+            className="text-xs font-semibold text-cyan-700 dark:text-cyan-300"
+          >
+            <Plus className="me-1 inline h-4 w-4" />
+            {t("org.add_subproject")}
+          </button>
+        )}
+        {(item.children ?? []).length > 0 && (
+          <div className="space-y-2">{renderProjectLevels(item.children ?? [], level + 1)}</div>
+        )}
+      </div>
+    ));
 
   return (
     <div className="space-y-4">
@@ -729,6 +801,16 @@ const ProjectsManager: React.FC<ProjectsManagerProps> = ({
                               <span className="ms-2 text-slate-500">
                                 · {managerName(subProject.managerId)}
                               </span>
+                              {(subProject.children ?? []).length > 0 && (
+                                <ul className="mt-2 space-y-1 border-s border-slate-300 ps-3 dark:border-slate-700">
+                                  {subProject.children?.map((child) => (
+                                    <li key={child.id}>
+                                      {child.name}
+                                      <span className="ms-2 text-slate-500">· {managerName(child.managerId)}</span>
+                                    </li>
+                                  ))}
+                                </ul>
+                              )}
                             </li>
                           ))}
                         </ul>
@@ -852,63 +934,9 @@ const ProjectsManager: React.FC<ProjectsManagerProps> = ({
                 </button>
               )}
             </div>
-            {(editor.subProjects ?? []).map((subProject) => (
-              <div
-                key={subProject.id}
-                className="grid items-end gap-3 rounded-lg bg-slate-50 p-3 dark:bg-slate-950 sm:grid-cols-[1fr_1fr_auto]"
-              >
-                <label className="space-y-1 text-xs font-semibold">
-                  {t("org.subproject")}
-                  <input
-                    className={input}
-                    disabled={!canManage}
-                    value={subProject.name}
-                    placeholder={t("org.subproject_placeholder")}
-                    onChange={(event) =>
-                      updateSubProject(subProject.id, {
-                        name: event.target.value,
-                      })
-                    }
-                  />
-                </label>
-                <label className="space-y-1 text-xs font-semibold">
-                  {t("org.manager")}
-                  <select
-                    className={input}
-                    disabled={!canManage}
-                    value={subProject.managerId}
-                    onChange={(event) =>
-                      updateSubProject(subProject.id, {
-                        managerId: event.target.value,
-                      })
-                    }
-                  >
-                    <option value="">{t("org.select_manager")}</option>
-                    {managers.map((manager) => (
-                      <option key={manager.id} value={manager.id}>
-                        {manager.fullName}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                {canManage && (
-                  <button
-                    onClick={() =>
-                      setDeleteTarget({
-                        kind: "subproject",
-                        project: editor,
-                        subProjectId: subProject.id,
-                        subProjectName: subProject.name,
-                      })
-                    }
-                    aria-label={`${t("org.remove_subproject")}: ${subProject.name}`}
-                    className="rounded-lg p-2 text-rose-600 hover:bg-rose-50"
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </button>
-                )}
-              </div>
-            ))}
+            <div className="space-y-3">
+              {renderProjectLevels(editor.subProjects ?? [], 2)}
+            </div>
             {(editor.subProjects ?? []).length === 0 && (
               <p className="text-xs text-slate-500">{t("org.no_subprojects")}</p>
             )}

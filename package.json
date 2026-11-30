@@ -1,7 +1,7 @@
 {
   "name": "Iqra-HR-portal",
   "private": true,
-  "version": "0.5.8",
+  "version": "0.6.2",
   "description": "IQRA HR Portal",
   "author": "devKaiHa",
   "main": "electron/main.cjs",
@@ -14,7 +14,9 @@
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit",
     "electron:dev": "electron electron/main.cjs",
-    "electron:build": "npm run build -- --outDir app-build && esbuild server.ts --bundle --platform=node --format=cjs --packages=external --outfile=app-build/server.cjs && electron-builder --win nsis"
+    "electron:prepare": "npm run build -- --outDir app-build && esbuild server.ts --bundle --platform=node --format=cjs --packages=external --outfile=app-build/server.cjs",
+    "electron:build": "npm run electron:prepare && electron-builder --win nsis --publish never",
+    "electron:publish": "npm run electron:prepare && electron-builder --win nsis --publish always"
   },
   "build": {
     "appId": "org.iqracharity.hr-portal",
@@ -29,6 +31,12 @@
     ],
     "win": {
       "target": "nsis"
+    },
+    "publish": {
+      "provider": "github",
+      "owner": "alihasanato",
+      "repo": "new-iqra-hr",
+      "releaseType": "release"
     }
   },
   "dependencies": {
@@ -40,6 +48,7 @@
     "@vitejs/plugin-react": "^6.1.1",
     "bcryptjs": "^3.0.3",
     "dotenv": "^17.2.3",
+    "electron-updater": "^6.8.11",
     "express": "^4.21.2",
     "jsonwebtoken": "^9.0.3",
     "lucide-react": "^0.546.0",

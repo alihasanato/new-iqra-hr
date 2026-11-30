@@ -1,6 +1,8 @@
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
+  CheckCircle2,
   Database,
+  Download,
   Lock,
   Shield,
   Globe,
@@ -11,11 +13,35 @@ import {
   Maximize2,
   Square,
   LogOut,
+  RefreshCw,
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext.js";
 import { useLanguage } from "../context/LanguageContext.js";
 import { useTheme } from "../context/ThemeContext.js";
 import { ConfirmDialog } from "./ConfirmDialog.js";
+
+type UpdateStatus = {
+  state:
+    | "idle"
+    | "checking"
+    | "available"
+    | "not-available"
+    | "downloading"
+    | "downloaded"
+    | "error";
+  version?: string;
+  percent?: number;
+  message?: string;
+};
+
+interface ElectronUpdateAPI {
+  getVersion?: () => Promise<string>;
+  getUpdateStatus?: () => Promise<UpdateStatus>;
+  checkForUpdates?: () => Promise<UpdateStatus>;
+  downloadUpdate?: () => Promise<unknown>;
+  installUpdate?: () => Promise<void>;
+  onUpdateStatus?: (callback: (status: UpdateStatus) => void) => () => void;
+}
 
 export const DesktopTitleBar: React.FC = () => {
   const { user, logout } = useAuth();
@@ -23,6 +49,105 @@ export const DesktopTitleBar: React.FC = () => {
   const { theme, isDark, toggleTheme } = useTheme();
   const [isCloseConfirmOpen, setIsCloseConfirmOpen] = useState(false);
   const [isMinimizedDock, setIsMinimizedDock] = useState(false);
+  const [updateStatus, setUpdateStatus] = useState<UpdateStatus>({
+    state: "idle",
+  });
+  const [isUpdateDialogOpen, setIsUpdateDialogOpen] = useState(false);
+  const [appVersion, setAppVersion] = useState("");
+  const manualCheckRef = useRef(false);
+  const electronUpdateAPI = (
+    window as Window & { electronAPI?: ElectronUpdateAPI }
+  ).electronAPI;
+
+  useEffect(() => {
+    if (!electronUpdateAPI) return;
+    let active = true;
+    const unsubscribe = electronUpdateAPI.onUpdateStatus?.((status) => {
+      if (!active) return;
+      setUpdateStatus(status);
+      if (
+        status.state === "available" ||
+        status.state === "downloading" ||
+        status.state === "downloaded" ||
+        (manualCheckRef.current &&
+          (status.state === "not-available" || status.state === "error"))
+      ) {
+        setIsUpdateDialogOpen(true);
+      }
+      if (status.state === "not-available" || status.state === "error") {
+        manualCheckRef.current = false;
+      }
+    });
+
+    electronUpdateAPI
+      .getVersion?.()
+      .then((version) => {
+        if (active) setAppVersion(version);
+      })
+      .catch((error: unknown) =>
+        console.error("Could not read application version:", error),
+      );
+    electronUpdateAPI
+      .getUpdateStatus?.()
+      .then((status) => {
+        if (active) setUpdateStatus(status);
+      })
+      .catch((error: unknown) =>
+        console.error("Could not read update status:", error),
+      );
+
+    return () => {
+      active = false;
+      unsubscribe?.();
+    };
+  }, [electronUpdateAPI]);
+
+  const checkForUpdates = () => {
+    if (!electronUpdateAPI?.checkForUpdates) return;
+    manualCheckRef.current = true;
+    setUpdateStatus({ state: "checking" });
+    setIsUpdateDialogOpen(true);
+    electronUpdateAPI.checkForUpdates().catch((error: unknown) => {
+      const message =
+        error instanceof Error ? error.message : t("update.error");
+      setUpdateStatus({ state: "error", message });
+    });
+  };
+
+  const downloadUpdate = () => {
+    electronUpdateAPI?.downloadUpdate?.().catch((error: unknown) => {
+      const message =
+        error instanceof Error ? error.message : t("update.error");
+      setUpdateStatus({ state: "error", message });
+    });
+  };
+
+  const installUpdate = () => {
+    electronUpdateAPI?.installUpdate?.().catch((error: unknown) => {
+      const message =
+        error instanceof Error ? error.message : t("update.error");
+      setUpdateStatus({ state: "error", message });
+    });
+  };
+
+  const updateHeading = () => {
+    switch (updateStatus.state) {
+      case "checking":
+        return t("update.checking");
+      case "available":
+        return t("update.available");
+      case "downloading":
+        return t("update.downloading");
+      case "downloaded":
+        return t("update.downloaded");
+      case "not-available":
+        return t("update.current");
+      case "error":
+        return t("update.error");
+      default:
+        return t("update.title");
+    }
+  };
 
   // Window control actions
   const handleClose = () => {
@@ -114,9 +239,26 @@ export const DesktopTitleBar: React.FC = () => {
               <span>{t("app.desktop")}</span>
             </span>
             <span className="text-[10px] text-slate-500 font-mono">
-              {t("app.version")}
+              {appVersion ? `v${appVersion}` : t("app.version")}
             </span>
           </div>
+          {electronUpdateAPI && (
+            <button
+              type="button"
+              onClick={checkForUpdates}
+              disabled={updateStatus.state === "checking"}
+              className="flex items-center gap-1 rounded border border-slate-200 bg-white px-2 py-1 text-[11px] font-medium text-slate-700 transition-colors hover:border-cyan-500 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300 disabled:opacity-50"
+              title={t("update.check")}
+              aria-label={t("update.check")}
+            >
+              <RefreshCw
+                className={`h-3.5 w-3.5 text-cyan-600 dark:text-cyan-400 ${
+                  updateStatus.state === "checking" ? "animate-spin" : ""
+                }`}
+              />
+              <span className="hidden md:inline">{t("update.check")}</span>
+            </button>
+          )}
 
           {/* Light / Dark Mode Toggle Button */}
           <button
@@ -217,6 +359,124 @@ export const DesktopTitleBar: React.FC = () => {
         }}
         onCancel={() => setIsCloseConfirmOpen(false)}
       />
+
+      {isUpdateDialogOpen && (
+        <div className="fixed inset-0 z-[110] flex items-center justify-center bg-slate-950/70 p-4 backdrop-blur-sm">
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="update-dialog-title"
+            className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 text-slate-800 shadow-2xl dark:border-slate-800 dark:bg-slate-900 dark:text-slate-100"
+            dir={isRtl ? "rtl" : "ltr"}
+          >
+            <div className="flex items-start gap-3">
+              <div className="rounded-xl bg-cyan-50 p-3 text-cyan-700 dark:bg-cyan-950/60 dark:text-cyan-300">
+                {updateStatus.state === "downloaded" ? (
+                  <CheckCircle2 className="h-5 w-5" />
+                ) : updateStatus.state === "checking" ||
+                  updateStatus.state === "downloading" ? (
+                  <RefreshCw className="h-5 w-5 animate-spin" />
+                ) : (
+                  <Download className="h-5 w-5" />
+                )}
+              </div>
+              <div className="min-w-0 flex-1">
+                <h2
+                  id="update-dialog-title"
+                  className="text-base font-bold"
+                >
+                  {updateHeading()}
+                </h2>
+                <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+                  {updateStatus.state === "available"
+                    ? t("update.available_message", "Version {version} is ready to download.").replace(
+                        "{version}",
+                        updateStatus.version || "",
+                      )
+                    : updateStatus.state === "downloading"
+                      ? t("update.downloading_message")
+                      : updateStatus.state === "downloaded"
+                        ? t("update.downloaded_message")
+                        : updateStatus.state === "not-available"
+                          ? t("update.current_message")
+                          : updateStatus.state === "error"
+                            ? updateStatus.message || t("update.error_message")
+                            : t("update.wait_message")}
+                </p>
+              </div>
+            </div>
+            {updateStatus.state === "downloading" && (
+              <div className="mt-5">
+                <div
+                  className="h-2 overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800"
+                  role="progressbar"
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                  aria-valuenow={updateStatus.percent ?? 0}
+                >
+                  <div
+                    className="h-full rounded-full bg-cyan-500 transition-[width]"
+                    style={{ width: `${updateStatus.percent ?? 0}%` }}
+                  />
+                </div>
+                <p className="mt-1 text-end text-xs text-slate-500">
+                  {updateStatus.percent ?? 0}%
+                </p>
+              </div>
+            )}
+            <div className="mt-6 flex justify-end gap-2">
+              {updateStatus.state === "available" && (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => setIsUpdateDialogOpen(false)}
+                    className="rounded-lg bg-slate-100 px-4 py-2 text-xs font-semibold dark:bg-slate-800"
+                  >
+                    {t("action.later", "Later")}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={downloadUpdate}
+                    className="rounded-lg bg-cyan-500 px-4 py-2 text-xs font-bold text-slate-950"
+                  >
+                    {t("update.download")}
+                  </button>
+                </>
+              )}
+              {updateStatus.state === "downloaded" && (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => setIsUpdateDialogOpen(false)}
+                    className="rounded-lg bg-slate-100 px-4 py-2 text-xs font-semibold dark:bg-slate-800"
+                  >
+                    {t("action.later", "Later")}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={installUpdate}
+                    className="rounded-lg bg-cyan-500 px-4 py-2 text-xs font-bold text-slate-950"
+                  >
+                    {t("update.restart")}
+                  </button>
+                </>
+              )}
+              {(updateStatus.state === "checking" ||
+                updateStatus.state === "downloading" ||
+                updateStatus.state === "not-available" ||
+                updateStatus.state === "error") && (
+                <button
+                  type="button"
+                  onClick={() => setIsUpdateDialogOpen(false)}
+                  className="rounded-lg bg-slate-100 px-4 py-2 text-xs font-semibold dark:bg-slate-800"
+                >
+                  {t("action.close")}
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
     </>
   );
 };

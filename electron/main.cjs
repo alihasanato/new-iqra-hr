@@ -1,11 +1,74 @@
 // Electron main process for IQRA HR Desktop Application
 const { app, BrowserWindow, dialog, ipcMain, Menu } = require("electron");
+const { autoUpdater } = require("electron-updater");
 const fs = require("fs");
 const path = require("path");
 const net = require("net");
 
 let mainWindow;
 let appUrl;
+let updateStatus = { state: "idle" };
+
+autoUpdater.autoDownload = false;
+autoUpdater.autoInstallOnAppQuit = true;
+autoUpdater.allowPrerelease = false;
+
+function setUpdateStatus(state, details = {}) {
+  updateStatus = { state, ...details };
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    mainWindow.webContents.send("app-update-status", updateStatus);
+  }
+}
+
+autoUpdater.on("checking-for-update", () => setUpdateStatus("checking"));
+autoUpdater.on("update-available", (info) =>
+  setUpdateStatus("available", { version: info.version }),
+);
+autoUpdater.on("update-not-available", (info) =>
+  setUpdateStatus("not-available", { version: info.version }),
+);
+autoUpdater.on("download-progress", (progress) =>
+  setUpdateStatus("downloading", {
+    version: autoUpdater.updateInfo?.version,
+    percent: Math.round(progress.percent),
+  }),
+);
+autoUpdater.on("update-downloaded", (info) =>
+  setUpdateStatus("downloaded", { version: info.version }),
+);
+autoUpdater.on("error", (error) =>
+  setUpdateStatus("error", { message: error.message }),
+);
+
+ipcMain.handle("app-update-get-status", () => updateStatus);
+ipcMain.handle("app-get-version", () => app.getVersion());
+ipcMain.handle("app-update-check", async () => {
+  if (!app.isPackaged) {
+    setUpdateStatus("not-available", { version: app.getVersion() });
+    return updateStatus;
+  }
+  try {
+    await autoUpdater.checkForUpdates();
+    return updateStatus;
+  } catch (error) {
+    const message =
+      error instanceof Error ? error.message : "Update check failed.";
+    setUpdateStatus("error", { message });
+    return updateStatus;
+  }
+});
+ipcMain.handle("app-update-download", async () => {
+  if (!app.isPackaged || updateStatus.state !== "available") {
+    throw new Error("There is no available update to download.");
+  }
+  return autoUpdater.downloadUpdate();
+});
+ipcMain.handle("app-update-install", () => {
+  if (updateStatus.state !== "downloaded") {
+    throw new Error("The update has not finished downloading.");
+  }
+  autoUpdater.quitAndInstall();
+});
 
 function getAvailablePort() {
   return new Promise((resolve, reject) => {
@@ -183,6 +246,17 @@ app.whenReady().then(() => {
     .then((url) => {
       appUrl = url;
       createWindow(url);
+      if (app.isPackaged) {
+        mainWindow.webContents.once("did-finish-load", () => {
+          setTimeout(() => {
+            autoUpdater.checkForUpdates().catch((error) => {
+              const message =
+                error instanceof Error ? error.message : "Update check failed.";
+              setUpdateStatus("error", { message });
+            });
+          }, 5000);
+        });
+      }
     })
     .catch((error) => {
       console.error("Failed to start IQRA HR:", error);

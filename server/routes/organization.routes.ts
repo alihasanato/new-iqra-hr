@@ -59,16 +59,31 @@ router.put("/projects", authenticate, requirePermission("users:manage"), (req, r
     }
     if (raw?.subProjects !== undefined && !Array.isArray(raw.subProjects)) { res.status(400).json({ error: "Project sub-projects must be a list." }); return; }
     const seenSubProjectIds = new Set<string>();
-    const subProjects = [];
-    for (const rawSubProject of raw.subProjects ?? []) {
-      const subProjectId = clean(rawSubProject?.id) || randomUUID();
-      const subProjectName = clean(rawSubProject?.name);
-      const managerId = clean(rawSubProject?.managerId);
+    const normalizeSubProject = (rawSubProject: unknown, level: number): OrganizationSubProject | null => {
+      const raw = rawSubProject as { id?: unknown; name?: unknown; managerId?: unknown; children?: unknown };
+      const subProjectId = clean(raw?.id) || randomUUID();
+      const subProjectName = clean(raw?.name);
+      const managerId = clean(raw?.managerId);
+      if (level > 3) {
+        res.status(400).json({ error: "Offices and projects can have at most three levels." }); return null;
+      }
       if (!subProjectName || !userIds.has(managerId) || seenSubProjectIds.has(subProjectId)) {
-        res.status(400).json({ error: "Each sub-project needs a unique ID, a name and an active manager." }); return;
+        res.status(400).json({ error: "Each project level needs a unique ID, a name and an active manager." }); return null;
       }
       seenSubProjectIds.add(subProjectId);
-      subProjects.push({ id: subProjectId, name: subProjectName, managerId });
+      if (raw?.children !== undefined && !Array.isArray(raw.children)) {
+        res.status(400).json({ error: "Project child levels must be a list." }); return null;
+      }
+      const children = (raw?.children ?? [])
+        .map((child) => normalizeSubProject(child, level + 1))
+        .filter((child): child is OrganizationSubProject => child !== null);
+      return { id: subProjectId, name: subProjectName, managerId, ...(children.length ? { children } : {}) };
+    };
+    const subProjects: OrganizationSubProject[] = [];
+    for (const rawSubProject of raw.subProjects ?? []) {
+      const subProject = normalizeSubProject(rawSubProject, 2);
+      if (!subProject) return;
+      subProjects.push(subProject);
     }
     const id = clean(raw?.id) || randomUUID();
     const existing = db.getProjects().find((project) => project.id === id);
@@ -76,14 +91,22 @@ router.put("/projects", authenticate, requirePermission("users:manage"), (req, r
     normalized.push({ id, name, mainManagerId, cityAssignments, subProjects, createdAt: existing?.createdAt || now, updatedAt: now });
   }
   const retainedSubProjectIds = new Set(
-    normalized.flatMap((project) => (project.subProjects ?? []).map((subProject) => subProject.id)),
+    normalized.flatMap((project) => {
+      const collectIds = (items: OrganizationSubProject[] = []): string[] =>
+        items.flatMap((item) => [item.id, ...collectIds(item.children)]);
+      return collectIds(project.subProjects);
+    }),
   );
   const removedAssignedSubProject = db.getProjects().some((project) =>
-    (project.subProjects ?? []).some(
-      (subProject) =>
-        !retainedSubProjectIds.has(subProject.id) &&
-        db.getEmployees().some((employee) => employee.subProjectId === subProject.id),
-    ),
+    (() => {
+      const collect = (items: OrganizationSubProject[] = []): OrganizationSubProject[] =>
+        items.flatMap((item) => [item, ...collect(item.children)]);
+      return collect(project.subProjects).some(
+        (subProject) =>
+          !retainedSubProjectIds.has(subProject.id) &&
+          db.getEmployees().some((employee) => employee.subProjectId === subProject.id),
+      );
+    })(),
   );
   if (removedAssignedSubProject) {
     res.status(400).json({ error: "Reassign employees before removing their sub-project." });

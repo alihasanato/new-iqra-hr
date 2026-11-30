@@ -21,7 +21,7 @@ export interface OrganizationOffice { id: string; name: string }
 export interface OrganizationCity { id: string; name: string; offices: OrganizationOffice[] }
 export interface OrganizationCountry { id: string; name: string; cities: OrganizationCity[] }
 export interface ProjectCityAssignment { cityId: string; managerId: string }
-export interface OrganizationSubProject { id: string; name: string; managerId: string }
+export interface OrganizationSubProject { id: string; name: string; managerId: string; children?: OrganizationSubProject[] }
 export interface OrganizationProject { id: string; name: string; mainManagerId: string; cityAssignments: ProjectCityAssignment[]; subProjects?: OrganizationSubProject[]; createdAt: string; updatedAt: string }
 export interface OrganizationManager { id: string; fullName: string; jobTitle?: string; department?: string }
 

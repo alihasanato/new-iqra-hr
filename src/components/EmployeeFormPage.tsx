@@ -16,7 +16,7 @@ import { Employee } from "../types/index.js";
 import { useAuth } from "../context/AuthContext.js";
 import { useLanguage } from "../context/LanguageContext.js";
 import { EmployeeFileInput } from "./EmployeeFileInput.js";
-import type { OrganizationCountry, OrganizationProject } from "../types/index.js";
+import type { OrganizationCountry, OrganizationProject, OrganizationSubProject } from "../types/index.js";
 
 interface EmployeeFormPageProps {
   employee?: Employee | null; // If null, mode is Create
@@ -593,9 +593,16 @@ export const EmployeeFormPage: React.FC<EmployeeFormPageProps> = ({
                   className="mt-2 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-900 dark:border-slate-800 dark:bg-slate-950 dark:text-slate-100"
                 >
                   <option value="">{t("employee.no_subproject")}</option>
-                  {projects.find((project) => project.id === formData.projectId)?.subProjects?.map((subProject) => (
-                    <option key={subProject.id} value={subProject.id}>{subProject.name}</option>
-                  ))}
+                  {(() => {
+                    const project = projects.find((item) => item.id === formData.projectId);
+                    const flattenLevels = (items: OrganizationSubProject[] = []): OrganizationSubProject[] =>
+                      items.flatMap((item) => [item, ...flattenLevels(item.children ?? [])]);
+                    return flattenLevels(project?.subProjects ?? []).map((subProject) => (
+                      <option key={subProject.id} value={subProject.id}>
+                        {subProject.name}
+                      </option>
+                    ));
+                  })()}
                 </select>
               ) : null}
             </div>

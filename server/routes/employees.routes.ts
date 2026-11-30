@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import QRCode from 'qrcode';
 import crypto from 'crypto';
-import { db, Employee } from '../db/database.js';
+import { db, Employee, OrganizationSubProject } from '../db/database.js';
 import { authenticate, requirePermission, AuthenticatedRequest } from '../middleware/auth.js';
 import { decryptField } from '../services/crypto.js';
 
@@ -198,7 +198,12 @@ router.post('/', authenticate, requirePermission('employees:write'), (req: Authe
 
   if (data.subProjectId) {
     const project = db.getProjects().find((item) => item.id === data.projectId);
-    if (!project?.subProjects?.some((subProject) => subProject.id === data.subProjectId)) {
+    const isProjectLevelId = (items: OrganizationSubProject[] = []): boolean =>
+      items.some((item) =>
+        item.id === data.subProjectId ||
+        isProjectLevelId(item.children),
+      );
+    if (!project || !isProjectLevelId(project.subProjects)) {
       res.status(400).json({ error: "Select a sub-project that belongs to the selected project." });
       return;
     }
@@ -301,7 +306,12 @@ router.put('/:id', authenticate, requirePermission('employees:write'), (req: Aut
       : updates.subProjectId ?? existingRaw.subProjectId;
   if (subProjectId) {
     const project = db.getProjects().find((item) => item.id === projectId);
-    if (!project?.subProjects?.some((subProject) => subProject.id === subProjectId)) {
+    const hasSubProjectId = (items: OrganizationSubProject[] = []): boolean =>
+      items.some((item) =>
+        item.id === subProjectId ||
+        hasSubProjectId(item.children),
+      );
+    if (!project || !hasSubProjectId(project.subProjects)) {
       res.status(400).json({ error: "Select a sub-project that belongs to the selected project." });
       return;
     }

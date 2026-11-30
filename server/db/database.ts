@@ -208,6 +208,7 @@ export interface OrganizationSubProject {
   id: string;
   name: string;
   managerId: string;
+  children?: OrganizationSubProject[];
 }
 
 export interface OrganizationProject {
