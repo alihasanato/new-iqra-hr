@@ -19,6 +19,17 @@ function canViewSensitive(req: AuthenticatedRequest): boolean {
 router.get('/', authenticate, (req: AuthenticatedRequest, res) => {
   const allowSensitive = canViewSensitive(req);
   const { search, section, employmentType, status } = req.query;
+  const rawLimit = req.query.limit;
+  let limit: number | undefined;
+
+  if (rawLimit !== undefined) {
+    const parsedLimit = typeof rawLimit === "string" ? Number(rawLimit) : NaN;
+    if (!Number.isInteger(parsedLimit) || parsedLimit < 1 || parsedLimit > 100) {
+      res.status(400).json({ error: "Employee result limit must be between 1 and 100." });
+      return;
+    }
+    limit = parsedLimit;
+  }
 
   let employees = db.getEmployees({ decryptSensitive: allowSensitive });
 
@@ -45,10 +56,18 @@ router.get('/', authenticate, (req: AuthenticatedRequest, res) => {
     employees = employees.filter(e => e.status === status);
   }
 
+  const total = employees.length;
+  if (limit !== undefined) {
+    employees = employees
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+      .slice(0, limit);
+  }
+
   res.json({
     employees,
     meta: {
-      total: employees.length,
+      total,
+      returned: employees.length,
       sensitiveFieldsAccessible: allowSensitive,
       userRole: req.user?.role,
     },

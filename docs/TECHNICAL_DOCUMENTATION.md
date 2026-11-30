@@ -123,7 +123,7 @@ only on UI visibility.
 | Route prefix | Main endpoints and purpose |
 | --- | --- |
 | `/api/health` | `GET` service status |
-| `/api/auth` | `POST /login`, `GET /me`; user administration at `GET/POST /users` and `PATCH /users/:id` |
+| `/api/auth` | `POST /login`, `GET /me`; user administration at `GET/POST /users` and `PATCH /users/:id`. Creating an account requires an `employeeId`; updates can attach an employee to legacy accounts. |
 | `/api/employees` | `GET /`, `GET /:id`, `POST /`, `PUT /:id`, `DELETE /:id`, `PATCH /:id/departure`, `GET /reports`, `GET /:id/qr`, `POST /verify-qr` |
 | `/api/assets` | Asset list/detail/create/update/delete; category and brand metadata under `/meta/categories` and `/meta/brands` |
 | `/api/attendance` | `GET /`, `POST /` |
@@ -145,7 +145,7 @@ collections. Record IDs are used as MongoDB `_id` values.
 
 | Collection/document | Purpose |
 | --- | --- |
-| `users` | User profiles, role, permissions, password hash, and active state |
+| `users` | User profiles, optional employee link, role, permissions, password hash, and active state |
 | `employees` | Current employee records |
 | `departedEmployees` | Archived employee records with departure date |
 | `assets` | Custody assets assigned to employees |
@@ -164,6 +164,15 @@ The organization structure stores countries, cities, and offices in a settings
 document. Project hierarchy is stored separately in `projects`. Employee
 records can reference country/city/office and project/sub-project IDs while
 also retaining display names.
+
+System users can be linked to employee records by `employeeId`. New user
+accounts require a valid employee ID; existing accounts without the link remain
+editable so an administrator can associate them. Organization project,
+sub-project, and city manager assignments use employee IDs, not user-account
+IDs. For existing project assignments, the organization API maps a linked
+system user's old manager reference to the associated employee; unresolved
+legacy references must be reassigned to an employee before the project list is
+saved.
 
 On a completely empty database, the server creates an initial `super_admin`
 and default asset categories/brands. It does not migrate or import a legacy

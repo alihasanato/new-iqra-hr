@@ -34,7 +34,8 @@ function departmentEmployees(department: string) {
     .getEmployees({ decryptSensitive: true })
     .filter(
       (employee) =>
-        normalizeDepartment(employee.section) === normalizedDepartment &&
+        (normalizeDepartment(employee.section) === normalizedDepartment ||
+          normalizeDepartment(employee.officeProject) === normalizedDepartment) &&
         employee.status !== "Terminated",
     );
 }

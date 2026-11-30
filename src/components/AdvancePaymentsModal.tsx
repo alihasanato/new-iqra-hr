@@ -4,6 +4,7 @@ import { AdvanceRecord, Employee } from "../types/index.js";
 import { useAuth } from "../context/AuthContext.js";
 import { useLanguage } from "../context/LanguageContext.js";
 import { SearchableSelect } from "./SearchableSelect.js";
+import { useEmployeeSearchOptions } from "../hooks/useEmployeeSearchOptions.js";
 
 interface AdvancePaymentsModalProps {
   employees: Employee[];
@@ -18,6 +19,8 @@ export const AdvancePaymentsModal: React.FC<AdvancePaymentsModalProps> = ({
 }) => {
   const { authFetch } = useAuth();
   const { isRtl } = useLanguage();
+  const { employeeOptions, searchEmployeeOptions } =
+    useEmployeeSearchOptions(employees);
   const now = new Date();
   const [employeeId, setEmployeeId] = useState("");
   const [payPeriod, setPayPeriod] = useState(
@@ -156,11 +159,8 @@ export const AdvancePaymentsModal: React.FC<AdvancePaymentsModalProps> = ({
             <SearchableSelect
               value={employeeId}
               onChange={setEmployeeId}
-              options={employees.map((employee) => ({
-                value: employee.id,
-                label: `${employee.fullName} (${employee.id})`,
-                sublabel: employee.jobTitle,
-              }))}
+              options={employeeOptions}
+              searchOptions={searchEmployeeOptions}
               placeholder={isRtl ? "اختر الموظف" : "Select employee"}
             />
             <input

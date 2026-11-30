@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
   Check,
   Edit3,
@@ -9,15 +9,18 @@ import {
   UserRoundX,
   Users,
 } from "lucide-react";
-import { Role } from "../types/index.js";
+import { Employee, OrganizationProject, Role } from "../types/index.js";
 import { useAuth } from "../context/AuthContext.js";
 import { useLanguage } from "../context/LanguageContext.js";
+import { SearchableSelect } from "./SearchableSelect.js";
+import { useEmployeeSearchOptions } from "../hooks/useEmployeeSearchOptions.js";
 
 interface ManagedUser {
   id: string;
   username: string;
   email: string;
   fullName: string;
+  employeeId?: string;
   role: Role;
   department?: string;
   isActive: boolean;
@@ -29,6 +32,7 @@ interface UserForm {
   username: string;
   email: string;
   fullName: string;
+  employeeId: string;
   password: string;
   role: Role;
   department: string;
@@ -38,6 +42,7 @@ const emptyForm: UserForm = {
   username: "",
   email: "",
   fullName: "",
+  employeeId: "",
   password: "",
   role: "hr_manager",
   department: "",
@@ -54,7 +59,15 @@ const roleNames: Record<Role, { en: string; ar: string }> = {
 const fieldClassName =
   "w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm outline-none focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/20 dark:border-slate-700 dark:bg-slate-950";
 
-export const UsersPage: React.FC = () => {
+interface UsersPageProps {
+  employees: Employee[];
+  projects: OrganizationProject[];
+}
+
+export const UsersPage: React.FC<UsersPageProps> = ({
+  employees,
+  projects,
+}) => {
   const { authFetch, user } = useAuth();
   const { language, isRtl } = useLanguage();
   const isArabic = language === "ar";
@@ -66,6 +79,39 @@ export const UsersPage: React.FC = () => {
   const [form, setForm] = useState<UserForm>(emptyForm);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const { employeeOptions, searchEmployeeOptions } =
+    useEmployeeSearchOptions(employees);
+  const departmentOptions = useMemo(() => {
+    const options = new Map<
+      string,
+      { value: string; label: string; sublabel: string }
+    >();
+    const addDepartment = (name: string, level: string) => {
+      const value = name.trim();
+      if (!value) return;
+      const current = options.get(value);
+      options.set(value, {
+        value,
+        label: value,
+        sublabel: current ? `${current.sublabel} · ${level}` : level,
+      });
+    };
+
+    for (const project of projects) {
+      addDepartment(project.name, isArabic ? "المستوى الأول" : "Level 1");
+      for (const subProject of project.subProjects ?? []) {
+        addDepartment(
+          subProject.name,
+          `${isArabic ? "المستوى الثاني" : "Level 2"} · ${project.name}`,
+        );
+      }
+    }
+
+    return [...options.values()].sort((a, b) => a.label.localeCompare(b.label));
+  }, [isArabic, projects]);
+  const employeesById = new Map(
+    employees.map((employee) => [employee.id, employee]),
+  );
 
   const loadUsers = useCallback(async () => {
     setIsLoading(true);
@@ -106,6 +152,7 @@ export const UsersPage: React.FC = () => {
       username: account.username,
       email: account.email,
       fullName: account.fullName,
+      employeeId: account.employeeId ?? "",
       password: "",
       role: account.role,
       department: account.department ?? "",
@@ -116,6 +163,22 @@ export const UsersPage: React.FC = () => {
 
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (!editingUser && !form.employeeId) {
+      setError(
+        isArabic
+          ? "يرجى اختيار سجل الموظف المرتبط بحساب النظام."
+          : "Select the employee record linked to this system account.",
+      );
+      return;
+    }
+    if (form.role === "department_manager" && !form.department) {
+      setError(
+        isArabic
+          ? "يرجى اختيار القسم المسؤول عنه."
+          : "Select the department this manager is responsible for.",
+      );
+      return;
+    }
     setIsSaving(true);
     setError("");
     setNotice("");
@@ -124,6 +187,7 @@ export const UsersPage: React.FC = () => {
         email: form.email.trim(),
         fullName: form.fullName.trim(),
         role: form.role,
+        ...(form.employeeId ? { employeeId: form.employeeId } : {}),
         ...(form.role === "department_manager"
           ? { department: form.department.trim() }
           : {}),
@@ -307,6 +371,29 @@ export const UsersPage: React.FC = () => {
               />
             </label>
             <label className="space-y-1.5 text-xs font-semibold">
+              {isArabic ? "سجل الموظف المرتبط" : "Linked employee record"}
+              {!editingUser && <span className="ms-1 text-rose-500">*</span>}
+              <SearchableSelect
+                value={form.employeeId}
+                onChange={(employeeId) => setForm({ ...form, employeeId })}
+                options={employeeOptions}
+                searchOptions={searchEmployeeOptions}
+                placeholder={isArabic ? "اختر الموظف" : "Select an employee"}
+                searchPlaceholder={
+                  isArabic
+                    ? "ابحث بالاسم أو الرقم الوظيفي..."
+                    : "Search by name or employee ID..."
+                }
+              />
+              {editingUser && !form.employeeId && (
+                <span className="block font-normal text-slate-500">
+                  {isArabic
+                    ? "هذا الحساب غير مرتبط بسجل موظف حالياً."
+                    : "This account is not currently linked to an employee."}
+                </span>
+              )}
+            </label>
+            <label className="space-y-1.5 text-xs font-semibold">
               {isArabic ? "الدور والصلاحيات" : "Role and permissions"}
               <select
                 className={fieldClassName}
@@ -326,23 +413,19 @@ export const UsersPage: React.FC = () => {
             {form.role === "department_manager" && (
               <label className="space-y-1.5 text-xs font-semibold">
                 {isArabic ? "القسم المسؤول عنه" : "Managed department"}
-                <input
-                  className={fieldClassName}
-                  maxLength={120}
-                  required
+                <SearchableSelect
                   value={form.department}
-                  onChange={(event) =>
-                    setForm({ ...form, department: event.target.value })
-                  }
-                  placeholder={
-                    isArabic
-                      ? "أدخل اسم القسم كما يظهر في سجل الموظفين"
-                      : "Enter the department name used on employee records"
+                  onChange={(department) => setForm({ ...form, department })}
+                  options={departmentOptions}
+                  required
+                  placeholder={isArabic ? "اختر قسماً" : "Select a department"}
+                  searchPlaceholder={
+                    isArabic ? "ابحث عن قسم..." : "Search departments..."
                   }
                 />
               </label>
             )}
-            <label className="space-y-1.5 text-xs font-semibold sm:col-span-2">
+            <label className="space-y-1.5 text-xs font-semibold">
               {isArabic
                 ? editingUser
                   ? "كلمة مرور جديدة (اختياري)"
@@ -399,11 +482,14 @@ export const UsersPage: React.FC = () => {
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[760px] text-left text-sm">
+            <table className="w-full min-w-[900px] text-left text-sm">
               <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500 dark:bg-slate-950/60 dark:text-slate-400">
                 <tr>
                   <th className="px-5 py-3.5">
                     {isArabic ? "المستخدم" : "User"}
+                  </th>
+                  <th className="px-5 py-3.5">
+                    {isArabic ? "سجل الموظف" : "Employee record"}
                   </th>
                   <th className="px-5 py-3.5">{isArabic ? "الدور" : "Role"}</th>
                   <th className="px-5 py-3.5">
@@ -442,6 +528,23 @@ export const UsersPage: React.FC = () => {
                           </div>
                         </div>
                       </div>
+                    </td>
+                    <td className="px-5 py-4 text-xs">
+                      {account.employeeId ? (
+                        <div>
+                          <div className="font-medium text-slate-700 dark:text-slate-200">
+                            {employeesById.get(account.employeeId)?.fullName ||
+                              account.employeeId}
+                          </div>
+                          <div className="text-slate-500">
+                            {account.employeeId}
+                          </div>
+                        </div>
+                      ) : (
+                        <span className="text-slate-400">
+                          {isArabic ? "غير مرتبط" : "Not linked"}
+                        </span>
+                      )}
                     </td>
                     <td className="px-5 py-4">
                       <span className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-600 dark:text-slate-300">
@@ -509,7 +612,7 @@ export const UsersPage: React.FC = () => {
                 {users.length === 0 && (
                   <tr>
                     <td
-                      colSpan={5}
+                      colSpan={6}
                       className="px-5 py-12 text-center text-sm text-slate-500"
                     >
                       {isArabic

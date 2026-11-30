@@ -1,13 +1,46 @@
 import { Router } from "express";
 import { randomUUID } from "crypto";
-import { db, type OrganizationCity, type OrganizationCountry, type OrganizationOffice, type OrganizationProject } from "../db/database.js";
+import { db, type OrganizationCity, type OrganizationCountry, type OrganizationOffice, type OrganizationProject, type OrganizationSubProject } from "../db/database.js";
 import { authenticate, requirePermission, type AuthenticatedRequest } from "../middleware/auth.js";
 
 const router = Router();
 const clean = (value: unknown) => typeof value === "string" ? value.trim().slice(0, 120) : "";
 
 router.get("/", authenticate, (req, res) => {
-  res.json({ countries: db.getOrganization(), projects: db.getProjects(), managers: db.getUsers().filter((user) => user.isActive).map(({ id, fullName, department }) => ({ id, fullName, department })) });
+  const employeeIds = new Set(db.getEmployees().map((employee) => employee.id));
+  const employeeIdByUserId = new Map<string, string>();
+  for (const user of db.getUsers()) {
+    if (user.employeeId && employeeIds.has(user.employeeId)) {
+      employeeIdByUserId.set(user.id, user.employeeId);
+    }
+  }
+  const managerIdForEmployee = (managerId: string) =>
+    employeeIdByUserId.get(managerId) ??
+    (employeeIds.has(managerId) ? managerId : "");
+  const mapSubProjectManagers = (
+    subProjects: OrganizationSubProject[] = [],
+  ): OrganizationSubProject[] =>
+    subProjects.map((subProject) => ({
+      ...subProject,
+      managerId: managerIdForEmployee(subProject.managerId),
+      children: mapSubProjectManagers(subProject.children),
+    }));
+  const projects = db.getProjects().map((project) => ({
+    ...project,
+    mainManagerId: managerIdForEmployee(project.mainManagerId),
+    cityAssignments: project.cityAssignments.map((assignment) => ({
+      ...assignment,
+      managerId: managerIdForEmployee(assignment.managerId),
+    })),
+    subProjects: mapSubProjectManagers(project.subProjects),
+  }));
+  const managers = db.getEmployees().map((employee) => ({
+    id: employee.id,
+    fullName: employee.fullName,
+    jobTitle: employee.jobTitle,
+    department: employee.section,
+  }));
+  res.json({ countries: db.getOrganization(), projects, managers });
 });
 
 router.put("/structure", authenticate, requirePermission("users:manage"), (req, res) => {
@@ -41,19 +74,19 @@ router.put("/projects", authenticate, requirePermission("users:manage"), (req, r
   if (!Array.isArray(projects) || projects.length > 500) { res.status(400).json({ error: "Provide a valid project list." }); return; }
   const countries = db.getOrganization();
   const cityIds = new Set(countries.flatMap((country) => country.cities.map((city) => city.id)));
-  const userIds = new Set(db.getUsers().filter((user) => user.isActive).map((user) => user.id));
+  const employeeIds = new Set(db.getEmployees().map((employee) => employee.id));
   const previousCityIds = new Set(db.getProjects().flatMap((project) => project.cityAssignments.map((assignment) => assignment.cityId)));
   const normalized: OrganizationProject[] = [];
   for (const raw of projects) {
     const name = clean(raw?.name);
     const mainManagerId = clean(raw?.mainManagerId);
-    if (!name || !userIds.has(mainManagerId) || !Array.isArray(raw?.cityAssignments)) { res.status(400).json({ error: "Each project needs a name, an active main manager and city assignments." }); return; }
+    if (!name || !employeeIds.has(mainManagerId) || !Array.isArray(raw?.cityAssignments)) { res.status(400).json({ error: "Each project needs a name, an employee as main manager and city assignments." }); return; }
     const seenCities = new Set<string>();
     const cityAssignments = [];
     for (const assignment of raw.cityAssignments) {
       const cityId = clean(assignment?.cityId);
       const managerId = clean(assignment?.managerId);
-      if (!cityIds.has(cityId) || !userIds.has(managerId) || seenCities.has(cityId) || (!previousCityIds.has(cityId) && normalized.some((project) => project.cityAssignments.some((assignment) => assignment.cityId === cityId)))) { res.status(400).json({ error: "Project city managers must reference a valid city and active user, once per city." }); return; }
+      if (!cityIds.has(cityId) || !employeeIds.has(managerId) || seenCities.has(cityId) || (!previousCityIds.has(cityId) && normalized.some((project) => project.cityAssignments.some((assignment) => assignment.cityId === cityId)))) { res.status(400).json({ error: "Project city managers must reference a valid city and employee, once per city." }); return; }
       seenCities.add(cityId);
       cityAssignments.push({ cityId, managerId });
     }
@@ -67,8 +100,8 @@ router.put("/projects", authenticate, requirePermission("users:manage"), (req, r
       if (level > 3) {
         res.status(400).json({ error: "Offices and projects can have at most three levels." }); return null;
       }
-      if (!subProjectName || !userIds.has(managerId) || seenSubProjectIds.has(subProjectId)) {
-        res.status(400).json({ error: "Each project level needs a unique ID, a name and an active manager." }); return null;
+      if (!subProjectName || !employeeIds.has(managerId) || seenSubProjectIds.has(subProjectId)) {
+        res.status(400).json({ error: "Each project level needs a unique ID, a name and an employee manager." }); return null;
       }
       seenSubProjectIds.add(subProjectId);
       if (raw?.children !== undefined && !Array.isArray(raw.children)) {

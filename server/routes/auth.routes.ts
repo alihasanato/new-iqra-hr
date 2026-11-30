@@ -53,6 +53,7 @@ const publicUser = (user: User) => ({
   username: user.username,
   email: user.email,
   fullName: user.fullName,
+  employeeId: user.employeeId,
   role: user.role,
   permissions: user.permissions,
   department: user.department,
@@ -123,6 +124,7 @@ router.post("/login", (req, res) => {
       username: user.username,
       email: user.email,
       fullName: user.fullName,
+      employeeId: user.employeeId,
       role: user.role,
       permissions: user.permissions,
       department: user.department,
@@ -143,6 +145,7 @@ router.get("/me", authenticate, (req: AuthenticatedRequest, res) => {
       username: req.user.username,
       email: req.user.email,
       fullName: req.user.fullName,
+      employeeId: req.user.employeeId,
       role: req.user.role,
       permissions: req.user.permissions,
       department: req.user.department,
@@ -171,10 +174,19 @@ router.post(
       username,
       email,
       fullName,
+      employeeId: rawEmployeeId,
       password,
       role: requestedRole,
       department,
     } = req.body ?? {};
+    const employeeId =
+      typeof rawEmployeeId === "string" ? rawEmployeeId.trim() : "";
+    if (!employeeId || !db.getRawEmployeeById(employeeId)) {
+      res
+        .status(400)
+        .json({ error: "Select a valid employee for this user account." });
+      return;
+    }
     if (
       typeof username !== "string" ||
       !/^[a-zA-Z0-9._-]{3,32}$/.test(username.trim()) ||
@@ -215,6 +227,7 @@ router.post(
       username: cleanUsername,
       email: email.trim(),
       fullName: fullName.trim(),
+      employeeId,
       passwordHash: bcrypt.hashSync(password, 10),
       role: requestedRole,
       permissions: [...ROLE_PERMISSIONS[requestedRole]],
@@ -252,6 +265,7 @@ router.patch(
     const {
       email,
       fullName,
+      employeeId: rawEmployeeId,
       password,
       role: requestedRole,
       isActive,
@@ -259,6 +273,8 @@ router.patch(
     } = req.body ?? {};
     const role = isUserRole(requestedRole) ? requestedRole : undefined;
     const resultingRole = role ?? user.role;
+    const employeeId =
+      typeof rawEmployeeId === "string" ? rawEmployeeId.trim() : "";
     if (
       (email !== undefined &&
         (typeof email !== "string" ||
@@ -272,6 +288,10 @@ router.patch(
           password.length < 10 ||
           password.length > 128)) ||
       (requestedRole !== undefined && !isUserRole(requestedRole)) ||
+      (rawEmployeeId !== undefined &&
+        (typeof rawEmployeeId !== "string" ||
+          !employeeId ||
+          !db.getRawEmployeeById(employeeId))) ||
       (department !== undefined &&
         (typeof department !== "string" || department.trim().length > 120)) ||
       (resultingRole === "department_manager" &&
@@ -284,6 +304,7 @@ router.patch(
           ![
             "email",
             "fullName",
+            "employeeId",
             "password",
             "role",
             "isActive",
@@ -331,6 +352,7 @@ router.patch(
     const updates: {
       email?: string;
       fullName?: string;
+      employeeId?: string;
       passwordHash?: string;
       role?: keyof typeof ROLE_PERMISSIONS;
       permissions?: string[];
@@ -339,6 +361,7 @@ router.patch(
     } = {};
     if (email !== undefined) updates.email = email.trim();
     if (fullName !== undefined) updates.fullName = fullName.trim();
+    if (rawEmployeeId !== undefined) updates.employeeId = employeeId;
     if (password !== undefined)
       updates.passwordHash = bcrypt.hashSync(password, 10);
     if (role !== undefined) {

@@ -14,6 +14,7 @@ import { SearchableSelect } from "./SearchableSelect.js";
 import { Pagination } from "./Pagination.js";
 import { usePagination } from "../hooks/usePagination.js";
 import { usePersistentState } from "../hooks/usePersistentState.js";
+import { useEmployeeSearchOptions } from "../hooks/useEmployeeSearchOptions.js";
 
 interface CustodyAssetViewProps {
   employees: Employee[];
@@ -26,6 +27,8 @@ export const CustodyAssetView: React.FC<CustodyAssetViewProps> = ({
 }) => {
   const { authFetch, can } = useAuth();
   const { t, isRtl } = useLanguage();
+  const { employeeOptions, searchEmployeeOptions } =
+    useEmployeeSearchOptions(employees);
 
   const [assets, setAssets] = useState<CustodyAsset[]>([]);
   const [categories, setCategories] = useState<string[]>([]);
@@ -210,12 +213,10 @@ export const CustodyAssetView: React.FC<CustodyAssetViewProps> = ({
                   value: "ALL",
                   label: isRtl ? "جميع الموظفين" : "All Custodians",
                 },
-                ...employees.map((emp) => ({
-                  value: emp.id,
-                  label: `${emp.fullName} (${emp.id})`,
-                  sublabel: emp.jobTitle,
-                })),
+                ...employeeOptions,
               ]}
+              searchOptions={searchEmployeeOptions}
+              pinnedOptionValues={["ALL"]}
               placeholder={isRtl ? "تصفية بالموظف..." : "Filter employee..."}
             />
           </div>

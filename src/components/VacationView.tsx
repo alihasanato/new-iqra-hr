@@ -7,6 +7,7 @@ import { SearchableSelect } from "./SearchableSelect.js";
 import { Pagination } from "./Pagination.js";
 import { usePagination } from "../hooks/usePagination.js";
 import { usePersistentState } from "../hooks/usePersistentState.js";
+import { useEmployeeSearchOptions } from "../hooks/useEmployeeSearchOptions.js";
 
 interface VacationViewProps {
   employees: Employee[];
@@ -19,6 +20,8 @@ export const VacationView: React.FC<VacationViewProps> = ({
 }) => {
   const { authFetch } = useAuth();
   const { t, isRtl } = useLanguage();
+  const { employeeOptions, searchEmployeeOptions } =
+    useEmployeeSearchOptions(employees);
   const [requests, setRequests] = useState<VacationRequest[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [selectedYear, setSelectedYear] = usePersistentState(
@@ -209,12 +212,6 @@ export const VacationView: React.FC<VacationViewProps> = ({
     }
   };
 
-  const employeeOptions = employees.map((employee) => ({
-    value: employee.id,
-    label: `${employee.fullName} (${employee.id})`,
-    sublabel: employee.jobTitle,
-  }));
-
   return (
     <div className="flex flex-col gap-4 animate-in fade-in duration-200">
       <div className="flex flex-wrap items-center justify-between gap-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4 shadow-sm">
@@ -281,6 +278,7 @@ export const VacationView: React.FC<VacationViewProps> = ({
             value={employeeId}
             onChange={setEmployeeId}
             options={employeeOptions}
+            searchOptions={searchEmployeeOptions}
             placeholder={isRtl ? "اختر الموظف" : "Select employee"}
             required
           />

@@ -393,7 +393,12 @@ function Dashboard() {
 
             {activeTab === "reports" && <ReportsPage />}
 
-            {activeTab === "users" && <UsersPage />}
+            {activeTab === "users" && (
+              <UsersPage
+                employees={employees}
+                projects={organizationProjects}
+              />
+            )}
 
             {activeTab === "organization" && (
               <OrganizationPage employees={employees} />

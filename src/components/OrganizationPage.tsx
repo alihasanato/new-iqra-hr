@@ -12,6 +12,8 @@ import {
 import { useAuth } from "../context/AuthContext.js";
 import { useLanguage } from "../context/LanguageContext.js";
 import { ConfirmDialog } from "./ConfirmDialog.js";
+import { SearchableSelect } from "./SearchableSelect.js";
+import { useEmployeeSearchOptions } from "../hooks/useEmployeeSearchOptions.js";
 import type {
   Employee,
   OrganizationCity,
@@ -154,7 +156,6 @@ export const OrganizationPage: React.FC<OrganizationPageProps> = ({
       ),
     [countries],
   );
-
   const saveStructure = async () => {
     setSaving(true);
     setError("");
@@ -460,6 +461,8 @@ const ProjectsManager: React.FC<ProjectsManagerProps> = ({
 }) => {
   const { authFetch } = useAuth();
   const { t } = useLanguage();
+  const { employeeOptions, searchEmployeeOptions } =
+    useEmployeeSearchOptions(employees);
   const [editor, setEditor] = useState<OrganizationProject | null>(null);
   const [isCreating, setIsCreating] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<DeleteTarget | null>(null);
@@ -684,17 +687,17 @@ const ProjectsManager: React.FC<ProjectsManagerProps> = ({
           </label>
           <label className="space-y-1 text-xs font-semibold">
             {t("org.manager")}
-            <select
-              className={input}
+            <SearchableSelect
               disabled={!canManage}
               value={item.managerId}
-              onChange={(event) => updateSubProject(item.id, { managerId: event.target.value })}
-            >
-              <option value="">{t("org.select_manager")}</option>
-              {managers.map((manager) => (
-                <option key={manager.id} value={manager.id}>{manager.fullName}</option>
-              ))}
-            </select>
+              onChange={(managerId) =>
+                updateSubProject(item.id, { managerId })
+              }
+              options={employeeOptions}
+              searchOptions={searchEmployeeOptions}
+              placeholder={t("org.select_manager")}
+              searchPlaceholder={t("org.search_manager")}
+            />
           </label>
           {canManage && (
             <button
@@ -896,21 +899,17 @@ const ProjectsManager: React.FC<ProjectsManagerProps> = ({
             </label>
             <label className="space-y-1 text-xs font-semibold">
               {t("org.main_manager")}
-              <select
-                className={input}
+              <SearchableSelect
                 disabled={!canManage}
                 value={editor.mainManagerId}
-                onChange={(event) =>
-                  updateEditor({ mainManagerId: event.target.value })
+                onChange={(mainManagerId) =>
+                  updateEditor({ mainManagerId })
                 }
-              >
-                <option value="">{t("org.select_manager")}</option>
-                {managers.map((manager) => (
-                  <option key={manager.id} value={manager.id}>
-                    {manager.fullName}
-                  </option>
-                ))}
-              </select>
+                  options={employeeOptions}
+                  searchOptions={searchEmployeeOptions}
+                placeholder={t("org.select_manager")}
+                searchPlaceholder={t("org.search_manager")}
+              />
             </label>
           </div>
 
@@ -985,27 +984,23 @@ const ProjectsManager: React.FC<ProjectsManagerProps> = ({
                 </label>
                 <label className="space-y-1 text-xs font-semibold">
                   {t("org.manager")}
-                  <select
-                    className={input}
+                  <SearchableSelect
                     disabled={!canManage}
                     value={assignment.managerId}
-                    onChange={(event) =>
+                    onChange={(managerId) =>
                       updateEditor({
                         cityAssignments: editor.cityAssignments.map((item) =>
                           item.cityId === assignment.cityId
-                            ? { ...item, managerId: event.target.value }
+                            ? { ...item, managerId }
                             : item,
                         ),
                       })
                     }
-                  >
-                    <option value="">{t("org.select_manager")}</option>
-                    {managers.map((manager) => (
-                      <option key={manager.id} value={manager.id}>
-                        {manager.fullName}
-                      </option>
-                    ))}
-                  </select>
+                    options={employeeOptions}
+                    searchOptions={searchEmployeeOptions}
+                    placeholder={t("org.select_manager")}
+                    searchPlaceholder={t("org.search_manager")}
+                  />
                 </label>
                 {canManage && (
                   <button

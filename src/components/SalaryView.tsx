@@ -23,6 +23,7 @@ import { AdvancePaymentsModal } from "./AdvancePaymentsModal.js";
 import { Pagination } from "./Pagination.js";
 import { usePagination } from "../hooks/usePagination.js";
 import { usePersistentState } from "../hooks/usePersistentState.js";
+import { useEmployeeSearchOptions } from "../hooks/useEmployeeSearchOptions.js";
 
 interface SalaryViewProps {
   employees: Employee[];
@@ -74,6 +75,8 @@ function salaryPeriodMatches(recordPeriod: string, selectedPeriod: string) {
 export const SalaryView: React.FC<SalaryViewProps> = ({ employees }) => {
   const { canViewSalary, can, authFetch } = useAuth();
   const { t, isRtl } = useLanguage();
+  const { employeeOptions, searchEmployeeOptions } =
+    useEmployeeSearchOptions(employees);
   const [salaries, setSalaries] = useState<SalaryRecord[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [salarySearch, setSalarySearch] = usePersistentState(
@@ -395,15 +398,6 @@ export const SalaryView: React.FC<SalaryViewProps> = ({ employees }) => {
     }
   };
 
-  // Convert employee list for SearchableSelect
-  const employeeOptions = useMemo(() => {
-    return employees.map((emp) => ({
-      value: emp.id,
-      label: `${emp.fullName} (${emp.id})`,
-      sublabel: `${emp.jobTitle} - ${emp.section}`,
-      badge: emp.id,
-    }));
-  }, [employees]);
   const voucherAlreadyExists = salaries.some(
     (salary) =>
       salary.employeeId === formEmployeeId &&
@@ -773,6 +767,7 @@ export const SalaryView: React.FC<SalaryViewProps> = ({ employees }) => {
                   value={formEmployeeId}
                   onChange={handleEmployeeSelect}
                   options={employeeOptions}
+                  searchOptions={searchEmployeeOptions}
                   placeholder={
                     isRtl
                       ? "ابحث واختر الموظف..."

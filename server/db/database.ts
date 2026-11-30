@@ -23,6 +23,7 @@ export interface User {
     | "payroll_officer"
     | "auditor";
   permissions: string[];
+  employeeId?: string;
   department?: string;
   isActive: boolean;
   lastLogin?: string;

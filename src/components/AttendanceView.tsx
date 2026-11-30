@@ -18,6 +18,7 @@ import { SearchableSelect } from "./SearchableSelect.js";
 import { Pagination } from "./Pagination.js";
 import { usePagination } from "../hooks/usePagination.js";
 import { usePersistentState } from "../hooks/usePersistentState.js";
+import { useEmployeeSearchOptions } from "../hooks/useEmployeeSearchOptions.js";
 
 interface AttendanceViewProps {
   employees: Employee[];
@@ -28,6 +29,8 @@ export const AttendanceView: React.FC<AttendanceViewProps> = ({
 }) => {
   const { canManageAttendance, authFetch } = useAuth();
   const { t, isRtl } = useLanguage();
+  const { employeeOptions, searchEmployeeOptions } =
+    useEmployeeSearchOptions(employees);
   const [attendance, setAttendance] = useState<AttendanceRecord[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [showLogForm, setShowLogForm] = useState(false);
@@ -180,12 +183,10 @@ export const AttendanceView: React.FC<AttendanceViewProps> = ({
                     ? "جميع الموظفين (All Employees)"
                     : "All Employees",
                 },
-                ...employees.map((e) => ({
-                  value: e.id,
-                  label: `${e.fullName} (${e.id})`,
-                  sublabel: e.jobTitle,
-                })),
+                ...employeeOptions,
               ]}
+              searchOptions={searchEmployeeOptions}
+              pinnedOptionValues={["ALL"]}
               placeholder={isRtl ? "تصفية بالموظف..." : "Filter by employee..."}
             />
           </div>
@@ -260,11 +261,8 @@ export const AttendanceView: React.FC<AttendanceViewProps> = ({
                 <SearchableSelect
                   value={formEmployeeId}
                   onChange={setFormEmployeeId}
-                  options={employees.map((e) => ({
-                    value: e.id,
-                    label: `${e.fullName} (${e.id})`,
-                    sublabel: e.jobTitle,
-                  }))}
+                  options={employeeOptions}
+                  searchOptions={searchEmployeeOptions}
                   placeholder={
                     isRtl
                       ? "ابحث واختر الموظف..."

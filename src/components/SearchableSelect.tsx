@@ -1,5 +1,12 @@
 import React, { useState, useRef, useEffect, useMemo } from "react";
-import { Search, ChevronDown, Check, X, Plus } from "lucide-react";
+import {
+  Search,
+  ChevronDown,
+  Check,
+  X,
+  Plus,
+  LoaderCircle,
+} from "lucide-react";
 import { useLanguage } from "../context/LanguageContext.js";
 
 export interface SearchableOption {
@@ -13,6 +20,7 @@ export interface SearchableSelectProps {
   value: string;
   onChange: (value: string) => void;
   options: (string | SearchableOption)[];
+  searchOptions?: (query: string) => Promise<SearchableOption[]>;
   placeholder?: string;
   searchPlaceholder?: string;
   allowCustom?: boolean;
@@ -22,12 +30,14 @@ export interface SearchableSelectProps {
   id?: string;
   name?: string;
   clearable?: boolean;
+  pinnedOptionValues?: string[];
 }
 
 export const SearchableSelect: React.FC<SearchableSelectProps> = ({
   value,
   onChange,
   options,
+  searchOptions,
   placeholder,
   searchPlaceholder,
   allowCustom = false,
@@ -37,10 +47,19 @@ export const SearchableSelect: React.FC<SearchableSelectProps> = ({
   id,
   name,
   clearable = false,
+  pinnedOptionValues = [],
 }) => {
   const { isRtl } = useLanguage();
   const [isOpen, setIsOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
+  const [remoteResults, setRemoteResults] = useState<{
+    query: string;
+    options: SearchableOption[];
+  } | null>(null);
+  const [searchError, setSearchError] = useState("");
+  const [isSearching, setIsSearching] = useState(false);
+  const [selectedOptionCache, setSelectedOptionCache] =
+    useState<SearchableOption | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
 
@@ -55,21 +74,84 @@ export const SearchableSelect: React.FC<SearchableSelectProps> = ({
   }, [options]);
 
   // Find currently selected option
-  const selectedOption = useMemo(() => {
-    return normalizedOptions.find((opt) => opt.value === value);
-  }, [normalizedOptions, value]);
+  const selectedOption = useMemo(
+    () =>
+      normalizedOptions.find((opt) => opt.value === value) ??
+      (selectedOptionCache?.value === value ? selectedOptionCache : undefined),
+    [normalizedOptions, selectedOptionCache, value],
+  );
 
-  // Filter options based on search query
+  const query = searchTerm.trim();
+
+  useEffect(() => {
+    if (!isOpen || !searchOptions || !query) {
+      setIsSearching(false);
+      setSearchError("");
+      setRemoteResults(null);
+      return;
+    }
+
+    let active = true;
+    setIsSearching(true);
+    setSearchError("");
+    const timer = window.setTimeout(() => {
+      void searchOptions(query)
+        .then((results) => {
+          if (active) {
+            setRemoteResults({ query, options: results.slice(0, 10) });
+          }
+        })
+        .catch((error: unknown) => {
+          if (active) {
+            setSearchError(
+              error instanceof Error ? error.message : "Unable to search.",
+            );
+          }
+        })
+        .finally(() => {
+          if (active) setIsSearching(false);
+        });
+    }, 250);
+
+    return () => {
+      active = false;
+      window.clearTimeout(timer);
+    };
+  }, [isOpen, query, searchOptions]);
+
+  // Show a short initial list, then filter local options or use remote results.
   const filteredOptions = useMemo(() => {
-    const q = searchTerm.trim().toLowerCase();
-    if (!q) return normalizedOptions;
-    return normalizedOptions.filter((opt) => {
-      const labelMatch = opt.label.toLowerCase().includes(q);
-      const sublabelMatch = opt.sublabel?.toLowerCase().includes(q);
-      const valMatch = opt.value.toLowerCase().includes(q);
-      return labelMatch || sublabelMatch || valMatch;
-    });
-  }, [normalizedOptions, searchTerm]);
+    const q = query.toLowerCase();
+    const sourceOptions =
+      searchOptions && q
+        ? remoteResults?.query.toLowerCase() === q
+          ? remoteResults.options
+          : []
+        : normalizedOptions;
+    if (!q) {
+      const pinnedOptions = sourceOptions.filter((option) =>
+        pinnedOptionValues.includes(option.value),
+      );
+      const regularOptions = sourceOptions
+        .filter((option) => !pinnedOptionValues.includes(option.value))
+        .slice(0, 10);
+      return [...pinnedOptions, ...regularOptions];
+    }
+    return sourceOptions
+      .filter((opt) => {
+        const labelMatch = opt.label.toLowerCase().includes(q);
+        const sublabelMatch = opt.sublabel?.toLowerCase().includes(q);
+        const valMatch = opt.value.toLowerCase().includes(q);
+        return labelMatch || sublabelMatch || valMatch;
+      })
+      .slice(0, 10);
+  }, [
+    normalizedOptions,
+    pinnedOptionValues,
+    query,
+    remoteResults,
+    searchOptions,
+  ]);
 
   // Close when clicking outside
   useEffect(() => {
@@ -99,6 +181,8 @@ export const SearchableSelect: React.FC<SearchableSelectProps> = ({
   }, [isOpen]);
 
   const handleSelect = (val: string) => {
+    const option = filteredOptions.find((item) => item.value === val);
+    if (option) setSelectedOptionCache(option);
     onChange(val);
     setIsOpen(false);
     setSearchTerm("");
@@ -150,7 +234,7 @@ export const SearchableSelect: React.FC<SearchableSelectProps> = ({
         type="button"
         disabled={disabled}
         onClick={() => setIsOpen(!isOpen)}
-        className={`w-full flex items-center justify-between gap-2 px-3 py-2 rounded-lg border text-left transition-all ${
+        className={`w-full flex items-center justify-between gap-2 px-3 py-3 rounded-lg border text-left transition-all ${
           isOpen
             ? "border-cyan-500 ring-2 ring-cyan-500/20 bg-white dark:bg-slate-950"
             : "border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 hover:border-slate-300 dark:hover:border-slate-700"
@@ -241,6 +325,9 @@ export const SearchableSelect: React.FC<SearchableSelectProps> = ({
                 <X className="w-3 h-3" />
               </button>
             )}
+            {isSearching && (
+              <LoaderCircle className="h-3.5 w-3.5 animate-spin text-cyan-600 dark:text-cyan-400" />
+            )}
           </div>
 
           {/* Options List */}
@@ -264,7 +351,15 @@ export const SearchableSelect: React.FC<SearchableSelectProps> = ({
               </button>
             )}
 
-            {filteredOptions.length === 0 &&
+            {searchError ? (
+              <div className="py-6 text-center text-rose-500 text-xs">
+                {searchError}
+              </div>
+            ) : isSearching ? (
+              <div className="py-6 text-center text-slate-400 dark:text-slate-500 text-xs">
+                {isRtl ? "جارٍ البحث..." : "Searching..."}
+              </div>
+            ) : filteredOptions.length === 0 &&
             (!allowCustom || !searchTerm.trim()) ? (
               <div className="py-6 text-center text-slate-400 dark:text-slate-500 text-xs">
                 {isRtl ? "لا توجد نتائج مطابقة" : "No matching options found"}

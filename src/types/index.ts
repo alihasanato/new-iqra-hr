@@ -12,6 +12,7 @@ export interface User {
   fullName: string;
   role: Role;
   permissions: string[];
+  employeeId?: string;
   department?: string;
   lastLogin?: string;
   createdAt?: string;
