@@ -361,6 +361,7 @@ function Dashboard() {
                 onRefresh={() => void fetchEmployees()}
                 onPrintCard={setCardEmployee}
                 onManageAssets={setCustodyEmployee}
+                onAddEmployee={() => setEditingEmployee(null)}
                 onOpenImportModal={() => setIsImportPageOpen(true)}
                 onExportCsv={handleExportCsv}
               />

@@ -1,7 +1,6 @@
 import React from "react";
 import {
   Search,
-  Filter,
   FileSpreadsheet,
   Upload,
   Eye,
@@ -17,8 +16,15 @@ import {
   Users,
   Banknote,
   UserRoundCheck,
+  UserPlus,
 } from "lucide-react";
-import { Employee, OrganizationCountry, OrganizationManager, OrganizationProject, OrganizationSubProject } from "../types/index.js";
+import {
+  Employee,
+  OrganizationCountry,
+  OrganizationManager,
+  OrganizationProject,
+  OrganizationSubProject,
+} from "../types/index.js";
 import { useAuth } from "../context/AuthContext.js";
 import { useLanguage } from "../context/LanguageContext.js";
 import { SearchableSelect } from "./SearchableSelect.js";
@@ -34,6 +40,7 @@ interface EmployeeTableProps {
   onDeleteEmployee: (employee: Employee) => void;
   onPrintCard: (employee: Employee) => void;
   onManageAssets: (employee: Employee) => void;
+  onAddEmployee: () => void;
   onOpenImportModal: () => void;
   onExportCsv: () => void;
   onRefresh?: () => void;
@@ -50,6 +57,7 @@ export const EmployeeTable: React.FC<EmployeeTableProps> = ({
   onDeleteEmployee,
   onPrintCard,
   onManageAssets,
+  onAddEmployee,
   onOpenImportModal,
   onExportCsv,
   onRefresh,
@@ -76,14 +84,36 @@ export const EmployeeTable: React.FC<EmployeeTableProps> = ({
     "iqra_hr.employees.status",
     "ALL",
   );
-  const [selectedCountry, setSelectedCountry] = usePersistentState("iqra_hr.employees.country", "ALL");
-  const [selectedCity, setSelectedCity] = usePersistentState("iqra_hr.employees.city", "ALL");
-  const [selectedOffice, setSelectedOffice] = usePersistentState("iqra_hr.employees.office", "ALL");
-  const [selectedProject, setSelectedProject] = usePersistentState("iqra_hr.employees.project", "ALL");
-  const [selectedManager, setSelectedManager] = usePersistentState("iqra_hr.employees.manager", "ALL");
-  const [managerFilter, setManagerFilter] = usePersistentState("iqra_hr.employees.managerFilter", "ALL");
-  const [departureTarget, setDepartureTarget] = React.useState<Employee | null>(null);
-  const [departureDate, setDepartureDate] = React.useState(new Date().toISOString().slice(0, 10));
+  const [selectedCountry, setSelectedCountry] = usePersistentState(
+    "iqra_hr.employees.country",
+    "ALL",
+  );
+  const [selectedCity, setSelectedCity] = usePersistentState(
+    "iqra_hr.employees.city",
+    "ALL",
+  );
+  const [selectedOffice, setSelectedOffice] = usePersistentState(
+    "iqra_hr.employees.office",
+    "ALL",
+  );
+  const [selectedProject, setSelectedProject] = usePersistentState(
+    "iqra_hr.employees.project",
+    "ALL",
+  );
+  const [selectedManager, setSelectedManager] = usePersistentState(
+    "iqra_hr.employees.manager",
+    "ALL",
+  );
+  const [managerFilter, setManagerFilter] = usePersistentState(
+    "iqra_hr.employees.managerFilter",
+    "ALL",
+  );
+  const [departureTarget, setDepartureTarget] = React.useState<Employee | null>(
+    null,
+  );
+  const [departureDate, setDepartureDate] = React.useState(
+    new Date().toISOString().slice(0, 10),
+  );
   const [departureSaving, setDepartureSaving] = React.useState(false);
   const [departureError, setDepartureError] = React.useState("");
   const [pageSize, setPageSize] = usePersistentState(
@@ -115,15 +145,26 @@ export const EmployeeTable: React.FC<EmployeeTableProps> = ({
         cityId: city.id,
       })),
     );
-  const collectProjectManagerIds = (items: typeof projects[number]["subProjects"] = []): string[] =>
-    (items ?? []).flatMap((item) => [item.managerId, ...collectProjectManagerIds(item.children)]);
-  const managerIds = new Set(projects.flatMap((project) => [
-    project.mainManagerId,
-    ...project.cityAssignments.map((assignment) => assignment.managerId),
-    ...collectProjectManagerIds(project.subProjects),
-  ]));
-  const managerOptions = managers.filter((manager) => managerIds.has(manager.id));
-  const departments = Array.from(new Set(employees.map((employee) => employee.section).filter(Boolean)));
+  const collectProjectManagerIds = (
+    items: (typeof projects)[number]["subProjects"] = [],
+  ): string[] =>
+    (items ?? []).flatMap((item) => [
+      item.managerId,
+      ...collectProjectManagerIds(item.children),
+    ]);
+  const managerIds = new Set(
+    projects.flatMap((project) => [
+      project.mainManagerId,
+      ...project.cityAssignments.map((assignment) => assignment.managerId),
+      ...collectProjectManagerIds(project.subProjects),
+    ]),
+  );
+  const managerOptions = managers.filter((manager) =>
+    managerIds.has(manager.id),
+  );
+  const departments = Array.from(
+    new Set(employees.map((employee) => employee.section).filter(Boolean)),
+  );
 
   const filteredEmployees = employees.filter((emp) => {
     const q = searchTerm.trim().toLowerCase();
@@ -181,13 +222,24 @@ export const EmployeeTable: React.FC<EmployeeTableProps> = ({
       selectedOffice === "ALL" ||
       emp.officeId === selectedOffice ||
       selectedOfficeOption?.name === emp.officeLocation;
-    const matchingProject = projects.find((project) => project.id === emp.projectId || project.name === emp.officeProject);
-    const flattenProjectLevels = (items: OrganizationSubProject[] = []): OrganizationSubProject[] =>
-      items.flatMap((item) => [item, ...flattenProjectLevels(item.children ?? [])]);
+    const matchingProject = projects.find(
+      (project) =>
+        project.id === emp.projectId || project.name === emp.officeProject,
+    );
+    const flattenProjectLevels = (
+      items: OrganizationSubProject[] = [],
+    ): OrganizationSubProject[] =>
+      items.flatMap((item) => [
+        item,
+        ...flattenProjectLevels(item.children ?? []),
+      ]);
     const assignedSubProject = matchingProject
-      ? flattenProjectLevels(matchingProject.subProjects).find((subProject) => subProject.id === emp.subProjectId)
+      ? flattenProjectLevels(matchingProject.subProjects).find(
+          (subProject) => subProject.id === emp.subProjectId,
+        )
       : undefined;
-    const matchesProject = selectedProject === "ALL" || matchingProject?.id === selectedProject;
+    const matchesProject =
+      selectedProject === "ALL" || matchingProject?.id === selectedProject;
     const matchesManager =
       selectedManager === "ALL" ||
       matchingProject?.mainManagerId === selectedManager ||
@@ -198,7 +250,9 @@ export const EmployeeTable: React.FC<EmployeeTableProps> = ({
           assignment.managerId === selectedManager,
       );
     const isManager = Boolean(emp.isManager);
-    const matchesManagerFlag = managerFilter === "ALL" || (managerFilter === "MANAGER" ? isManager : !isManager);
+    const matchesManagerFlag =
+      managerFilter === "ALL" ||
+      (managerFilter === "MANAGER" ? isManager : !isManager);
 
     return (
       matchesSearch &&
@@ -215,15 +269,15 @@ export const EmployeeTable: React.FC<EmployeeTableProps> = ({
   });
   const hasEmployeeFilters = Boolean(
     searchTerm ||
-      selectedSection !== "ALL" ||
-      selectedType !== "ALL" ||
-      selectedStatus !== "ALL" ||
-      selectedCountry !== "ALL" ||
-      selectedCity !== "ALL" ||
-      selectedOffice !== "ALL" ||
-      selectedProject !== "ALL" ||
-      selectedManager !== "ALL" ||
-      managerFilter !== "ALL",
+    selectedSection !== "ALL" ||
+    selectedType !== "ALL" ||
+    selectedStatus !== "ALL" ||
+    selectedCountry !== "ALL" ||
+    selectedCity !== "ALL" ||
+    selectedOffice !== "ALL" ||
+    selectedProject !== "ALL" ||
+    selectedManager !== "ALL" ||
+    managerFilter !== "ALL",
   );
   const clearEmployeeFilters = () => {
     setSearchTerm("");
@@ -238,155 +292,379 @@ export const EmployeeTable: React.FC<EmployeeTableProps> = ({
     setManagerFilter("ALL");
   };
   const totalMonthlySalary = filteredEmployees.reduce((sum, emp) => {
-    if (!canViewSalary || emp.baseSalary.includes("Restricted") || emp.baseSalary.includes("محجوب") || emp.baseSalary.startsWith("••••")) return sum;
+    if (
+      !canViewSalary ||
+      emp.baseSalary.includes("Restricted") ||
+      emp.baseSalary.includes("محجوب") ||
+      emp.baseSalary.startsWith("••••")
+    )
+      return sum;
     const amounts = emp.baseSalary.match(/\d[\d,.]*/g);
     if (!amounts?.length) return sum;
     const value = Number(amounts[0].replace(/,/g, ""));
     if (!Number.isFinite(value)) return sum;
     const lower = emp.baseSalary.toLowerCase();
-    return sum + (lower.includes("year") || lower.includes("سنوي") ? value / 12 : value);
+    return (
+      sum +
+      (lower.includes("year") || lower.includes("سنوي") ? value / 12 : value)
+    );
   }, 0);
-  const currency = filteredEmployees.map((emp) => emp.baseSalary.match(/\$|€|£|\b[A-Z]{3}\b/)?.[0]).find(Boolean) || "USD";
-  const maleCount = filteredEmployees.filter((emp) => emp.gender === "Male").length;
-  const femaleCount = filteredEmployees.filter((emp) => emp.gender === "Female").length;
-  const activeCount = filteredEmployees.filter((emp) => emp.status === "Active").length;
-  const formatMoney = new Intl.NumberFormat(isRtl ? "ar" : "en", { style: "currency", currency: currency === "$" ? "USD" : currency === "€" ? "EUR" : currency === "£" ? "GBP" : currency, maximumFractionDigits: 0 });
+  const currency =
+    filteredEmployees
+      .map((emp) => emp.baseSalary.match(/\$|€|£|\b[A-Z]{3}\b/)?.[0])
+      .find(Boolean) || "USD";
+  const maleCount = filteredEmployees.filter(
+    (emp) => emp.gender === "Male",
+  ).length;
+  const femaleCount = filteredEmployees.filter(
+    (emp) => emp.gender === "Female",
+  ).length;
+  const activeCount = filteredEmployees.filter(
+    (emp) => emp.status === "Active",
+  ).length;
+  const formatMoney = new Intl.NumberFormat(isRtl ? "ar" : "en", {
+    style: "currency",
+    currency:
+      currency === "$"
+        ? "USD"
+        : currency === "€"
+          ? "EUR"
+          : currency === "£"
+            ? "GBP"
+            : currency,
+    maximumFractionDigits: 0,
+  });
 
   const markDeparted = async () => {
     if (!departureTarget) return;
     setDepartureSaving(true);
     setDepartureError("");
     try {
-      const response = await authFetch(`/api/employees/${departureTarget.id}/departure`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ departureDate }) });
+      const response = await authFetch(
+        `/api/employees/${departureTarget.id}/departure`,
+        {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ departureDate }),
+        },
+      );
       const data = await response.json();
-      if (!response.ok) throw new Error(data.error || t("employee.departure_error"));
+      if (!response.ok)
+        throw new Error(data.error || t("employee.departure_error"));
       setDepartureTarget(null);
       onRefresh?.();
     } catch (error) {
       setDepartureError(
         error instanceof Error ? error.message : t("employee.departure_error"),
       );
+    } finally {
+      setDepartureSaving(false);
     }
-    finally { setDepartureSaving(false); }
   };
-  const { currentPage, setCurrentPage, totalPages, pageItems } =
-    usePagination(
-      filteredEmployees,
-      pageSize,
-      JSON.stringify([searchTerm, selectedSection, selectedType, selectedStatus, selectedCountry, selectedCity, selectedOffice, selectedProject, selectedManager, managerFilter]),
-    );
+  const { currentPage, setCurrentPage, totalPages, pageItems } = usePagination(
+    filteredEmployees,
+    pageSize,
+    JSON.stringify([
+      searchTerm,
+      selectedSection,
+      selectedType,
+      selectedStatus,
+      selectedCountry,
+      selectedCity,
+      selectedOffice,
+      selectedProject,
+      selectedManager,
+      managerFilter,
+    ]),
+  );
 
   return (
     <div className="flex flex-col gap-4">
-      {/* Search and Filters Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 bg-white dark:bg-slate-900/60 p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm transition-colors">
-        <div className="flex flex-wrap items-center gap-2.5 flex-1 min-w-[280px]">
-          {/* Search Input */}
-          <div className="relative flex-1 min-w-[220px]">
-            <Search
-              className={`absolute ${isRtl ? "right-3" : "left-3"} top-2.5 w-4 h-4 text-slate-400`}
-            />
-            <input
-              type="text"
-              placeholder={t(
-                "action.search",
-                "Search by name, ID, role, department, duties...",
-              )}
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              className={`w-full ${isRtl ? "pr-9 pl-4" : "pl-9 pr-4"} py-1.5 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-lg text-xs text-slate-800 dark:text-slate-200 placeholder:text-slate-400 focus:outline-none focus:border-cyan-500 transition-colors`}
-            />
-          </div>
-
-          {/* Section Filter */}
-          <div className="w-48">
+      {/* Search, filters, and employee actions */}
+      <div className="grid grid-cols-1 gap-4 rounded-xl border border-slate-200 bg-white p-4 shadow-sm transition-colors dark:border-slate-800 dark:bg-slate-900/60 xl:grid-cols-[minmax(0,1fr)_11rem]">
+        <div className="min-w-0 space-y-3">
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-[minmax(0,2fr)_minmax(12rem,1fr)]">
+            <div className="relative min-w-0">
+              <Search
+                className={`absolute ${isRtl ? "right-3" : "left-3"} top-2.5 h-4 w-4 text-slate-400`}
+              />
+              <input
+                type="text"
+                placeholder={t(
+                  "action.search",
+                  "Search by name, ID, role, department, duties...",
+                )}
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                className={`w-full ${isRtl ? "pr-9 pl-4" : "pl-9 pr-4"} rounded-lg border border-slate-200 bg-slate-50 py-2 text-xs text-slate-800 transition-colors placeholder:text-slate-400 focus:border-cyan-500 focus:outline-none dark:border-slate-800 dark:bg-slate-950 dark:text-slate-200`}
+              />
+            </div>
             <SearchableSelect
               value={selectedSection}
               onChange={setSelectedSection}
-              options={sections.map((s) => ({
-                value: s,
+              options={sections.map((section) => ({
+                value: section,
                 label:
-                  s === "ALL" ? (isRtl ? "جميع الأقسام" : "All Sections") : s,
+                  section === "ALL"
+                    ? isRtl
+                      ? "جميع الأقسام"
+                      : "All Sections"
+                    : section,
               }))}
               placeholder={isRtl ? "تصفية بالقسم..." : "Filter section..."}
             />
           </div>
 
-          <select value={selectedCountry} onChange={(e) => { setSelectedCountry(e.target.value); setSelectedCity("ALL"); setSelectedOffice("ALL"); }} className="bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-lg px-2.5 py-1.5 text-xs"><option value="ALL">{t("employee.all_countries")}</option>{countries.map((country) => <option key={country.id} value={country.id}>{country.name}</option>)}</select>
-          <select value={selectedCity} onChange={(e) => { setSelectedCity(e.target.value); setSelectedOffice("ALL"); }} className="bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-lg px-2.5 py-1.5 text-xs"><option value="ALL">{t("employee.all_cities")}</option>{cityEntries.map((city) => <option key={city.id} value={city.id}>{city.name}</option>)}</select>
-          <select value={selectedOffice} onChange={(e) => setSelectedOffice(e.target.value)} className="bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-lg px-2.5 py-1.5 text-xs"><option value="ALL">{t("employee.all_offices")}</option>{officeEntries.map((office) => <option key={office.id} value={office.id}>{office.name}</option>)}</select>
-          <select value={selectedProject} onChange={(e) => setSelectedProject(e.target.value)} className="bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-lg px-2.5 py-1.5 text-xs"><option value="ALL">{t("employee.all_projects")}</option>{projects.map((project) => <option key={project.id} value={project.id}>{project.name}</option>)}</select>
-          <select value={selectedManager} onChange={(e) => setSelectedManager(e.target.value)} className="bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-lg px-2.5 py-1.5 text-xs"><option value="ALL">{t("employee.all_managers")}</option>{managerOptions.map((manager) => <option key={manager.id} value={manager.id}>{manager.fullName}</option>)}</select>
-          <select value={managerFilter} onChange={(e) => setManagerFilter(e.target.value)} className="bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-lg px-2.5 py-1.5 text-xs"><option value="ALL">{t("employee.manager_status_all")}</option><option value="MANAGER">{t("employee.managers_only")}</option><option value="NON_MANAGER">{t("employee.non_managers")}</option></select>
+          <div className="rounded-lg border border-slate-200 p-3 dark:border-slate-800">
+            <h3 className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+              {t("employee.location_filters")}
+            </h3>
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
+              <select
+                value={selectedCountry}
+                onChange={(e) => {
+                  setSelectedCountry(e.target.value);
+                  setSelectedCity("ALL");
+                  setSelectedOffice("ALL");
+                }}
+                className="w-full rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-2 text-xs text-slate-700 focus:border-cyan-500 focus:outline-none dark:border-slate-800 dark:bg-slate-950 dark:text-slate-300"
+              >
+                <option value="ALL">{t("employee.all_countries")}</option>
+                {countries.map((country) => (
+                  <option key={country.id} value={country.id}>
+                    {country.name}
+                  </option>
+                ))}
+              </select>
+              <select
+                value={selectedCity}
+                onChange={(e) => {
+                  setSelectedCity(e.target.value);
+                  setSelectedOffice("ALL");
+                }}
+                className="w-full rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-2 text-xs text-slate-700 focus:border-cyan-500 focus:outline-none dark:border-slate-800 dark:bg-slate-950 dark:text-slate-300"
+              >
+                <option value="ALL">{t("employee.all_cities")}</option>
+                {cityEntries.map((city) => (
+                  <option key={city.id} value={city.id}>
+                    {city.name}
+                  </option>
+                ))}
+              </select>
+              <select
+                value={selectedOffice}
+                onChange={(e) => setSelectedOffice(e.target.value)}
+                className="w-full rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-2 text-xs text-slate-700 focus:border-cyan-500 focus:outline-none dark:border-slate-800 dark:bg-slate-950 dark:text-slate-300"
+              >
+                <option value="ALL">{t("employee.all_offices")}</option>
+                {officeEntries.map((office) => (
+                  <option key={office.id} value={office.id}>
+                    {office.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
 
-          {/* Employment Type Filter */}
-          <select
-            value={selectedType}
-            onChange={(e) => setSelectedType(e.target.value)}
-            className="bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-lg px-2.5 py-1.5 text-xs text-slate-700 dark:text-slate-300 focus:outline-none focus:border-cyan-500"
-          >
-            <option value="ALL">
-              {isRtl ? "جميع أنواع العقود" : "All Types"}
-            </option>
-            <option value="Permanent">{t("status.Permanent")}</option>
-            <option value="Volunteer">{t("status.Volunteer")}</option>
-            <option value="Contract">{t("status.Contract")}</option>
-          </select>
-
-          {/* Status Filter */}
-          <select
-            value={selectedStatus}
-            onChange={(e) => setSelectedStatus(e.target.value)}
-            className="bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-lg px-2.5 py-1.5 text-xs text-slate-700 dark:text-slate-300 focus:outline-none focus:border-cyan-500"
-          >
-            <option value="ALL">
-              {isRtl ? "جميع الحالات" : "All Statuses"}
-            </option>
-            <option value="Active">{t("status.Active")}</option>
-            <option value="On Leave">{t("status.On Leave")}</option>
-            <option value="Suspended">{t("status.Suspended")}</option>
-          </select>
+          <div className="rounded-lg border border-slate-200 p-3 dark:border-slate-800">
+            <div className="mb-2 flex items-center justify-between gap-3">
+              <h3 className="text-[11px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+                {t("employee.employee_filters")}
+              </h3>
+              {hasEmployeeFilters && (
+                <button
+                  type="button"
+                  onClick={clearEmployeeFilters}
+                  className="text-xs font-semibold text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white"
+                >
+                  {t("action.clear")}
+                </button>
+              )}
+            </div>
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-5">
+              <select
+                value={selectedProject}
+                onChange={(e) => setSelectedProject(e.target.value)}
+                className="w-full rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-2 text-xs text-slate-700 focus:border-cyan-500 focus:outline-none dark:border-slate-800 dark:bg-slate-950 dark:text-slate-300"
+              >
+                <option value="ALL">{t("employee.all_projects")}</option>
+                {projects.map((project) => (
+                  <option key={project.id} value={project.id}>
+                    {project.name}
+                  </option>
+                ))}
+              </select>
+              <select
+                value={selectedManager}
+                onChange={(e) => setSelectedManager(e.target.value)}
+                className="w-full rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-2 text-xs text-slate-700 focus:border-cyan-500 focus:outline-none dark:border-slate-800 dark:bg-slate-950 dark:text-slate-300"
+              >
+                <option value="ALL">{t("employee.all_managers")}</option>
+                {managerOptions.map((manager) => (
+                  <option key={manager.id} value={manager.id}>
+                    {manager.fullName}
+                  </option>
+                ))}
+              </select>
+              <select
+                value={managerFilter}
+                onChange={(e) => setManagerFilter(e.target.value)}
+                className="w-full rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-2 text-xs text-slate-700 focus:border-cyan-500 focus:outline-none dark:border-slate-800 dark:bg-slate-950 dark:text-slate-300"
+              >
+                <option value="ALL">{t("employee.manager_status_all")}</option>
+                <option value="MANAGER">{t("employee.managers_only")}</option>
+                <option value="NON_MANAGER">
+                  {t("employee.non_managers")}
+                </option>
+              </select>
+              <select
+                value={selectedType}
+                onChange={(e) => setSelectedType(e.target.value)}
+                className="w-full rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-2 text-xs text-slate-700 focus:border-cyan-500 focus:outline-none dark:border-slate-800 dark:bg-slate-950 dark:text-slate-300"
+              >
+                <option value="ALL">
+                  {isRtl ? "جميع أنواع العقود" : "All Types"}
+                </option>
+                <option value="Permanent">{t("status.Permanent")}</option>
+                <option value="Volunteer">{t("status.Volunteer")}</option>
+                <option value="Contract">{t("status.Contract")}</option>
+              </select>
+              <select
+                value={selectedStatus}
+                onChange={(e) => setSelectedStatus(e.target.value)}
+                className="w-full rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-2 text-xs text-slate-700 focus:border-cyan-500 focus:outline-none dark:border-slate-800 dark:bg-slate-950 dark:text-slate-300"
+              >
+                <option value="ALL">
+                  {isRtl ? "جميع الحالات" : "All Statuses"}
+                </option>
+                <option value="Active">{t("status.Active")}</option>
+                <option value="On Leave">{t("status.On Leave")}</option>
+                <option value="Suspended">{t("status.Suspended")}</option>
+              </select>
+            </div>
+          </div>
         </div>
 
-        {/* CSV Import & Export Actions */}
-        <div className="flex items-center gap-2">
-          {hasEmployeeFilters && (
+        <div className="flex flex-col gap-2 xl:border-s xl:border-slate-200 xl:ps-4 dark:xl:border-slate-800">
+          {canEditEmployees && (
             <button
-              onClick={clearEmployeeFilters}
-              className="px-3 py-1.5 text-xs font-semibold text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white"
+              type="button"
+              onClick={onOpenImportModal}
+              className="flex w-full items-center gap-2 rounded-lg border border-slate-200 bg-slate-100 px-3 py-2.5 text-start text-xs font-semibold text-slate-700 shadow-xs transition-colors hover:bg-slate-200 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+              title={t("action.import_csv")}
             >
-              {t("action.clear")}
+              <Upload className="h-4 w-4 shrink-0 text-cyan-600 dark:text-cyan-400" />
+              <span>{t("action.import_csv")}</span>
             </button>
           )}
           {canEditEmployees && (
             <button
-              onClick={onOpenImportModal}
-              className="flex items-center gap-1.5 px-3 py-1.5 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold rounded-lg border border-slate-200 dark:border-slate-700 transition-colors shadow-xs"
-              title={t("action.import_csv")}
+              type="button"
+              onClick={onAddEmployee}
+              className="flex w-full items-center gap-2 rounded-lg bg-cyan-600 px-3 py-2.5 text-start text-xs font-semibold text-white shadow-xs transition-colors hover:bg-cyan-700"
+              title={t("action.add_employee")}
             >
-              <Upload className="w-3.5 h-3.5 text-cyan-600 dark:text-cyan-400" />
-              <span>{t("action.import_csv")}</span>
+              <UserPlus className="h-4 w-4 shrink-0" />
+              <span>{t("action.add_employee")}</span>
             </button>
           )}
-
           <button
+            type="button"
             onClick={onExportCsv}
-            className="flex items-center gap-1.5 px-3 py-1.5 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold rounded-lg border border-slate-200 dark:border-slate-700 transition-colors shadow-xs"
+            className="flex w-full items-center gap-2 rounded-lg border border-slate-200 bg-slate-100 px-3 py-2.5 text-start text-xs font-semibold text-slate-700 shadow-xs transition-colors hover:bg-slate-200 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
             title={t("action.export_csv")}
           >
-            <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+            <FileSpreadsheet className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
             <span>{t("action.export_csv")}</span>
           </button>
         </div>
       </div>
 
       <div className="grid gap-3 sm:grid-cols-3">
-        <div className="rounded-xl border border-cyan-200 bg-cyan-50 p-4 dark:border-cyan-900 dark:bg-cyan-950/40"><div className="flex items-center gap-2 text-cyan-800 dark:text-cyan-300"><Banknote className="h-4 w-4"/><span className="text-xs font-semibold">{t("employee.stat_monthly_salary")}</span></div><div className="mt-2 text-xl font-bold tabular-nums text-slate-900 dark:text-white">{canViewSalary ? formatMoney.format(totalMonthlySalary) : t("employee.salary_restricted")}</div></div>
-        <div className="rounded-xl border border-indigo-200 bg-indigo-50 p-4 dark:border-indigo-900 dark:bg-indigo-950/40"><div className="flex items-center gap-2 text-indigo-800 dark:text-indigo-300"><Users className="h-4 w-4"/><span className="text-xs font-semibold">{t("employee.stat_employees")}</span></div><div className="mt-1 text-2xl font-bold tabular-nums text-slate-900 dark:text-white">{filteredEmployees.length}</div><div className="text-[11px] text-slate-500 dark:text-slate-400">{t("employee.males")}: {maleCount} · {t("employee.females")}: {femaleCount}</div></div>
-        <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 dark:border-emerald-900 dark:bg-emerald-950/40"><div className="flex items-center gap-2 text-emerald-800 dark:text-emerald-300"><UserRoundCheck className="h-4 w-4"/><span className="text-xs font-semibold">{t("employee.stat_active")}</span></div><div className="mt-2 text-xl font-bold tabular-nums text-slate-900 dark:text-white">{activeCount}</div></div>
+        <div className="rounded-xl border border-cyan-200 bg-cyan-50 p-4 dark:border-cyan-900 dark:bg-cyan-950/40">
+          <div className="flex items-center gap-2 text-cyan-800 dark:text-cyan-300">
+            <Banknote className="h-4 w-4" />
+            <span className="text-xs font-semibold">
+              {t("employee.stat_monthly_salary")}
+            </span>
+          </div>
+          <div className="mt-2 text-xl font-bold tabular-nums text-slate-900 dark:text-white">
+            {canViewSalary
+              ? formatMoney.format(totalMonthlySalary)
+              : t("employee.salary_restricted")}
+          </div>
+        </div>
+        <div className="rounded-xl border border-indigo-200 bg-indigo-50 p-4 dark:border-indigo-900 dark:bg-indigo-950/40">
+          <div className="flex items-center gap-2 text-indigo-800 dark:text-indigo-300">
+            <Users className="h-4 w-4" />
+            <span className="text-xs font-semibold">
+              {t("employee.stat_employees")}
+            </span>
+          </div>
+          <div className="mt-1 text-2xl font-bold tabular-nums text-slate-900 dark:text-white">
+            {filteredEmployees.length}
+          </div>
+          <div className="text-[11px] text-slate-500 dark:text-slate-400">
+            {t("employee.males")}: {maleCount} · {t("employee.females")}:{" "}
+            {femaleCount}
+          </div>
+        </div>
+        <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 dark:border-emerald-900 dark:bg-emerald-950/40">
+          <div className="flex items-center gap-2 text-emerald-800 dark:text-emerald-300">
+            <UserRoundCheck className="h-4 w-4" />
+            <span className="text-xs font-semibold">
+              {t("employee.stat_active")}
+            </span>
+          </div>
+          <div className="mt-2 text-xl font-bold tabular-nums text-slate-900 dark:text-white">
+            {activeCount}
+          </div>
+        </div>
       </div>
 
-      {departureTarget && <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4"><div role="dialog" aria-modal="true" className="w-full max-w-md space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-xl dark:border-slate-700 dark:bg-slate-900"><h2 className="text-lg font-bold">{t("employee.mark_departed")}</h2><p className="text-sm text-slate-500">{departureTarget.fullName}</p><label className="block text-xs font-semibold">{t("employee.departure_date")}<input type="date" value={departureDate} onChange={(e) => setDepartureDate(e.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-950"/></label>{departureError && <p role="alert" className="text-sm text-rose-600">{departureError}</p>}<div className="flex justify-end gap-2"><button onClick={() => setDepartureTarget(null)} className="rounded-lg px-3 py-2 text-sm">{t("action.cancel")}</button><button onClick={() => void markDeparted()} disabled={departureSaving} className="rounded-lg bg-rose-600 px-3 py-2 text-sm font-semibold text-white disabled:opacity-50">{departureSaving ? t("app.saving") : t("employee.confirm_departure")}</button></div></div></div>}
+      {departureTarget && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4">
+          <div
+            role="dialog"
+            aria-modal="true"
+            className="w-full max-w-md space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-xl dark:border-slate-700 dark:bg-slate-900"
+          >
+            <h2 className="text-lg font-bold">{t("employee.mark_departed")}</h2>
+            <p className="text-sm text-slate-500">{departureTarget.fullName}</p>
+            <label className="block text-xs font-semibold">
+              {t("employee.departure_date")}
+              <input
+                type="date"
+                value={departureDate}
+                onChange={(e) => setDepartureDate(e.target.value)}
+                className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-950"
+              />
+            </label>
+            {departureError && (
+              <p role="alert" className="text-sm text-rose-600">
+                {departureError}
+              </p>
+            )}
+            <div className="flex justify-end gap-2">
+              <button
+                onClick={() => setDepartureTarget(null)}
+                className="rounded-lg px-3 py-2 text-sm"
+              >
+                {t("action.cancel")}
+              </button>
+              <button
+                onClick={() => void markDeparted()}
+                disabled={departureSaving}
+                className="rounded-lg bg-rose-600 px-3 py-2 text-sm font-semibold text-white disabled:opacity-50"
+              >
+                {departureSaving
+                  ? t("app.saving")
+                  : t("employee.confirm_departure")}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* High-Density Data Grid Table */}
       <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden shadow-sm transition-colors">
@@ -618,7 +896,18 @@ export const EmployeeTable: React.FC<EmployeeTableProps> = ({
                             </button>
                           )}
 
-                          {canEditEmployees && emp.status !== "Terminated" && <button onClick={() => { setDepartureError(""); setDepartureTarget(emp); }} className="p-1.5 text-slate-500 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950 rounded-lg" title={t("employee.mark_departed")}><UserRoundCheck className="h-3.5 w-3.5"/></button>}
+                          {canEditEmployees && emp.status !== "Terminated" && (
+                            <button
+                              onClick={() => {
+                                setDepartureError("");
+                                setDepartureTarget(emp);
+                              }}
+                              className="p-1.5 text-slate-500 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950 rounded-lg"
+                              title={t("employee.mark_departed")}
+                            >
+                              <UserRoundCheck className="h-3.5 w-3.5" />
+                            </button>
+                          )}
 
                           {/* Delete */}
                           {can("employees:delete") && (

@@ -1,59 +1,170 @@
 # IQRA HR Portal
 
-## Online database setup
+IQRA HR Portal is a bilingual Arabic/English human-resources and workforce
+administration application. It gives authorized staff one place to manage
+employee records, attendance, leave, payroll workflows, organizational
+structure, and assigned assets. It is available as a web application served by
+the Node.js server and as a Windows desktop application built with Electron.
 
-The application requires MongoDB and has no local database or offline mode.
-Configure the server environment before starting it:
+The application is backed by MongoDB. It has no local database or offline mode:
+the server must be able to connect to MongoDB at startup and for normal
+operation.
 
-### Packaged Windows app
+## What the application includes
 
-The MongoDB connection string is intentionally not bundled into the executable.
-On first launch, the app creates a configuration template and displays its exact path
-(inside Electron's per-user application data folder):
+- **Employee directory and records:** create, search, filter, update, and
+  archive employee profiles; manage employment details, documents, work
+  locations, and job duties.
+- **Organization management:** maintain countries, cities, and offices, plus
+  projects, nested sub-projects, and manager assignments.
+- **Attendance and leave:** record attendance and administer vacation requests
+  with annual allowances, overlap checks, and approval status.
+- **Payroll:** review salary records, record advances within configured limits,
+  and prepare, submit, approve, or reject department payroll.
+- **Assets and custody:** assign equipment to employees and track categories,
+  brands, serial numbers, warranty, and return/damage/loss status.
+- **Reporting and audit:** view employee reports, review audit events, and
+  verify audit-log integrity.
+- **Import, export, and identity:** import/export employee CSV data, download a
+  CSV template, create printable employee ID cards, and verify card QR codes.
+- **Access and usability:** permission-based roles, Arabic/English localization
+  with right-to-left layout, light/dark themes, and paginated searchable views.
+- **Windows desktop:** frameless Electron window, PDF printing, and in-app
+  stable-release updates.
 
-`<Electron userData folder>\\.env`
+For system architecture, data structures, API routes, permissions, and
+operational details, see [Technical Documentation](docs/TECHNICAL_DOCUMENTATION.md).
 
-Edit that file with a text editor, set `MONGODB_URI` and `MONGODB_DB_NAME`, then
-restart the app. Each computer needs this configuration and network access to
-the MongoDB server.
+## Requirements
 
-If startup reports `querySrv` or `EBADRESP`, the app has read the connection
-string, but that computer could not resolve the MongoDB Atlas SRV DNS record.
+- Node.js and npm versions compatible with the dependencies in `package.json`.
+- A reachable MongoDB deployment and a database user with permission to read
+  and write the configured database.
+- Windows is required to produce the configured NSIS installer.
+
+## Run locally
+
+From the repository root, install dependencies and create a local environment
+file:
+
+```powershell
+npm install
+Copy-Item .env.example .env
+```
+
+Edit `.env` and set at least `MONGODB_URI` and `MONGODB_DB_NAME`. See
+[Environment configuration](docs/TECHNICAL_DOCUMENTATION.md#environment-configuration)
+for all supported settings. Do not commit `.env`.
+
+Start the application:
+
+```powershell
+npm run dev
+```
+
+Open `http://localhost:3000`. The development server starts Express and mounts
+Vite's development middleware on the same port. MongoDB must be reachable before
+the server can start.
+
+For a production-mode web build:
+
+```powershell
+npm run build
+npm run start
+```
+
+`npm run start` serves the built frontend and API from the Node.js server. It
+still requires the MongoDB configuration in `.env`.
+
+## First database initialization
+
+When connecting to a completely empty MongoDB database, set
+`INITIAL_ADMIN_PASSWORD` in `.env` to a unique password of at least 12
+characters before the first start. The initial administrator username is
+`admin`; the configured password is hashed before it is stored. The password
+is used only to create the initial account and is not required on later starts.
+
+The first initialization also creates the default asset categories and brands.
+The application does not import data from an old local JSON database. Existing
+MongoDB databases are not reseeded.
+
+## Windows desktop build and updates
+
+Start the web/API development server with `npm run dev`, then in a second
+terminal run:
+
+```powershell
+npm run electron:dev
+```
+
+To build a Windows installer without publishing it:
+
+```powershell
+npm run electron:build
+```
+
+Build output is written to `release/`. The packaged app starts its bundled
+server on a local port and reads its MongoDB settings from a `.env` file in
+Electron's per-user application data folder. On first launch, it creates a
+configuration template and displays the exact path. Edit the file and restart
+the app. Each computer needs its own MongoDB connection configuration and
+network access to the database.
+
+The desktop app checks the public GitHub Releases page for stable updates on
+startup. Users can also choose **Check for updates** in the title bar. The
+updater downloads application files only; MongoDB configuration remains in the
+user-data folder. Versions older than 0.6.0 require one manual installer update
+before in-app updates are available.
+
+To publish a release:
+
+1. Update `version` in `package.json`.
+2. Commit the version change and create and push the matching `v<version>` tag.
+3. Run `npm run electron:publish` with a GitHub `GH_TOKEN` that can publish
+   releases to the repository configured in `package.json`.
+
+The command builds the Windows installer and uploads it and the updater
+metadata. Keep the token in the publishing environment, never in source code or
+the installed app. Preserve compatibility with existing MongoDB records and
+encryption keys between releases.
+
+## Project scripts
+
+| Command | Purpose |
+| --- | --- |
+| `npm run dev` | Start Express with Vite development middleware. |
+| `npm run build` | Build the frontend into `dist/`. |
+| `npm run start` | Start Express in production mode and serve the frontend build. |
+| `npm run preview` | Preview the Vite frontend build. |
+| `npm run lint` | Run TypeScript with `tsc --noEmit`. |
+| `npm run electron:dev` | Launch Electron against the local development server. |
+| `npm run electron:prepare` | Build frontend assets and bundle the server for Electron. |
+| `npm run electron:build` | Build the Windows installer without publishing. |
+| `npm run electron:publish` | Build and publish the Windows installer and update metadata. |
+
+## Operational and security notes
+
+- Keep MongoDB credentials and all secret keys private. Back up MongoDB using
+  your database provider's backup procedures; CSV export is not a full database
+  backup.
+- Sensitive employee fields are encrypted at rest. Configure and preserve the
+  same `ENCRYPTION_KEY` used for existing records; changing it without a
+  re-encryption migration makes previously encrypted values unreadable.
+- Set a unique `JWT_SECRET` and `ENCRYPTION_KEY` before production use. Review
+  the key-handling caveats in the technical documentation before changing keys
+  on a database that already contains records.
+- Express serves HTTP; it does not terminate TLS. For a shared or remote web
+  deployment, put it behind a correctly configured HTTPS reverse proxy and
+  restrict database/network access appropriately.
+- In the desktop app, the server binds to loopback. The server run directly
+  from the project defaults to `0.0.0.0`; set `HOST=127.0.0.1` for a
+  machine-local browser setup.
+
+### MongoDB Atlas DNS troubleshooting
+
+If startup reports `querySrv` or `EBADRESP`, the application loaded the
+connection string but could not resolve the MongoDB Atlas SRV DNS record.
 Check the hostname against the connection string in Atlas. If it is correct,
 try another network or DNS resolver, or use Atlas's standard `mongodb://`
 connection string instead of its `mongodb+srv://` connection string. This
-failure happens before MongoDB checks the username and password.
-
-### Running the server directly
-
-Copy `.env.example` to `.env` in the project directory, set `MONGODB_URI` using
-the LEGACY connection string and `MONGODB_DB_NAME`,
-then start the server with `npm run dev` or `npm run start`.
-
-### Initial database setup
-
-Set `INITIAL_ADMIN_PASSWORD` to a unique password of at least 12 characters
-when the MongoDB database is empty. It is used only when the initial admin
-account is created; it is not needed for an already-initialized database.
-
-Keep `.env` private and do not commit MongoDB credentials. The existing local
-JSON database is not imported; the MongoDB database starts with the standard
-administrator account and asset lookup lists.
-
-## Desktop app updates
-
-The Electron app checks the public GitHub Releases page for updates on startup.
-Users can also select **Check for updates** in the title bar, download an
-available version, and restart to install it. The update replaces application
-files only; the MongoDB configuration in Electron's user-data folder is kept.
-
-The first release containing the updater is version 0.6.0. Users on older
-versions must install its setup file once; subsequent stable releases install
-through the app.
-
-To publish a release, update the version in `package.json`, create and push a
-matching `v<version>` tag, and run `npm run electron:publish` with a GitHub
-`GH_TOKEN` available in the publishing environment. The command uploads the
-Windows installer and update metadata to the configured public GitHub
-repository. Never put the token in source code or the installed app. Keep
-releases backward-compatible with the existing MongoDB data and deployment.
+failure occurs before MongoDB checks the username and password.

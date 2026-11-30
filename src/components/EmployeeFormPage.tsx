@@ -16,7 +16,7 @@ import { Employee } from "../types/index.js";
 import { useAuth } from "../context/AuthContext.js";
 import { useLanguage } from "../context/LanguageContext.js";
 import { EmployeeFileInput } from "./EmployeeFileInput.js";
-import type { OrganizationCountry, OrganizationProject, OrganizationSubProject } from "../types/index.js";
+import type { OrganizationCountry, OrganizationProject } from "../types/index.js";
 
 interface EmployeeFormPageProps {
   employee?: Employee | null; // If null, mode is Create
@@ -68,8 +68,8 @@ export const EmployeeFormPage: React.FC<EmployeeFormPageProps> = ({
     workingHours: "08:00 - 16:00",
     idNumber: "",
     workingStartDate: new Date().toISOString().split("T")[0],
-    section: "التعليم وتطوير المناهج (Education & Curriculum)",
-    officeProject: "المقر الرئيسي (Central HQ)",
+    section: "",
+    officeProject: "",
     workingPlace: "الرياض - العليا (Riyadh - Al Olaya)",
     officeLocation: "المبنى الرئيسي، جناح 402",
     jobTitle: "",
@@ -188,6 +188,7 @@ export const EmployeeFormPage: React.FC<EmployeeFormPageProps> = ({
   };
   const selectedCountry = countries.find((country) => country.id === formData.countryId);
   const selectedCity = selectedCountry?.cities.find((city) => city.id === formData.cityId);
+  const selectedProject = projects.find((project) => project.id === formData.projectId);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -570,41 +571,49 @@ export const EmployeeFormPage: React.FC<EmployeeFormPageProps> = ({
               <label className="block text-slate-600 dark:text-slate-400 mb-1 font-semibold">
                 {t("field.section")}
               </label>
-              <input
-                type="text"
-                value={formData.section || ""}
-                onChange={(e) => handleChange("section", e.target.value)}
-                placeholder="القسم أو الإدارة"
+              <select
+                value={formData.projectId || ""}
+                onChange={(e) => {
+                  const project = projects.find((item) => item.id === e.target.value);
+                  handleChange("projectId", e.target.value);
+                  handleChange("subProjectId", "");
+                  handleChange("section", project?.name || "");
+                  handleChange("officeProject", "");
+                }}
                 className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-slate-900 dark:text-slate-100 focus:outline-none focus:border-cyan-500 text-xs shadow-xs"
-              />
+              >
+                <option value="">{t("employee.select_section")}</option>
+                {projects.map((project) => (
+                  <option key={project.id} value={project.id}>
+                    {project.name}
+                  </option>
+                ))}
+              </select>
             </div>
 
             <div>
               <label className="block text-slate-600 dark:text-slate-400 mb-1 font-semibold">
                 {t("field.officeProject")}
               </label>
-              <select value={formData.projectId || ""} onChange={(e) => { const project = projects.find((item) => item.id === e.target.value); handleChange("projectId", e.target.value); handleChange("subProjectId", ""); handleChange("officeProject", project?.name || ""); }} className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-slate-900 dark:text-slate-100 focus:outline-none focus:border-cyan-500 text-xs shadow-xs">
-                <option value="">{formData.officeProject || t("employee.no_project")}</option>{projects.map((project) => <option key={project.id} value={project.id}>{project.name}</option>)}
+              <select
+                value={formData.subProjectId || ""}
+                disabled={!selectedProject}
+                onChange={(e) => {
+                  const subProject = selectedProject?.subProjects?.find(
+                    (item) => item.id === e.target.value,
+                  );
+                  handleChange("subProjectId", e.target.value);
+                  handleChange("officeProject", subProject?.name || "");
+                }}
+                className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-slate-900 dark:text-slate-100 focus:outline-none focus:border-cyan-500 text-xs shadow-xs disabled:opacity-50"
+              >
+                <option value="">{t("employee.select_office_project")}</option>
+                {selectedProject?.subProjects?.map((subProject) => (
+                  <option key={subProject.id} value={subProject.id}>
+                    {subProject.name}
+                  </option>
+                ))}
               </select>
-              {projects.find((project) => project.id === formData.projectId)?.subProjects?.length ? (
-                <select
-                  value={formData.subProjectId || ""}
-                  onChange={(e) => handleChange("subProjectId", e.target.value)}
-                  className="mt-2 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-900 dark:border-slate-800 dark:bg-slate-950 dark:text-slate-100"
-                >
-                  <option value="">{t("employee.no_subproject")}</option>
-                  {(() => {
-                    const project = projects.find((item) => item.id === formData.projectId);
-                    const flattenLevels = (items: OrganizationSubProject[] = []): OrganizationSubProject[] =>
-                      items.flatMap((item) => [item, ...flattenLevels(item.children ?? [])]);
-                    return flattenLevels(project?.subProjects ?? []).map((subProject) => (
-                      <option key={subProject.id} value={subProject.id}>
-                        {subProject.name}
-                      </option>
-                    ));
-                  })()}
-                </select>
-              ) : null}
             </div>
 
             <div>
@@ -626,7 +635,7 @@ export const EmployeeFormPage: React.FC<EmployeeFormPageProps> = ({
               <label className="block text-slate-600 dark:text-slate-400 mb-1 font-semibold">
                 {t("field.officeLocation")}
               </label>
-              <input type="text" disabled={Boolean(formData.officeId)} value={formData.officeLocation || ""} onChange={(e) => handleChange("officeLocation", e.target.value)} placeholder="المبنى الرئيسي، جناح 402" className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-slate-900 dark:text-slate-100 focus:outline-none focus:border-cyan-500 text-xs shadow-xs disabled:opacity-60" />
+              <input type="text" value={formData.officeLocation || ""} onChange={(e) => handleChange("officeLocation", e.target.value)} placeholder="المبنى الرئيسي، جناح 402" className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-slate-900 dark:text-slate-100 focus:outline-none focus:border-cyan-500 text-xs shadow-xs" />
             </div>
             <label className="flex items-center gap-2 self-end rounded-lg border border-slate-200 p-3 text-xs font-semibold dark:border-slate-700"><input type="checkbox" checked={Boolean(formData.isManager)} onChange={(e) => handleChange("isManager", e.target.checked)} />{t("employee.is_manager")}</label>
 
