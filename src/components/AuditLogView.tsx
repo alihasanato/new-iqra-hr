@@ -90,12 +90,13 @@ export const AuditLogView: React.FC = () => {
 
     return matchesSearch && matchesAction && matchesEntity;
   });
-  const { currentPage, setCurrentPage, totalPages, pageItems } =
-    usePagination(
-      filteredLogs,
-      pageSize,
-      JSON.stringify([searchTerm, filterAction, filterEntity]),
-    );
+  const { currentPage, setCurrentPage, totalPages, pageItems } = usePagination(
+    filteredLogs,
+    pageSize,
+    JSON.stringify([searchTerm, filterAction, filterEntity]),
+    "iqra_hr.audit.pagination",
+    isLoading,
+  );
 
   const handleExportJson = () => {
     const blob = new Blob([JSON.stringify(logs, null, 2)], {

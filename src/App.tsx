@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { AuthProvider, useAuth } from "./context/AuthContext.js";
 import { LanguageProvider, useLanguage } from "./context/LanguageContext.js";
 import { ThemeProvider, useTheme } from "./context/ThemeContext.js";
@@ -22,7 +22,14 @@ import { LoginPage } from "./components/LoginPage.js";
 import { UsersPage } from "./components/UsersPage.js";
 import { OrganizationPage } from "./components/OrganizationPage.js";
 import { ConfirmDialog } from "./components/ConfirmDialog.js";
-import { Employee, OrganizationCountry, OrganizationManager, OrganizationProject } from "./types/index.js";
+import {
+  Employee,
+  OrganizationCountry,
+  OrganizationManager,
+  OrganizationProject,
+} from "./types/index.js";
+import { usePersistentState } from "./hooks/usePersistentState.js";
+import { useScrollRestoration } from "./hooks/useScrollRestoration.js";
 
 function Dashboard() {
   const { authFetch, user } = useAuth();
@@ -30,11 +37,21 @@ function Dashboard() {
   const { isDark } = useTheme();
 
   // Navigation tab & page state
-  const [activeTab, setActiveTab] = useState<ActiveTab>("employees");
+  const [activeTab, setActiveTab] = usePersistentState<ActiveTab>(
+    `iqra_hr.user.${user?.id ?? "unknown"}.activeTab`,
+    "employees",
+  );
+  const mainContentRef = useRef<HTMLElement>(null);
   const [employees, setEmployees] = useState<Employee[]>([]);
-  const [organizationCountries, setOrganizationCountries] = useState<OrganizationCountry[]>([]);
-  const [organizationProjects, setOrganizationProjects] = useState<OrganizationProject[]>([]);
-  const [organizationManagers, setOrganizationManagers] = useState<OrganizationManager[]>([]);
+  const [organizationCountries, setOrganizationCountries] = useState<
+    OrganizationCountry[]
+  >([]);
+  const [organizationProjects, setOrganizationProjects] = useState<
+    OrganizationProject[]
+  >([]);
+  const [organizationManagers, setOrganizationManagers] = useState<
+    OrganizationManager[]
+  >([]);
   const [isLoading, setIsLoading] = useState<boolean>(true);
 
   // Dedicated Page Routing States (Replacing Modals with Pages)
@@ -245,6 +262,26 @@ function Dashboard() {
           : cardEmployee
             ? "employee-card"
             : activeTab;
+  const hasPermission = (permission: string) =>
+    user?.role === "super_admin" ||
+    Boolean(user?.permissions.includes(permission));
+  const canOpenActiveTab =
+    (activeTab !== "vacations" || hasPermission("attendance:manage")) &&
+    (activeTab !== "reports" || hasPermission("employees:read")) &&
+    (activeTab !== "department-payroll" ||
+      hasPermission("department_payroll:manage") ||
+      hasPermission("salary:write")) &&
+    ((activeTab !== "users" && activeTab !== "organization") ||
+      hasPermission("users:manage"));
+
+  useEffect(() => {
+    if (!canOpenActiveTab) setActiveTab("employees");
+  }, [activeTab, canOpenActiveTab, setActiveTab]);
+
+  useScrollRestoration(
+    mainContentRef,
+    `iqra_hr.user.${user?.id ?? "unknown"}.scroll.${computedActiveTab}`,
+  );
 
   return (
     <div className="flex flex-col h-screen w-screen bg-slate-50 dark:bg-slate-950 text-slate-800 dark:text-slate-100 overflow-hidden font-sans transition-colors duration-200">
@@ -283,138 +320,142 @@ function Dashboard() {
           }}
         />
 
-      {/* Main Content Viewport */}
-      <main className="min-w-0 flex-1 overflow-y-auto p-4 sm:p-6">
-        {/* ======================================================== */}
-        {/* FULL PAGE VIEWS (Replacing Modals with Dedicated Pages) */}
-        {/* ======================================================== */}
+        {/* Main Content Viewport */}
+        <main
+          ref={mainContentRef}
+          className="min-w-0 flex-1 overflow-y-auto p-4 sm:p-6"
+        >
+          {/* ======================================================== */}
+          {/* FULL PAGE VIEWS (Replacing Modals with Dedicated Pages) */}
+          {/* ======================================================== */}
 
-        {/* 1. Full Employee Detail Page */}
-        {detailEmployee ? (
-          <EmployeeDetailPage
-            employee={detailEmployee}
-            onBack={() => setDetailEmployee(null)}
-            onEdit={(emp) => {
-              setDetailEmployee(null);
-              setEditingEmployee(emp);
-            }}
-            onPrintCard={(emp) => {
-              setDetailEmployee(null);
-              setCardEmployee(emp);
-            }}
-            onManageAssets={(emp) => {
-              setDetailEmployee(null);
-              setCustodyEmployee(emp);
-            }}
-          />
-        ) : editingEmployee !== undefined ? (
-          /* 2. Full Employee Create / Edit Page */
-          <EmployeeFormPage
-            employee={editingEmployee}
-            onBack={() => setEditingEmployee(undefined)}
-            onSave={handleSaveEmployee}
-            countries={organizationCountries}
-            projects={organizationProjects}
-          />
-        ) : custodyEmployee ? (
-          /* 3. Full Custody Assets Management Page for Employee */
-          <EmployeeCustodyPage
-            employee={custodyEmployee}
-            onBack={() => setCustodyEmployee(null)}
-            onAssetUpdated={fetchEmployees}
-          />
-        ) : cardEmployee ? (
-          /* 4. Full Printable Employee ID Card Studio Page */
-          <EmployeeIdCardPage
-            employee={cardEmployee}
-            onBack={() => setCardEmployee(null)}
-            onOpenVerify={(empId, token) => {
-              setCardEmployee(null);
-              setVerifyTarget({ empId, token });
-              setActiveTab("verify");
-            }}
-          />
-        ) : isImportPageOpen ? (
-          /* 5. Full CSV Bulk Import & Schema Mapping Page */
-          <ImportExportPage
-            onBack={() => setIsImportPageOpen(false)}
-            onImportComplete={() => {
-              fetchEmployees();
-              setIsImportPageOpen(false);
-            }}
-          />
-        ) : (
-          /* ======================================================== */
-          /* STANDARD DIRECTORY & METRIC VIEWS                        */
-          /* ======================================================== */
-          <>
-            {activeTab === "employees" && (
-              <EmployeeTable
-                employees={employees}
-                countries={organizationCountries}
-                projects={organizationProjects}
-                managers={organizationManagers}
-                isLoading={isLoading}
-                onViewEmployee={setDetailEmployee}
-                onEditEmployee={setEditingEmployee}
-                onDeleteEmployee={setEmployeeToDelete}
-                onRefresh={() => void fetchEmployees()}
-                onPrintCard={setCardEmployee}
-                onManageAssets={setCustodyEmployee}
-                onAddEmployee={() => setEditingEmployee(null)}
-                onOpenImportModal={() => setIsImportPageOpen(true)}
-                onExportCsv={handleExportCsv}
-              />
-            )}
+          {/* 1. Full Employee Detail Page */}
+          {detailEmployee ? (
+            <EmployeeDetailPage
+              employee={detailEmployee}
+              onBack={() => setDetailEmployee(null)}
+              onEdit={(emp) => {
+                setDetailEmployee(null);
+                setEditingEmployee(emp);
+              }}
+              onPrintCard={(emp) => {
+                setDetailEmployee(null);
+                setCardEmployee(emp);
+              }}
+              onManageAssets={(emp) => {
+                setDetailEmployee(null);
+                setCustodyEmployee(emp);
+              }}
+            />
+          ) : editingEmployee !== undefined ? (
+            /* 2. Full Employee Create / Edit Page */
+            <EmployeeFormPage
+              employee={editingEmployee}
+              onBack={() => setEditingEmployee(undefined)}
+              onSave={handleSaveEmployee}
+              countries={organizationCountries}
+              projects={organizationProjects}
+            />
+          ) : custodyEmployee ? (
+            /* 3. Full Custody Assets Management Page for Employee */
+            <EmployeeCustodyPage
+              employee={custodyEmployee}
+              onBack={() => setCustodyEmployee(null)}
+              onAssetUpdated={fetchEmployees}
+            />
+          ) : cardEmployee ? (
+            /* 4. Full Printable Employee ID Card Studio Page */
+            <EmployeeIdCardPage
+              employee={cardEmployee}
+              onBack={() => setCardEmployee(null)}
+              onOpenVerify={(empId, token) => {
+                setCardEmployee(null);
+                setVerifyTarget({ empId, token });
+                setActiveTab("verify");
+              }}
+            />
+          ) : isImportPageOpen ? (
+            /* 5. Full CSV Bulk Import & Schema Mapping Page */
+            <ImportExportPage
+              onBack={() => setIsImportPageOpen(false)}
+              onImportComplete={() => {
+                fetchEmployees();
+                setIsImportPageOpen(false);
+              }}
+            />
+          ) : (
+            /* ======================================================== */
+            /* STANDARD DIRECTORY & METRIC VIEWS                        */
+            /* ======================================================== */
+            <>
+              {activeTab === "employees" && (
+                <EmployeeTable
+                  employees={employees}
+                  countries={organizationCountries}
+                  projects={organizationProjects}
+                  managers={organizationManagers}
+                  isLoading={isLoading}
+                  onViewEmployee={setDetailEmployee}
+                  onEditEmployee={setEditingEmployee}
+                  onDeleteEmployee={setEmployeeToDelete}
+                  onRefresh={() => void fetchEmployees()}
+                  onPrintCard={setCardEmployee}
+                  onManageAssets={setCustodyEmployee}
+                  onAddEmployee={() => setEditingEmployee(null)}
+                  onOpenImportModal={() => setIsImportPageOpen(true)}
+                  onExportCsv={handleExportCsv}
+                />
+              )}
 
-            {activeTab === "assets" && (
-              <CustodyAssetView
-                employees={employees}
-                onOpenManageEmployeeAssets={setCustodyEmployee}
-              />
-            )}
+              {activeTab === "assets" && (
+                <CustodyAssetView
+                  employees={employees}
+                  onOpenManageEmployeeAssets={setCustodyEmployee}
+                />
+              )}
 
-            {activeTab === "attendance" && (
-              <AttendanceView employees={employees} />
-            )}
+              {activeTab === "attendance" && (
+                <AttendanceView employees={employees} />
+              )}
 
-            {activeTab === "vacations" && (
-              <VacationView
-                employees={employees}
-                onEmployeesUpdated={fetchEmployees}
-              />
-            )}
+              {activeTab === "vacations" && (
+                <VacationView
+                  employees={employees}
+                  employeesLoading={isLoading}
+                  onEmployeesUpdated={fetchEmployees}
+                />
+              )}
 
-            {activeTab === "salaries" && <SalaryView employees={employees} />}
+              {activeTab === "salaries" && <SalaryView employees={employees} />}
 
-            {activeTab === "department-payroll" && <DepartmentPayrollView />}
+              {activeTab === "department-payroll" && <DepartmentPayrollView />}
 
-            {activeTab === "audit" && <AuditLogView />}
+              {activeTab === "audit" && <AuditLogView />}
 
-            {activeTab === "reports" && <ReportsPage />}
+              {activeTab === "reports" && <ReportsPage />}
 
-            {activeTab === "users" && (
-              <UsersPage
-                employees={employees}
-                projects={organizationProjects}
-              />
-            )}
+              {activeTab === "users" && (
+                <UsersPage
+                  employees={employees}
+                  projects={organizationProjects}
+                />
+              )}
 
-            {activeTab === "organization" && (
-              <OrganizationPage employees={employees} />
-            )}
+              {activeTab === "organization" && (
+                <OrganizationPage employees={employees} />
+              )}
 
-            {activeTab === "verify" && (
-              <QrVerificationPage
-                initialEmpId={verifyTarget?.empId}
-                initialToken={verifyTarget?.token}
-                employees={employees}
-                onBack={() => setActiveTab("employees")}
-              />
-            )}
-          </>
-        )}
-      </main>
+              {activeTab === "verify" && (
+                <QrVerificationPage
+                  initialEmpId={verifyTarget?.empId}
+                  initialToken={verifyTarget?.token}
+                  employees={employees}
+                  onBack={() => setActiveTab("employees")}
+                />
+              )}
+            </>
+          )}
+        </main>
       </div>
 
       {/* ======================================================== */}

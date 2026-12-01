@@ -376,6 +376,8 @@ export const EmployeeTable: React.FC<EmployeeTableProps> = ({
       selectedManager,
       managerFilter,
     ]),
+    "iqra_hr.employees.pagination",
+    isLoading,
   );
 
   return (

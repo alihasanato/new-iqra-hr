@@ -113,12 +113,13 @@ export const AttendanceView: React.FC<AttendanceViewProps> = ({
     const matchesDate = !selectedDate || item.date === selectedDate;
     return matchesEmp && matchesDate;
   });
-  const { currentPage, setCurrentPage, totalPages, pageItems } =
-    usePagination(
-      filtered,
-      pageSize,
-      JSON.stringify([selectedDate, selectedEmployee]),
-    );
+  const { currentPage, setCurrentPage, totalPages, pageItems } = usePagination(
+    filtered,
+    pageSize,
+    JSON.stringify([selectedDate, selectedEmployee]),
+    "iqra_hr.attendance.pagination",
+    isLoading,
+  );
 
   // Calculate statistics
   const presentCount = filtered.filter(

@@ -11,11 +11,13 @@ import { useEmployeeSearchOptions } from "../hooks/useEmployeeSearchOptions.js";
 
 interface VacationViewProps {
   employees: Employee[];
+  employeesLoading: boolean;
   onEmployeesUpdated: () => void;
 }
 
 export const VacationView: React.FC<VacationViewProps> = ({
   employees,
+  employeesLoading,
   onEmployeesUpdated,
 }) => {
   const { authFetch } = useAuth();
@@ -96,12 +98,16 @@ export const VacationView: React.FC<VacationViewProps> = ({
   const employeePagination = usePagination(
     employees,
     employeePageSize,
-    String(employees.length),
+    "",
+    "iqra_hr.vacations.employees.pagination",
+    employeesLoading,
   );
   const requestPagination = usePagination(
     filteredYearRequests,
     requestPageSize,
     JSON.stringify([selectedYear, requestSearch, requestStatus]),
+    "iqra_hr.vacations.requests.pagination",
+    isLoading,
   );
 
   const getUsedDays = (id: string) =>
@@ -427,7 +433,9 @@ export const VacationView: React.FC<VacationViewProps> = ({
               value={requestSearch}
               onChange={(event) => setRequestSearch(event.target.value)}
               placeholder={
-                isRtl ? "ابحث بالاسم أو السبب..." : "Search employee or reason..."
+                isRtl
+                  ? "ابحث بالاسم أو السبب..."
+                  : "Search employee or reason..."
               }
               className={`w-full rounded-lg border border-slate-200 bg-slate-50 py-1.5 text-xs dark:border-slate-700 dark:bg-slate-950 ${isRtl ? "pl-3 pr-9" : "pl-9 pr-3"}`}
             />
@@ -437,8 +445,12 @@ export const VacationView: React.FC<VacationViewProps> = ({
             onChange={(event) => setRequestStatus(event.target.value)}
             className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs dark:border-slate-700 dark:bg-slate-950"
           >
-            <option value="ALL">{isRtl ? "جميع الحالات" : "All statuses"}</option>
-            <option value="Pending">{isRtl ? "قيد الانتظار" : "Pending"}</option>
+            <option value="ALL">
+              {isRtl ? "جميع الحالات" : "All statuses"}
+            </option>
+            <option value="Pending">
+              {isRtl ? "قيد الانتظار" : "Pending"}
+            </option>
             <option value="Approved">{isRtl ? "مقبول" : "Approved"}</option>
             <option value="Rejected">{isRtl ? "مرفوض" : "Rejected"}</option>
           </select>

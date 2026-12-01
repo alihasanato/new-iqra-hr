@@ -118,19 +118,20 @@ export const CustodyAssetView: React.FC<CustodyAssetViewProps> = ({
       matchesWarranty
     );
   });
-  const { currentPage, setCurrentPage, totalPages, pageItems } =
-    usePagination(
-      filteredAssets,
-      pageSize,
-      JSON.stringify([
-        searchTerm,
-        selectedEmployeeId,
-        selectedCategory,
-        selectedBrand,
-        selectedStatus,
-        selectedWarranty,
-      ]),
-    );
+  const { currentPage, setCurrentPage, totalPages, pageItems } = usePagination(
+    filteredAssets,
+    pageSize,
+    JSON.stringify([
+      searchTerm,
+      selectedEmployeeId,
+      selectedCategory,
+      selectedBrand,
+      selectedStatus,
+      selectedWarranty,
+    ]),
+    "iqra_hr.assets.pagination",
+    isLoading,
+  );
 
   // Calculate statistics
   const totalAssetsCount = assets.length;

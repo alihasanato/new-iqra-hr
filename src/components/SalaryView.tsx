@@ -148,6 +148,8 @@ export const SalaryView: React.FC<SalaryViewProps> = ({ employees }) => {
     filteredSalaries,
     salaryPageSize,
     JSON.stringify([salarySearch, salaryStatus]),
+    "iqra_hr.salary.pagination",
+    isLoading,
   );
 
   // Automatically calculated Total
@@ -1033,7 +1035,11 @@ export const SalaryView: React.FC<SalaryViewProps> = ({ employees }) => {
             type="search"
             value={salarySearch}
             onChange={(event) => setSalarySearch(event.target.value)}
-            placeholder={isRtl ? "ابحث بالاسم أو الفترة أو الرمز..." : "Search by employee, voucher, or period..."}
+            placeholder={
+              isRtl
+                ? "ابحث بالاسم أو الفترة أو الرمز..."
+                : "Search by employee, voucher, or period..."
+            }
             className={`w-full rounded-lg border border-slate-200 bg-slate-50 py-1.5 text-xs text-slate-900 dark:border-slate-800 dark:bg-slate-950 dark:text-slate-100 ${isRtl ? "pl-3 pr-9" : "pl-9 pr-3"}`}
           />
         </div>

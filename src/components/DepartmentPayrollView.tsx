@@ -108,17 +108,14 @@ export const DepartmentPayrollView: React.FC = () => {
       row.officeProject.toLowerCase().includes(query)
     );
   });
-  const {
-    currentPage,
-    setCurrentPage,
-    totalPages,
-    pageItems,
-    startIndex,
-  } = usePagination(
-    filteredRows,
-    pageSize,
-    JSON.stringify([searchTerm, payPeriod, selectedId]),
-  );
+  const { currentPage, setCurrentPage, totalPages, pageItems, startIndex } =
+    usePagination(
+      filteredRows,
+      pageSize,
+      JSON.stringify([searchTerm, payPeriod, selectedId]),
+      "iqra_hr.departmentPayroll.pagination",
+      loading,
+    );
 
   const load = useCallback(async () => {
     setLoading(true);
