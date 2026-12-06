@@ -913,8 +913,22 @@ class DatabaseEngine {
   public addEmployee(
     employeeData: Omit<Employee, "id" | "createdAt" | "updatedAt">,
   ): Employee {
-    const nextNumber = this.data.employees.length + 1001;
-    const id = `IQRA-EMP-${nextNumber}`;
+    const existingEmployees = [
+      ...this.data.employees,
+      ...this.data.departedEmployees,
+    ];
+    const existingIds = new Set(existingEmployees.map((employee) => employee.id));
+    const highestNumber = existingEmployees.reduce((highest, employee) => {
+      const match = /^IQRA-EMP-(\d+)$/.exec(employee.id);
+      const number = match ? Number(match[1]) : NaN;
+      return Number.isSafeInteger(number) ? Math.max(highest, number) : highest;
+    }, 1000);
+    let nextNumber = highestNumber + 1;
+    let id = `IQRA-EMP-${nextNumber}`;
+    while (existingIds.has(id)) {
+      nextNumber += 1;
+      id = `IQRA-EMP-${nextNumber}`;
+    }
     const now = new Date().toISOString();
 
     const newEmp: Employee = {

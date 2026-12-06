@@ -239,7 +239,7 @@ export const DesktopTitleBar: React.FC = () => {
               <span>{t("app.desktop")}</span>
             </span>
             <span className="text-[10px] text-slate-500 font-mono">
-              {appVersion ? `v${appVersion}` : t("app.version")}
+              v0.6.11
             </span>
           </div>
           {electronUpdateAPI && (
@@ -381,18 +381,15 @@ export const DesktopTitleBar: React.FC = () => {
                 )}
               </div>
               <div className="min-w-0 flex-1">
-                <h2
-                  id="update-dialog-title"
-                  className="text-base font-bold"
-                >
+                <h2 id="update-dialog-title" className="text-base font-bold">
                   {updateHeading()}
                 </h2>
                 <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
                   {updateStatus.state === "available"
-                    ? t("update.available_message", "Version {version} is ready to download.").replace(
-                        "{version}",
-                        updateStatus.version || "",
-                      )
+                    ? t(
+                        "update.available_message",
+                        "Version {version} is ready to download.",
+                      ).replace("{version}", updateStatus.version || "")
                     : updateStatus.state === "downloading"
                       ? t("update.downloading_message")
                       : updateStatus.state === "downloaded"
