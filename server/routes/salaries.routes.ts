@@ -73,7 +73,25 @@ router.get("/", authenticate, (req: AuthenticatedRequest, res) => {
     return;
   }
 
-  const { employeeId, payPeriod } = req.query;
+  const { employeeId, payPeriod, fromPeriod, toPeriod } = req.query;
+  const hasPeriodRange = fromPeriod !== undefined || toPeriod !== undefined;
+  const periodRange =
+    typeof fromPeriod === "string" && typeof toPeriod === "string"
+      ? { from: fromPeriod, to: toPeriod }
+      : null;
+  if (
+    hasPeriodRange &&
+    (!periodRange ||
+      !/^\d{4}-(0[1-9]|1[0-2])$/.test(periodRange.from) ||
+      !/^\d{4}-(0[1-9]|1[0-2])$/.test(periodRange.to) ||
+      periodRange.from > periodRange.to)
+  ) {
+    res.status(400).json({
+      error: "Provide a valid fromPeriod and toPeriod range in YYYY-MM format.",
+    });
+    return;
+  }
+
   let salaries = db.getSalaries();
 
   if (employeeId && typeof employeeId === "string") {
@@ -82,6 +100,17 @@ router.get("/", authenticate, (req: AuthenticatedRequest, res) => {
 
   if (payPeriod && typeof payPeriod === "string") {
     salaries = salaries.filter((s) => s.payPeriod === payPeriod);
+  }
+
+  if (periodRange) {
+    salaries = salaries.filter((salary) => {
+      const period = normalizePayPeriod(salary.payPeriod);
+      return (
+        period !== null &&
+        period >= periodRange.from &&
+        period <= periodRange.to
+      );
+    });
   }
 
   res.json({ salaries });

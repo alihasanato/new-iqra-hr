@@ -622,7 +622,7 @@ export const SalaryView: React.FC<SalaryViewProps> = ({ employees }) => {
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
         <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 rounded-xl shadow-sm transition-colors">
           <span className="text-slate-500 dark:text-slate-400 text-xs block">
-            {isRtl ? "إجمالي مسير الرواتب المصروفة" : "Total Net Payroll"}
+            {isRtl ? "إجمالي الرواتب المصروفة" : "Total Net Payroll"}
           </span>
           <div className="text-xl font-bold text-cyan-600 dark:text-cyan-400 font-mono mt-1 tabular-nums">
             ${totalPayroll.toLocaleString()} USD
@@ -651,12 +651,42 @@ export const SalaryView: React.FC<SalaryViewProps> = ({ employees }) => {
       {/* Action Bar */}
       <div className="flex items-center justify-between bg-white dark:bg-slate-900/60 p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm transition-colors">
         <div className="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-400">
-          <Lock className="w-4 h-4 text-cyan-600 dark:text-cyan-400" />
-          <span>
-            {isRtl
-              ? "السجلات المالية مشفرة ومحمية بصلاحية مسؤول الرواتب."
-              : "Financial records encrypted at rest, restricted by RBAC policy."}
-          </span>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">
+                {isRtl
+                  ? "الحد الأقصى للسلفة كنسبة من الراتب الأساسي"
+                  : "Monthly advance limit (% of base salary)"}
+              </label>
+              <div className="flex items-center gap-2">
+                <input
+                  type="number"
+                  min="0"
+                  max="100"
+                  step="0.1"
+                  value={advanceLimitInput}
+                  onChange={(e) => setAdvanceLimitInput(e.target.value)}
+                  className="w-28 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-sm font-mono"
+                  aria-label={
+                    isRtl ? "نسبة حد السلفة" : "Advance limit percentage"
+                  }
+                />
+                <span className="text-sm text-slate-500">%</span>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={handleSaveAdvanceLimit}
+              disabled={isSavingSettings}
+              className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-white rounded-lg text-xs font-semibold disabled:opacity-50"
+            >
+              {isSavingSettings
+                ? t("app.saving")
+                : isRtl
+                  ? "حفظ الحد"
+                  : "Save limit"}
+            </button>
+          </div>
         </div>
 
         {can("salary:write") && (
@@ -686,45 +716,6 @@ export const SalaryView: React.FC<SalaryViewProps> = ({ employees }) => {
           </div>
         )}
       </div>
-
-      {can("salary:write") && (
-        <div className="flex flex-wrap items-end justify-between gap-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4 shadow-sm">
-          <div>
-            <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">
-              {isRtl
-                ? "الحد الأقصى للسلفة كنسبة من الراتب الأساسي"
-                : "Monthly advance limit (% of base salary)"}
-            </label>
-            <div className="flex items-center gap-2">
-              <input
-                type="number"
-                min="0"
-                max="100"
-                step="0.1"
-                value={advanceLimitInput}
-                onChange={(e) => setAdvanceLimitInput(e.target.value)}
-                className="w-28 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-sm font-mono"
-                aria-label={
-                  isRtl ? "نسبة حد السلفة" : "Advance limit percentage"
-                }
-              />
-              <span className="text-sm text-slate-500">%</span>
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={handleSaveAdvanceLimit}
-            disabled={isSavingSettings}
-            className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-white rounded-lg text-xs font-semibold disabled:opacity-50"
-          >
-            {isSavingSettings
-              ? t("app.saving")
-              : isRtl
-                ? "حفظ الحد"
-                : "Save limit"}
-          </button>
-        </div>
-      )}
 
       {actionError && (
         <div

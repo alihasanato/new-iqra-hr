@@ -98,9 +98,8 @@ export const LoginPage: React.FC = () => {
       <main className="flex flex-1 items-center justify-center p-6">
         <section className="w-full max-w-md rounded-3xl border border-slate-200 bg-white p-8 shadow-xl shadow-slate-200/60 dark:border-slate-800 dark:bg-slate-900 dark:shadow-black/20 sm:p-10">
           <div className="mb-8 flex flex-col items-center text-center">
-            <IqraLogo size="xl" />
             <div className="mt-8 flex h-12 w-12 items-center justify-center rounded-2xl border border-cyan-200 bg-cyan-50 text-cyan-700 dark:border-cyan-900 dark:bg-cyan-950/50 dark:text-cyan-300">
-              <LockKeyhole className="h-5 w-5" />
+              <IqraLogo size="xl" />
             </div>
             <h1 className="mt-4 text-xl font-bold">
               {isArabic ? "تسجيل الدخول" : "Sign in"}
@@ -193,8 +192,8 @@ export const LoginPage: React.FC = () => {
                   ? "جارٍ التحقق..."
                   : "Signing in..."
                 : isArabic
-                  ? "دخول آمن"
-                  : "Sign in securely"}
+                  ? "تسجيل الدخول"
+                  : "Sign in"}
             </button>
           </form>
         </section>

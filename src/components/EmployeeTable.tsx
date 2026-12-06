@@ -551,23 +551,23 @@ export const EmployeeTable: React.FC<EmployeeTableProps> = ({
           {canEditEmployees && (
             <button
               type="button"
-              onClick={onOpenImportModal}
-              className="flex w-full items-center gap-2 rounded-lg border border-slate-200 bg-slate-100 px-3 py-2.5 text-start text-xs font-semibold text-slate-700 shadow-xs transition-colors hover:bg-slate-200 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
-              title={t("action.import_csv")}
-            >
-              <Upload className="h-4 w-4 shrink-0 text-cyan-600 dark:text-cyan-400" />
-              <span>{t("action.import_csv")}</span>
-            </button>
-          )}
-          {canEditEmployees && (
-            <button
-              type="button"
               onClick={onAddEmployee}
               className="flex w-full items-center gap-2 rounded-lg bg-cyan-600 px-3 py-2.5 text-start text-xs font-semibold text-white shadow-xs transition-colors hover:bg-cyan-700"
               title={t("action.add_employee")}
             >
               <UserPlus className="h-4 w-4 shrink-0" />
               <span>{t("action.add_employee")}</span>
+            </button>
+          )}
+          {canEditEmployees && (
+            <button
+              type="button"
+              onClick={onOpenImportModal}
+              className="flex w-full items-center gap-2 rounded-lg border border-slate-200 bg-slate-100 px-3 py-2.5 text-start text-xs font-semibold text-slate-700 shadow-xs transition-colors hover:bg-slate-200 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+              title={t("action.import_csv")}
+            >
+              <Upload className="h-4 w-4 shrink-0 text-cyan-600 dark:text-cyan-400" />
+              <span>{t("action.import_csv")}</span>
             </button>
           )}
           <button
@@ -674,14 +674,20 @@ export const EmployeeTable: React.FC<EmployeeTableProps> = ({
           <table className="w-full text-xs border-collapse text-start">
             <thead>
               <tr className="border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/70 text-slate-600 dark:text-slate-400 font-semibold tracking-wide">
-                <th className="py-3 px-4">{t("field.id")}</th>
-                <th className="py-3 px-4">{t("field.fullName")}</th>
-                <th className="py-3 px-4">{t("field.jobTitle")}</th>
-                <th className="py-3 px-4">{t("field.workingPlace")}</th>
-                <th className="py-3 px-4">{t("field.employmentType")}</th>
-                <th className="py-3 px-4">{t("field.baseSalary")}</th>
-                <th className="py-3 px-4">{t("field.status")}</th>
-                <th className="py-3 px-4 text-right">{t("field.actions")}</th>
+                <th className="text-start py-3 px-4">{t("field.id")}</th>
+                <th className="text-start py-3 px-4">{t("field.fullName")}</th>
+                <th className="text-start py-3 px-4">{t("field.jobTitle")}</th>
+                <th className="text-start py-3 px-4">
+                  {t("field.workingPlace")}
+                </th>
+                <th className="text-start py-3 px-4">
+                  {t("field.employmentType")}
+                </th>
+                <th className="text-start py-3 px-4">
+                  {t("field.baseSalary")}
+                </th>
+                <th className="text-start py-3 px-4">{t("field.status")}</th>
+                <th className="text-start py-3 px-4">{t("field.actions")}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60">
@@ -856,7 +862,7 @@ export const EmployeeTable: React.FC<EmployeeTableProps> = ({
 
                       {/* Actions & Custody Assets Action Button */}
                       <td className="py-3 px-4 whitespace-nowrap text-right">
-                        <div className="flex items-center justify-end gap-1.5">
+                        <div className="flex items-center justify-start gap-1.5">
                           {/* Custody Assets Action Button */}
                           <button
                             onClick={() => onManageAssets(emp)}

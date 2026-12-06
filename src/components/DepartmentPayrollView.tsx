@@ -370,7 +370,7 @@ export const DepartmentPayrollView: React.FC = () => {
           </div>
           <h1 className="mt-2 text-2xl font-bold">
             {isArabic
-              ? "مسير الرواتب الشهري للقسم"
+              ? "كشوف الرواتب الشهرية للقسم"
               : "Monthly department payroll"}
           </h1>
           <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
@@ -402,7 +402,7 @@ export const DepartmentPayrollView: React.FC = () => {
       {isFinance && submissions.length > 0 && (
         <div className="flex flex-wrap items-center gap-3 rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
           <label className="text-sm font-semibold">
-            {isArabic ? "مسير القسم" : "Department submission"}
+            {isArabic ? "كشوفات القسم" : "Department submission"}
           </label>
           <select
             value={selectedId}
@@ -636,7 +636,7 @@ export const DepartmentPayrollView: React.FC = () => {
                   className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-bold text-white hover:bg-emerald-500 disabled:opacity-50"
                 >
                   <Check className="h-4 w-4" />
-                  {isArabic ? "اعتماد المسير" : "Approve payroll"}
+                  {isArabic ? "اعتماد الكشف" : "Approve payroll"}
                 </button>
                 <button
                   type="button"
@@ -661,7 +661,7 @@ export const DepartmentPayrollView: React.FC = () => {
         <div className="rounded-xl border border-dashed border-slate-300 p-10 text-center text-slate-500 dark:border-slate-700">
           {isFinance
             ? isArabic
-              ? "لا توجد مسيرات لهذا الشهر."
+              ? "لا توجد كشوفات لهذا الشهر."
               : "No department submissions for this month."
             : isArabic
               ? "هذه الصفحة متاحة لمديري الأقسام والإدارة المالية."
