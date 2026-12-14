@@ -12,11 +12,12 @@ import {
   Clock,
   AlertCircle,
   Package,
-  Briefcase,
   Users,
   Banknote,
   UserRoundCheck,
   UserPlus,
+  ArrowDown,
+  ArrowUp,
 } from "lucide-react";
 import {
   Employee,
@@ -27,7 +28,7 @@ import {
 } from "../types/index.js";
 import { useAuth } from "../context/AuthContext.js";
 import { useLanguage } from "../context/LanguageContext.js";
-import { SearchableSelect } from "./SearchableSelect.js";
+import { MultiSelectFilter } from "./MultiSelectFilter.js";
 import { Pagination } from "./Pagination.js";
 import { usePagination } from "../hooks/usePagination.js";
 import { usePersistentState } from "../hooks/usePersistentState.js";
@@ -48,6 +49,49 @@ interface EmployeeTableProps {
   projects?: OrganizationProject[];
   managers?: OrganizationManager[];
 }
+
+type EmployeeColumn =
+  | "id"
+  | "fullName"
+  | "officeProject"
+  | "orgEmail"
+  | "phone"
+  | "jobTitle"
+  | "section"
+  | "workingPlace"
+  | "officeLocation"
+  | "employmentType"
+  | "baseSalary"
+  | "workingStartDate"
+  | "status";
+
+interface EmployeeSort {
+  column: EmployeeColumn;
+  direction: "asc" | "desc";
+}
+
+const defaultEmployeeColumns: EmployeeColumn[] = [
+  "id",
+  "fullName",
+  "phone",
+  "officeProject",
+];
+
+const employeeColumns: { id: EmployeeColumn; label: string }[] = [
+  { id: "id", label: "field.id" },
+  { id: "fullName", label: "field.fullName" },
+  { id: "officeProject", label: "field.officeProject" },
+  { id: "orgEmail", label: "field.orgEmail" },
+  { id: "phone", label: "field.phone" },
+  { id: "jobTitle", label: "field.jobTitle" },
+  { id: "section", label: "field.section" },
+  { id: "workingPlace", label: "field.workingPlace" },
+  { id: "officeLocation", label: "field.officeLocation" },
+  { id: "employmentType", label: "field.employmentType" },
+  { id: "baseSalary", label: "field.baseSalary" },
+  { id: "workingStartDate", label: "field.workingStartDate" },
+  { id: "status", label: "field.status" },
+];
 
 export const EmployeeTable: React.FC<EmployeeTableProps> = ({
   employees,
@@ -72,10 +116,13 @@ export const EmployeeTable: React.FC<EmployeeTableProps> = ({
     "iqra_hr.employees.search",
     "",
   );
-  const [selectedSection, setSelectedSection] = usePersistentState(
-    "iqra_hr.employees.section",
-    "ALL",
+  const [selectedSection, setSelectedSection] = usePersistentState<string[]>(
+    "iqra_hr.employees.sections.v2",
+    [],
   );
+  const [selectedOfficeProject, setSelectedOfficeProject] = usePersistentState<
+    string[]
+  >("iqra_hr.employees.officeProjects.v2", []);
   const [selectedType, setSelectedType] = usePersistentState(
     "iqra_hr.employees.type",
     "ALL",
@@ -84,21 +131,21 @@ export const EmployeeTable: React.FC<EmployeeTableProps> = ({
     "iqra_hr.employees.status",
     "ALL",
   );
-  const [selectedCountry, setSelectedCountry] = usePersistentState(
-    "iqra_hr.employees.country",
-    "ALL",
+  const [selectedCountry, setSelectedCountry] = usePersistentState<string[]>(
+    "iqra_hr.employees.countries.v2",
+    [],
   );
-  const [selectedCity, setSelectedCity] = usePersistentState(
-    "iqra_hr.employees.city",
-    "ALL",
+  const [selectedCity, setSelectedCity] = usePersistentState<string[]>(
+    "iqra_hr.employees.cities.v2",
+    [],
   );
-  const [selectedOffice, setSelectedOffice] = usePersistentState(
-    "iqra_hr.employees.office",
-    "ALL",
+  const [selectedOffice, setSelectedOffice] = usePersistentState<string[]>(
+    "iqra_hr.employees.offices.v2",
+    [],
   );
-  const [selectedProject, setSelectedProject] = usePersistentState(
-    "iqra_hr.employees.project",
-    "ALL",
+  const [selectedProject, setSelectedProject] = usePersistentState<string[]>(
+    "iqra_hr.employees.projects.v2",
+    [],
   );
   const [selectedManager, setSelectedManager] = usePersistentState(
     "iqra_hr.employees.manager",
@@ -120,11 +167,23 @@ export const EmployeeTable: React.FC<EmployeeTableProps> = ({
     "iqra_hr.employees.pageSize",
     25,
   );
+  const [selectedColumns, setSelectedColumns] = usePersistentState<
+    EmployeeColumn[]
+  >("iqra_hr.employees.columns.v2", defaultEmployeeColumns);
+  const [sort, setSort] = usePersistentState<EmployeeSort>(
+    "iqra_hr.employees.sort",
+    { column: "id", direction: "asc" },
+  );
+  const visibleColumns = selectedColumns.filter((column) =>
+    employeeColumns.some((item) => item.id === column),
+  );
+  const displayedColumns = visibleColumns.length
+    ? visibleColumns
+    : defaultEmployeeColumns;
 
-  const sections = [
-    "ALL",
-    ...Array.from(new Set(employees.map((e) => e.section).filter(Boolean))),
-  ];
+  const sections = Array.from(
+    new Set(employees.map((employee) => employee.section).filter(Boolean)),
+  ).sort((a, b) => a.localeCompare(b, undefined, { sensitivity: "base" }));
 
   const allCityEntries = countries.flatMap((country) =>
     country.cities.map((city) => ({
@@ -133,18 +192,15 @@ export const EmployeeTable: React.FC<EmployeeTableProps> = ({
       countryId: country.id,
     })),
   );
-  const cityEntries = allCityEntries.filter(
-    (city) => selectedCountry === "ALL" || city.countryId === selectedCountry,
+  const cityEntries = allCityEntries;
+  const officeEntries = cityEntries.flatMap((city) =>
+    city.offices.map((office) => ({
+      ...office,
+      cityName: city.name,
+      cityId: city.id,
+      countryName: city.countryName,
+    })),
   );
-  const officeEntries = cityEntries
-    .filter((city) => selectedCity === "ALL" || city.id === selectedCity)
-    .flatMap((city) =>
-      city.offices.map((office) => ({
-        ...office,
-        cityName: city.name,
-        cityId: city.id,
-      })),
-    );
   const collectProjectManagerIds = (
     items: (typeof projects)[number]["subProjects"] = [],
   ): string[] =>
@@ -162,9 +218,36 @@ export const EmployeeTable: React.FC<EmployeeTableProps> = ({
   const managerOptions = managers.filter((manager) =>
     managerIds.has(manager.id),
   );
-  const departments = Array.from(
-    new Set(employees.map((employee) => employee.section).filter(Boolean)),
+  const officeProjectOptions = Array.from(
+    new Set(
+      employees
+        .map((employee) => employee.officeProject.trim())
+        .filter(Boolean),
+    ),
+  ).sort((a, b) => a.localeCompare(b, undefined, { sensitivity: "base" }));
+  const countryOptions = countries.map((country) => ({
+    value: country.id,
+    label: country.name,
+  }));
+  const cityOptions = allCityEntries.map((city) => ({
+    value: city.id,
+    label: `${city.name} · ${city.countryName}`,
+  }));
+  const officeOptions = officeEntries.map((office) => ({
+    value: office.id,
+    label: `${office.name} · ${office.cityName}, ${office.countryName}`,
+  }));
+  const sectionOptions = sections.map((section) => ({
+    value: section,
+    label: section,
+  }));
+  const officeProjectFilterOptions = officeProjectOptions.map(
+    (officeProject) => ({ value: officeProject, label: officeProject }),
   );
+  const projectOptions = projects.map((project) => ({
+    value: project.id,
+    label: project.name,
+  }));
 
   const filteredEmployees = employees.filter((emp) => {
     const q = searchTerm.trim().toLowerCase();
@@ -181,7 +264,10 @@ export const EmployeeTable: React.FC<EmployeeTableProps> = ({
       (emp.skills && emp.skills.toLowerCase().includes(q));
 
     const matchesSection =
-      selectedSection === "ALL" || emp.section === selectedSection;
+      selectedSection.length === 0 || selectedSection.includes(emp.section);
+    const matchesOfficeProject =
+      selectedOfficeProject.length === 0 ||
+      selectedOfficeProject.includes(emp.officeProject);
     const matchesType =
       selectedType === "ALL" || emp.employmentType === selectedType;
     const matchesStatus =
@@ -198,30 +284,22 @@ export const EmployeeTable: React.FC<EmployeeTableProps> = ({
           entry.countryId === employeeCountry?.id &&
           (entry.name === emp.city || entry.name === emp.workingPlace),
       );
-    const selectedCountryOption = countries.find(
-      (country) => country.id === selectedCountry,
-    );
-    const selectedCityOption = cityEntries.find(
-      (city) => city.id === selectedCity,
-    );
-    const selectedOfficeOption = officeEntries.find(
-      (office) => office.id === selectedOffice,
-    );
     const matchesCountry =
-      selectedCountry === "ALL" ||
-      emp.countryId === selectedCountry ||
-      employeeCountry?.id === selectedCountry ||
-      selectedCountryOption?.name === emp.country;
+      selectedCountry.length === 0 ||
+      selectedCountry.includes(emp.countryId ?? "") ||
+      selectedCountry.includes(employeeCountry?.id ?? "");
     const matchesCity =
-      selectedCity === "ALL" ||
-      emp.cityId === selectedCity ||
-      employeeCity?.id === selectedCity ||
-      selectedCityOption?.name === emp.city ||
-      selectedCityOption?.name === emp.workingPlace;
+      selectedCity.length === 0 ||
+      selectedCity.includes(emp.cityId ?? "") ||
+      selectedCity.includes(employeeCity?.id ?? "");
+    const employeeOffice = officeEntries.find(
+      (office) =>
+        office.id === emp.officeId || office.name === emp.officeLocation,
+    );
     const matchesOffice =
-      selectedOffice === "ALL" ||
-      emp.officeId === selectedOffice ||
-      selectedOfficeOption?.name === emp.officeLocation;
+      selectedOffice.length === 0 ||
+      selectedOffice.includes(emp.officeId ?? "") ||
+      selectedOffice.includes(employeeOffice?.id ?? "");
     const matchingProject = projects.find(
       (project) =>
         project.id === emp.projectId || project.name === emp.officeProject,
@@ -239,7 +317,8 @@ export const EmployeeTable: React.FC<EmployeeTableProps> = ({
         )
       : undefined;
     const matchesProject =
-      selectedProject === "ALL" || matchingProject?.id === selectedProject;
+      selectedProject.length === 0 ||
+      selectedProject.includes(matchingProject?.id ?? "");
     const matchesManager =
       selectedManager === "ALL" ||
       matchingProject?.mainManagerId === selectedManager ||
@@ -257,6 +336,7 @@ export const EmployeeTable: React.FC<EmployeeTableProps> = ({
     return (
       matchesSearch &&
       matchesSection &&
+      matchesOfficeProject &&
       matchesType &&
       matchesStatus &&
       matchesCountry &&
@@ -267,27 +347,47 @@ export const EmployeeTable: React.FC<EmployeeTableProps> = ({
       matchesManagerFlag
     );
   });
+  const sortedEmployees = [...filteredEmployees].sort((a, b) => {
+    const first = String(a[sort.column] ?? "");
+    const second = String(b[sort.column] ?? "");
+    const comparison = first.localeCompare(second, undefined, {
+      numeric: true,
+      sensitivity: "base",
+    });
+    return sort.direction === "asc" ? comparison : -comparison;
+  });
+  const toggleSort = (column: EmployeeColumn) => {
+    setSort((current) => ({
+      column,
+      direction:
+        current.column === column && current.direction === "asc"
+          ? "desc"
+          : "asc",
+    }));
+  };
   const hasEmployeeFilters = Boolean(
     searchTerm ||
-    selectedSection !== "ALL" ||
+    selectedSection.length > 0 ||
+    selectedOfficeProject.length > 0 ||
     selectedType !== "ALL" ||
     selectedStatus !== "ALL" ||
-    selectedCountry !== "ALL" ||
-    selectedCity !== "ALL" ||
-    selectedOffice !== "ALL" ||
-    selectedProject !== "ALL" ||
+    selectedCountry.length > 0 ||
+    selectedCity.length > 0 ||
+    selectedOffice.length > 0 ||
+    selectedProject.length > 0 ||
     selectedManager !== "ALL" ||
     managerFilter !== "ALL",
   );
   const clearEmployeeFilters = () => {
     setSearchTerm("");
-    setSelectedSection("ALL");
+    setSelectedSection([]);
+    setSelectedOfficeProject([]);
     setSelectedType("ALL");
     setSelectedStatus("ALL");
-    setSelectedCountry("ALL");
-    setSelectedCity("ALL");
-    setSelectedOffice("ALL");
-    setSelectedProject("ALL");
+    setSelectedCountry([]);
+    setSelectedCity([]);
+    setSelectedOffice([]);
+    setSelectedProject([]);
     setSelectedManager("ALL");
     setManagerFilter("ALL");
   };
@@ -362,11 +462,12 @@ export const EmployeeTable: React.FC<EmployeeTableProps> = ({
     }
   };
   const { currentPage, setCurrentPage, totalPages, pageItems } = usePagination(
-    filteredEmployees,
+    sortedEmployees,
     pageSize,
     JSON.stringify([
       searchTerm,
       selectedSection,
+      selectedOfficeProject,
       selectedType,
       selectedStatus,
       selectedCountry,
@@ -375,6 +476,7 @@ export const EmployeeTable: React.FC<EmployeeTableProps> = ({
       selectedProject,
       selectedManager,
       managerFilter,
+      sort,
     ]),
     "iqra_hr.employees.pagination",
     isLoading,
@@ -385,166 +487,253 @@ export const EmployeeTable: React.FC<EmployeeTableProps> = ({
       {/* Search, filters, and employee actions */}
       <div className="grid grid-cols-1 gap-4 rounded-xl border border-slate-200 bg-white p-4 shadow-sm transition-colors dark:border-slate-800 dark:bg-slate-900/60 xl:grid-cols-[minmax(0,1fr)_11rem]">
         <div className="min-w-0 space-y-3">
-          <div className="grid grid-cols-1 gap-2 sm:grid-cols-[minmax(0,2fr)_minmax(12rem,1fr)]">
+          <div className="min-w-0">
             <div className="relative min-w-0">
               <Search
                 className={`absolute ${isRtl ? "right-3" : "left-3"} top-2.5 h-4 w-4 text-slate-400`}
+                aria-hidden="true"
               />
               <input
                 type="text"
-                placeholder={t(
-                  "action.search",
-                  "Search by name, ID, role, department, duties...",
-                )}
+                placeholder={t("employee.search_placeholder")}
+                aria-describedby="employee-search-help"
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 className={`w-full ${isRtl ? "pr-9 pl-4" : "pl-9 pr-4"} rounded-lg border border-slate-200 bg-slate-50 py-2 text-xs text-slate-800 transition-colors placeholder:text-slate-400 focus:border-cyan-500 focus:outline-none dark:border-slate-800 dark:bg-slate-950 dark:text-slate-200`}
               />
             </div>
-            <SearchableSelect
-              value={selectedSection}
-              onChange={setSelectedSection}
-              options={sections.map((section) => ({
-                value: section,
-                label:
-                  section === "ALL"
-                    ? isRtl
-                      ? "جميع الأقسام"
-                      : "All Sections"
-                    : section,
-              }))}
-              placeholder={isRtl ? "تصفية بالقسم..." : "Filter section..."}
-            />
+            <p
+              id="employee-search-help"
+              className="mt-1 text-[11px] text-slate-500 dark:text-slate-400"
+            >
+              {t("employee.search_help")}
+            </p>
           </div>
 
-          <div className="rounded-lg border border-slate-200 p-3 dark:border-slate-800">
-            <h3 className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
-              {t("employee.location_filters")}
-            </h3>
-            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
-              <select
-                value={selectedCountry}
-                onChange={(e) => {
-                  setSelectedCountry(e.target.value);
-                  setSelectedCity("ALL");
-                  setSelectedOffice("ALL");
-                }}
-                className="w-full rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-2 text-xs text-slate-700 focus:border-cyan-500 focus:outline-none dark:border-slate-800 dark:bg-slate-950 dark:text-slate-300"
-              >
-                <option value="ALL">{t("employee.all_countries")}</option>
-                {countries.map((country) => (
-                  <option key={country.id} value={country.id}>
-                    {country.name}
-                  </option>
-                ))}
-              </select>
-              <select
-                value={selectedCity}
-                onChange={(e) => {
-                  setSelectedCity(e.target.value);
-                  setSelectedOffice("ALL");
-                }}
-                className="w-full rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-2 text-xs text-slate-700 focus:border-cyan-500 focus:outline-none dark:border-slate-800 dark:bg-slate-950 dark:text-slate-300"
-              >
-                <option value="ALL">{t("employee.all_cities")}</option>
-                {cityEntries.map((city) => (
-                  <option key={city.id} value={city.id}>
-                    {city.name}
-                  </option>
-                ))}
-              </select>
-              <select
-                value={selectedOffice}
-                onChange={(e) => setSelectedOffice(e.target.value)}
-                className="w-full rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-2 text-xs text-slate-700 focus:border-cyan-500 focus:outline-none dark:border-slate-800 dark:bg-slate-950 dark:text-slate-300"
-              >
-                <option value="ALL">{t("employee.all_offices")}</option>
-                {officeEntries.map((office) => (
-                  <option key={office.id} value={office.id}>
-                    {office.name}
-                  </option>
-                ))}
-              </select>
+          <details
+            open={false}
+            className="rounded-lg border border-slate-200 p-3 dark:border-slate-800"
+          >
+            <summary className="cursor-pointer text-[11px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+              {t("employee.filters")}
+            </summary>
+            <div className="mt-4 space-y-4">
+              <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3 dark:border-slate-800 dark:bg-slate-950/40">
+                <h3 className="mb-3 text-xs font-semibold text-slate-700 dark:text-slate-200">
+                  {t("employee.location_filters")}
+                </h3>
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                  <MultiSelectFilter
+                    label={t("org.country")}
+                    placeholder={t("employee.all_countries")}
+                    searchPlaceholder={t("employee.search_options")}
+                    selectedLabel={t("employee.selected_count_label")}
+                    selectAllLabel={t("employee.select_all_options")}
+                    clearLabel={t("action.clear")}
+                    noOptionsLabel={t("employee.no_filter_options")}
+                    options={countryOptions}
+                    selectedValues={selectedCountry}
+                    onChange={setSelectedCountry}
+                  />
+                  <MultiSelectFilter
+                    label={t("org.city")}
+                    placeholder={t("employee.all_cities")}
+                    searchPlaceholder={t("employee.search_options")}
+                    selectedLabel={t("employee.selected_count_label")}
+                    selectAllLabel={t("employee.select_all_options")}
+                    clearLabel={t("action.clear")}
+                    noOptionsLabel={t("employee.no_filter_options")}
+                    options={cityOptions}
+                    selectedValues={selectedCity}
+                    onChange={setSelectedCity}
+                  />
+                  <MultiSelectFilter
+                    label={t("org.office")}
+                    placeholder={t("employee.all_offices")}
+                    searchPlaceholder={t("employee.search_options")}
+                    selectedLabel={t("employee.selected_count_label")}
+                    selectAllLabel={t("employee.select_all_options")}
+                    clearLabel={t("action.clear")}
+                    noOptionsLabel={t("employee.no_filter_options")}
+                    options={officeOptions}
+                    selectedValues={selectedOffice}
+                    onChange={setSelectedOffice}
+                  />
+                </div>
+              </div>
+
+              <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3 dark:border-slate-800 dark:bg-slate-950/40">
+                <div className="mb-3 flex items-center justify-between gap-3">
+                  <h3 className="text-xs font-semibold text-slate-700 dark:text-slate-200">
+                    {t("employee.employee_filters")}
+                  </h3>
+                  {hasEmployeeFilters && (
+                    <button
+                      type="button"
+                      onClick={clearEmployeeFilters}
+                      className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-slate-600 hover:border-rose-300 hover:text-rose-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"
+                    >
+                      {t("action.clear")}
+                    </button>
+                  )}
+                </div>
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                  <MultiSelectFilter
+                    label={t("field.officeProject")}
+                    placeholder={t("employee.all_office_projects")}
+                    searchPlaceholder={t("employee.search_options")}
+                    selectedLabel={t("employee.selected_count_label")}
+                    selectAllLabel={t("employee.select_all_options")}
+                    clearLabel={t("action.clear")}
+                    noOptionsLabel={t("employee.no_filter_options")}
+                    options={officeProjectFilterOptions}
+                    selectedValues={selectedOfficeProject}
+                    onChange={setSelectedOfficeProject}
+                  />
+                  <MultiSelectFilter
+                    label={t("org.project")}
+                    placeholder={t("employee.all_projects")}
+                    searchPlaceholder={t("employee.search_options")}
+                    selectedLabel={t("employee.selected_count_label")}
+                    selectAllLabel={t("employee.select_all_options")}
+                    clearLabel={t("action.clear")}
+                    noOptionsLabel={t("employee.no_filter_options")}
+                    options={projectOptions}
+                    selectedValues={selectedProject}
+                    onChange={setSelectedProject}
+                  />
+                  <MultiSelectFilter
+                    label={t("field.section")}
+                    placeholder={t("employee.all_sections")}
+                    searchPlaceholder={t("employee.search_options")}
+                    selectedLabel={t("employee.selected_count_label")}
+                    selectAllLabel={t("employee.select_all_options")}
+                    clearLabel={t("action.clear")}
+                    noOptionsLabel={t("employee.no_filter_options")}
+                    options={sectionOptions}
+                    selectedValues={selectedSection}
+                    onChange={setSelectedSection}
+                  />
+                  <div className="min-w-0">
+                    <label className="mb-1.5 block text-[11px] font-semibold text-slate-600 dark:text-slate-300">
+                      {t("employee.all_managers")}
+                    </label>
+                    <select
+                      value={selectedManager}
+                      onChange={(e) => setSelectedManager(e.target.value)}
+                      className="w-full rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-2 text-xs text-slate-700 focus:border-cyan-500 focus:outline-none dark:border-slate-800 dark:bg-slate-950 dark:text-slate-300"
+                    >
+                      <option value="ALL">{t("employee.all_managers")}</option>
+                      {managerOptions.map((manager) => (
+                        <option key={manager.id} value={manager.id}>
+                          {manager.fullName}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div className="min-w-0">
+                    <label className="mb-1.5 block text-[11px] font-semibold text-slate-600 dark:text-slate-300">
+                      {t("employee.manager_status_all")}
+                    </label>
+                    <select
+                      value={managerFilter}
+                      onChange={(e) => setManagerFilter(e.target.value)}
+                      className="w-full rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-2 text-xs text-slate-700 focus:border-cyan-500 focus:outline-none dark:border-slate-800 dark:bg-slate-950 dark:text-slate-300"
+                    >
+                      <option value="ALL">
+                        {t("employee.manager_status_all")}
+                      </option>
+                      <option value="MANAGER">
+                        {t("employee.managers_only")}
+                      </option>
+                      <option value="NON_MANAGER">
+                        {t("employee.non_managers")}
+                      </option>
+                    </select>
+                  </div>
+                  <div className="min-w-0">
+                    <label className="mb-1.5 block text-[11px] font-semibold text-slate-600 dark:text-slate-300">
+                      {isRtl ? "نوع التوظيف" : "Employment type"}
+                    </label>
+                    <select
+                      value={selectedType}
+                      onChange={(e) => setSelectedType(e.target.value)}
+                      className="w-full rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-2 text-xs text-slate-700 focus:border-cyan-500 focus:outline-none dark:border-slate-800 dark:bg-slate-950 dark:text-slate-300"
+                    >
+                      <option value="ALL">
+                        {isRtl ? "جميع أنواع العقود" : "All Types"}
+                      </option>
+                      <option value="Permanent">{t("status.Permanent")}</option>
+                      <option value="Volunteer">{t("status.Volunteer")}</option>
+                      <option value="Contract">{t("status.Contract")}</option>
+                    </select>
+                  </div>
+                  <div className="min-w-0">
+                    <label className="mb-1.5 block text-[11px] font-semibold text-slate-600 dark:text-slate-300">
+                      {isRtl ? "حالة الموظف" : "Employee status"}
+                    </label>
+                    <select
+                      value={selectedStatus}
+                      onChange={(e) => setSelectedStatus(e.target.value)}
+                      className="w-full rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-2 text-xs text-slate-700 focus:border-cyan-500 focus:outline-none dark:border-slate-800 dark:bg-slate-950 dark:text-slate-300"
+                    >
+                      <option value="ALL">
+                        {isRtl ? "جميع الحالات" : "All Statuses"}
+                      </option>
+                      <option value="Active">{t("status.Active")}</option>
+                      <option value="On Leave">{t("status.On Leave")}</option>
+                      <option value="Suspended">{t("status.Suspended")}</option>
+                    </select>
+                  </div>
+                </div>
+              </div>
             </div>
-          </div>
+          </details>
 
-          <div className="rounded-lg border border-slate-200 p-3 dark:border-slate-800">
-            <div className="mb-2 flex items-center justify-between gap-3">
-              <h3 className="text-[11px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
-                {t("employee.employee_filters")}
-              </h3>
-              {hasEmployeeFilters && (
-                <button
-                  type="button"
-                  onClick={clearEmployeeFilters}
-                  className="text-xs font-semibold text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white"
+          <details className="rounded-xl border border-slate-200 bg-white px-4 py-3 dark:border-slate-800 dark:bg-slate-900">
+            <summary className="cursor-pointer text-xs font-semibold text-slate-700 dark:text-slate-200">
+              {t("employee.display_columns")}
+            </summary>
+            <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
+              {employeeColumns.map((column) => (
+                <label
+                  key={column.id}
+                  className="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300"
                 >
-                  {t("action.clear")}
-                </button>
-              )}
+                  <input
+                    type="checkbox"
+                    checked={displayedColumns.includes(column.id)}
+                    onChange={(event) => {
+                      setSelectedColumns((current) => {
+                        const selected = current.filter((item) =>
+                          employeeColumns.some(
+                            (available) => available.id === item,
+                          ),
+                        );
+                        if (event.target.checked) {
+                          return selected.includes(column.id)
+                            ? selected
+                            : [...selected, column.id];
+                        }
+                        return selected.length > 1
+                          ? selected.filter((item) => item !== column.id)
+                          : selected;
+                      });
+                    }}
+                    className="accent-cyan-600"
+                  />
+                  {t(column.label)}
+                </label>
+              ))}
+              <button
+                type="button"
+                onClick={() => setSelectedColumns(defaultEmployeeColumns)}
+                className="text-xs font-semibold text-cyan-700 hover:text-cyan-900 dark:text-cyan-400 dark:hover:text-cyan-300"
+              >
+                {t("employee.reset_columns")}
+              </button>
             </div>
-            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-5">
-              <select
-                value={selectedProject}
-                onChange={(e) => setSelectedProject(e.target.value)}
-                className="w-full rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-2 text-xs text-slate-700 focus:border-cyan-500 focus:outline-none dark:border-slate-800 dark:bg-slate-950 dark:text-slate-300"
-              >
-                <option value="ALL">{t("employee.all_projects")}</option>
-                {projects.map((project) => (
-                  <option key={project.id} value={project.id}>
-                    {project.name}
-                  </option>
-                ))}
-              </select>
-              <select
-                value={selectedManager}
-                onChange={(e) => setSelectedManager(e.target.value)}
-                className="w-full rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-2 text-xs text-slate-700 focus:border-cyan-500 focus:outline-none dark:border-slate-800 dark:bg-slate-950 dark:text-slate-300"
-              >
-                <option value="ALL">{t("employee.all_managers")}</option>
-                {managerOptions.map((manager) => (
-                  <option key={manager.id} value={manager.id}>
-                    {manager.fullName}
-                  </option>
-                ))}
-              </select>
-              <select
-                value={managerFilter}
-                onChange={(e) => setManagerFilter(e.target.value)}
-                className="w-full rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-2 text-xs text-slate-700 focus:border-cyan-500 focus:outline-none dark:border-slate-800 dark:bg-slate-950 dark:text-slate-300"
-              >
-                <option value="ALL">{t("employee.manager_status_all")}</option>
-                <option value="MANAGER">{t("employee.managers_only")}</option>
-                <option value="NON_MANAGER">
-                  {t("employee.non_managers")}
-                </option>
-              </select>
-              <select
-                value={selectedType}
-                onChange={(e) => setSelectedType(e.target.value)}
-                className="w-full rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-2 text-xs text-slate-700 focus:border-cyan-500 focus:outline-none dark:border-slate-800 dark:bg-slate-950 dark:text-slate-300"
-              >
-                <option value="ALL">
-                  {isRtl ? "جميع أنواع العقود" : "All Types"}
-                </option>
-                <option value="Permanent">{t("status.Permanent")}</option>
-                <option value="Volunteer">{t("status.Volunteer")}</option>
-                <option value="Contract">{t("status.Contract")}</option>
-              </select>
-              <select
-                value={selectedStatus}
-                onChange={(e) => setSelectedStatus(e.target.value)}
-                className="w-full rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-2 text-xs text-slate-700 focus:border-cyan-500 focus:outline-none dark:border-slate-800 dark:bg-slate-950 dark:text-slate-300"
-              >
-                <option value="ALL">
-                  {isRtl ? "جميع الحالات" : "All Statuses"}
-                </option>
-                <option value="Active">{t("status.Active")}</option>
-                <option value="On Leave">{t("status.On Leave")}</option>
-                <option value="Suspended">{t("status.Suspended")}</option>
-              </select>
-            </div>
-          </div>
+          </details>
         </div>
 
         <div className="flex flex-col gap-2 xl:border-s xl:border-slate-200 xl:ps-4 dark:xl:border-slate-800">
@@ -674,26 +863,48 @@ export const EmployeeTable: React.FC<EmployeeTableProps> = ({
           <table className="w-full text-xs border-collapse text-start">
             <thead>
               <tr className="border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/70 text-slate-600 dark:text-slate-400 font-semibold tracking-wide">
-                <th className="text-start py-3 px-4">{t("field.id")}</th>
-                <th className="text-start py-3 px-4">{t("field.fullName")}</th>
-                <th className="text-start py-3 px-4">{t("field.jobTitle")}</th>
-                <th className="text-start py-3 px-4">
-                  {t("field.workingPlace")}
-                </th>
-                <th className="text-start py-3 px-4">
-                  {t("field.employmentType")}
-                </th>
-                <th className="text-start py-3 px-4">
-                  {t("field.baseSalary")}
-                </th>
-                <th className="text-start py-3 px-4">{t("field.status")}</th>
+                {displayedColumns.map((column) => {
+                  const label = employeeColumns.find(
+                    (item) => item.id === column,
+                  )!.label;
+                  return (
+                    <th
+                      key={column}
+                      aria-sort={
+                        sort.column === column
+                          ? sort.direction === "asc"
+                            ? "ascending"
+                            : "descending"
+                          : "none"
+                      }
+                      className="text-start py-3 px-4"
+                    >
+                      <button
+                        type="button"
+                        onClick={() => toggleSort(column)}
+                        className="inline-flex items-center gap-1 text-start hover:text-cyan-700 dark:hover:text-cyan-300"
+                      >
+                        {t(label)}
+                        {sort.column === column &&
+                          (sort.direction === "asc" ? (
+                            <ArrowUp className="h-3 w-3" aria-hidden="true" />
+                          ) : (
+                            <ArrowDown className="h-3 w-3" aria-hidden="true" />
+                          ))}
+                      </button>
+                    </th>
+                  );
+                })}
                 <th className="text-start py-3 px-4">{t("field.actions")}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60">
               {isLoading ? (
                 <tr>
-                  <td colSpan={8} className="py-12 text-center text-slate-500">
+                  <td
+                    colSpan={displayedColumns.length + 1}
+                    className="py-12 text-center text-slate-500"
+                  >
                     <div className="flex flex-col items-center justify-center gap-2">
                       <div className="w-6 h-6 border-2 border-cyan-500 border-t-transparent rounded-full animate-spin" />
                       <span>{t("app.saving")}</span>
@@ -702,7 +913,10 @@ export const EmployeeTable: React.FC<EmployeeTableProps> = ({
                 </tr>
               ) : filteredEmployees.length === 0 ? (
                 <tr>
-                  <td colSpan={8} className="py-12 text-center text-slate-500">
+                  <td
+                    colSpan={displayedColumns.length + 1}
+                    className="py-12 text-center text-slate-500"
+                  >
                     <p className="text-sm font-medium text-slate-700 dark:text-slate-300">
                       لا توجد نتائج مطابقة
                     </p>
@@ -713,152 +927,105 @@ export const EmployeeTable: React.FC<EmployeeTableProps> = ({
                 </tr>
               ) : (
                 pageItems.map((emp) => {
-                  const isRestrictedSalary =
-                    emp.baseSalary.includes("Restricted") ||
-                    emp.baseSalary.includes("محجوب") ||
-                    emp.baseSalary.startsWith("••••");
-
-                  // Extract job duties count
-                  const dutiesList = emp.jobDuties
-                    ? emp.jobDuties
-                        .split(/[,،]/)
-                        .map((d) => d.trim())
-                        .filter(Boolean)
-                    : [];
-
                   return (
                     <tr
                       key={emp.id}
                       className="hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors group"
                     >
-                      {/* ID */}
-                      <td className="py-3 px-4 whitespace-nowrap">
-                        <span className="font-mono font-bold text-cyan-700 dark:text-cyan-400 tracking-tight">
-                          {emp.id}
-                        </span>
-                      </td>
-
-                      {/* Name & Contact */}
-                      <td className="py-3 px-4">
-                        <div className="flex items-center gap-3">
-                          {/* <div className="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 overflow-hidden flex items-center justify-center shrink-0">
-                            {emp.avatarUrl ? (
-                              <img
-                                src={emp.avatarUrl}
-                                alt={emp.fullName}
-                                className="w-full h-full object-cover"
-                                onError={(e) => {
-                                  e.currentTarget.style.display = "none";
-                                }}
-                              />
-                            ) : (
-                              <span className="text-xs font-bold text-cyan-700 dark:text-cyan-400">
-                                {emp.fullName
-                                  .split(" ")
-                                  .map((n) => n[0])
-                                  .join("")
-                                  .slice(0, 2)}
-                              </span>
-                            )}
-                          </div> */}
-                          <div>
-                            <div className="font-bold text-slate-900 dark:text-slate-100 group-hover:text-cyan-600 dark:group-hover:text-cyan-300 transition-colors">
-                              {emp.fullName}
-                            </div>
-                            <div className="text-[11px] text-slate-500 dark:text-slate-400 font-mono truncate max-w-[190px]">
-                              {emp.orgEmail}
-                            </div>
-                          </div>
-                        </div>
-                      </td>
-
-                      {/* Role & Duties Preview */}
-                      <td className="py-3 px-4">
-                        <div className="text-slate-900 dark:text-slate-100 font-semibold">
-                          {emp.jobTitle}
-                        </div>
-                        <div className="text-[11px] text-slate-500 dark:text-slate-400">
-                          {emp.section}
-                        </div>
-                        {dutiesList.length > 0 && (
-                          <div className="flex items-center gap-1 mt-1 text-[10px] text-cyan-700 dark:text-cyan-400 font-medium">
-                            <Briefcase className="w-3 h-3" />
-                            <span>
-                              {dutiesList.length}{" "}
-                              {isRtl ? "مهام معتمدة" : "duties"}
+                      {displayedColumns.map((column) => {
+                        const isRestrictedSalary =
+                          emp.baseSalary.includes("Restricted") ||
+                          emp.baseSalary.includes("محجوب") ||
+                          emp.baseSalary.startsWith("••••");
+                        let content: React.ReactNode = emp[column] ?? "";
+                        if (column === "id") {
+                          content = (
+                            <span className="font-mono font-bold text-cyan-700 dark:text-cyan-400 tracking-tight">
+                              {emp.id}
                             </span>
-                          </div>
-                        )}
-                      </td>
-
-                      {/* Location */}
-                      <td className="py-3 px-4 text-slate-600 dark:text-slate-400">
-                        <div className="text-slate-800 dark:text-slate-200 font-medium">
-                          {emp.workingPlace}
-                        </div>
-                        <div className="text-[11px] text-slate-400 dark:text-slate-500">
-                          {emp.officeLocation}
-                        </div>
-                      </td>
-
-                      {/* Employment Type */}
-                      <td className="py-3 px-4 whitespace-nowrap">
-                        <span
-                          className={`text-[11px] font-semibold ${
-                            emp.employmentType === "Permanent"
-                              ? "text-cyan-700 dark:text-cyan-400"
-                              : emp.employmentType === "Volunteer"
-                                ? "text-amber-700 dark:text-amber-400"
-                                : "text-indigo-700 dark:text-indigo-400"
-                          }`}
-                        >
-                          {t(
-                            `status.${emp.employmentType}`,
-                            emp.employmentType,
-                          )}
-                        </span>
-                      </td>
-
-                      {/* Base Salary (Masked / Encrypted) */}
-                      <td className="py-3 px-4 whitespace-nowrap">
-                        {isRestrictedSalary ? (
-                          <span
-                            className="inline-flex items-center gap-1.5 text-[11px] text-slate-400 dark:text-slate-500 font-mono"
-                            title="محجوب - يتطلب صلاحيات مسؤول الرواتب"
+                          );
+                        } else if (column === "employmentType") {
+                          content = (
+                            <span
+                              className={`font-semibold ${
+                                emp.employmentType === "Permanent"
+                                  ? "text-cyan-700 dark:text-cyan-400"
+                                  : emp.employmentType === "Volunteer"
+                                    ? "text-amber-700 dark:text-amber-400"
+                                    : "text-indigo-700 dark:text-indigo-400"
+                              }`}
+                            >
+                              {t(
+                                `status.${emp.employmentType}`,
+                                emp.employmentType,
+                              )}
+                            </span>
+                          );
+                        } else if (
+                          column === "baseSalary" &&
+                          isRestrictedSalary
+                        ) {
+                          content = (
+                            <span className="inline-flex items-center gap-1.5 font-mono text-slate-400 dark:text-slate-500">
+                              <ShieldAlert className="h-3.5 w-3.5" />
+                              <span>•••••••</span>
+                            </span>
+                          );
+                        } else if (column === "status") {
+                          content = (
+                            <span
+                              className={`inline-flex items-center gap-1 font-semibold ${
+                                emp.status === "Active"
+                                  ? "text-emerald-600 dark:text-emerald-400"
+                                  : emp.status === "On Leave"
+                                    ? "text-amber-600 dark:text-amber-400"
+                                    : "text-rose-600 dark:text-rose-400"
+                              }`}
+                            >
+                              {emp.status === "Active" && (
+                                <CheckCircle2 className="h-3 w-3" />
+                              )}
+                              {emp.status === "On Leave" && (
+                                <Clock className="h-3 w-3" />
+                              )}
+                              {emp.status === "Suspended" && (
+                                <AlertCircle className="h-3 w-3" />
+                              )}
+                              {t(`status.${emp.status}`, emp.status)}
+                            </span>
+                          );
+                        } else if (column === "fullName") {
+                          content = (
+                            <span className="font-bold text-slate-900 dark:text-slate-100">
+                              {emp.fullName}
+                            </span>
+                          );
+                        }
+                        return (
+                          <td
+                            key={column}
+                            className={`px-4 py-3 ${
+                              [
+                                "id",
+                                "orgEmail",
+                                "phone",
+                                "employmentType",
+                                "baseSalary",
+                                "workingStartDate",
+                                "status",
+                              ].includes(column)
+                                ? "whitespace-nowrap"
+                                : ""
+                            } ${
+                              column === "baseSalary"
+                                ? "font-mono font-semibold tabular-nums text-slate-800 dark:text-slate-200"
+                                : "text-slate-700 dark:text-slate-300"
+                            }`}
                           >
-                            <ShieldAlert className="w-3.5 h-3.5 text-slate-400" />
-                            <span>•••••••</span>
-                          </span>
-                        ) : (
-                          <span className="font-mono font-semibold text-slate-800 dark:text-slate-200 tabular-nums">
-                            {emp.baseSalary}
-                          </span>
-                        )}
-                      </td>
-
-                      {/* Status */}
-                      <td className="py-3 px-4 whitespace-nowrap">
-                        <span
-                          className={`inline-flex items-center gap-1 text-[11px] font-semibold ${
-                            emp.status === "Active"
-                              ? "text-emerald-600 dark:text-emerald-400"
-                              : emp.status === "On Leave"
-                                ? "text-amber-600 dark:text-amber-400"
-                                : "text-rose-600 dark:text-rose-400"
-                          }`}
-                        >
-                          {emp.status === "Active" && (
-                            <CheckCircle2 className="w-3 h-3" />
-                          )}
-                          {emp.status === "On Leave" && (
-                            <Clock className="w-3 h-3" />
-                          )}
-                          {emp.status === "Suspended" && (
-                            <AlertCircle className="w-3 h-3" />
-                          )}
-                          <span>{t(`status.${emp.status}`, emp.status)}</span>
-                        </span>
-                      </td>
+                            {content}
+                          </td>
+                        );
+                      })}
 
                       {/* Actions & Custody Assets Action Button */}
                       <td className="py-3 px-4 whitespace-nowrap text-right">
