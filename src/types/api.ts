@@ -9,6 +9,5 @@ export const api = {
   IQRA_WEB_PATH: process.env.IQRA_WEB_PATH || "",
   IQRA_ELECTRON: process.env.IQRA_ELECTRON || "",
   JWT_SECRET:
-    process.env.JWT_SECRET ||
-    "iqra-hr-secure-portal-jwt-secret-key-production",
+    process.env.JWT_SECRET || "iqra-hr-secure-portal-jwt-secret-key-production",
 };

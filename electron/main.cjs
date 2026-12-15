@@ -157,6 +157,9 @@ function createWindow(appUrl) {
     minWidth: 1024,
     minHeight: 700,
     title: "IQRA HR Portal",
+    icon: app.isPackaged
+      ? path.join(process.resourcesPath, "logo.ico")
+      : path.join(__dirname, "..", "src", "images", "logo.ico"),
     backgroundColor: "#0F172A",
     frame: false, // frameless window for custom desktop titlebar
     titleBarStyle: "hidden",

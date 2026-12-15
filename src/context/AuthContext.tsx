@@ -1,5 +1,11 @@
-import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
-import { User } from '../types/index.js';
+import React, {
+  createContext,
+  useContext,
+  useState,
+  useEffect,
+  useCallback,
+} from "react";
+import { User } from "../types/index.js";
 
 interface AuthContextType {
   user: User | null;
@@ -17,62 +23,70 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
-export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
+  children,
+}) => {
   const [user, setUser] = useState<User | null>(null);
   const [token, setToken] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
 
   useEffect(() => {
-    const savedToken = sessionStorage.getItem('iqra_token');
+    const savedToken = sessionStorage.getItem("iqra_token");
     if (!savedToken) {
       setIsLoading(false);
       return;
     }
 
-    fetch('/api/auth/me', {
+    fetch("/api/auth/me", {
       headers: { Authorization: `Bearer ${savedToken}` },
     })
-      .then(async response => {
+      .then(async (response) => {
         if (!response.ok) {
-          throw new Error(`Session validation failed with status ${response.status}.`);
+          throw new Error(
+            `Session validation failed with status ${response.status}.`,
+          );
         }
         return response.json();
       })
-      .then(data => {
+      .then((data) => {
         if (!data.user) {
-          throw new Error('Session validation did not return a user.');
+          throw new Error("Session validation did not return a user.");
         }
         setToken(savedToken);
         setUser(data.user);
       })
-      .catch(error => {
-        console.error('Session restore failed:', error);
-        sessionStorage.removeItem('iqra_token');
+      .catch((error) => {
+        console.error("Session restore failed:", error);
+        sessionStorage.removeItem("iqra_token");
       })
       .finally(() => setIsLoading(false));
   }, []);
 
-  const login = async (username: string, password: string): Promise<boolean> => {
+  const login = async (
+    username: string,
+    password: string,
+  ): Promise<boolean> => {
     try {
-      const res = await fetch('/api/auth/login', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+      const res = await fetch("/api/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ username, password }),
       });
 
       if (res.status === 401) return false;
-      if (!res.ok) throw new Error(`Login request failed with status ${res.status}.`);
+      if (!res.ok)
+        throw new Error(`Login request failed with status ${res.status}.`);
 
       const data = await res.json();
-      if (typeof data.token !== 'string' || !data.user) {
-        throw new Error('Login response did not include a valid session.');
+      if (typeof data.token !== "string" || !data.user) {
+        throw new Error("Login response did not include a valid session.");
       }
-      sessionStorage.setItem('iqra_token', data.token);
+      sessionStorage.setItem("iqra_token", data.token);
       setToken(data.token);
       setUser(data.user);
       return true;
     } catch (err) {
-      console.error('Login error:', err);
+      console.error("Login error:", err);
       throw err;
     }
   };
@@ -80,27 +94,33 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const logout = () => {
     setUser(null);
     setToken(null);
-    sessionStorage.removeItem('iqra_token');
+    sessionStorage.removeItem("iqra_token");
   };
 
-  const authFetch = useCallback(async (url: string, options: RequestInit = {}): Promise<Response> => {
-    const headers = new Headers(options.headers || {});
-    if (token) {
-      headers.set('Authorization', `Bearer ${token}`);
-    }
-    return fetch(url, { ...options, headers });
-  }, [token]);
+  const authFetch = useCallback(
+    async (url: string, options: RequestInit = {}): Promise<Response> => {
+      const headers = new Headers(options.headers || {});
+      if (token) {
+        headers.set("Authorization", `Bearer ${token}`);
+      }
+      return fetch(url, { ...options, headers });
+    },
+    [token],
+  );
 
   const can = (permission: string): boolean => {
     if (!user) return false;
-    if (user.role === 'super_admin') return true;
+    if (user.role === "super_admin") return true;
     return user.permissions.includes(permission);
   };
 
-  const canViewSalary = user?.role === 'super_admin' || user?.role === 'payroll_officer' || can('salary:read_sensitive');
-  const canEditEmployees = can('employees:write');
-  const canManageAttendance = can('attendance:manage');
-  const canViewAudit = can('audit:read');
+  const canViewSalary =
+    user?.role === "super_admin" ||
+    user?.role === "payroll_officer" ||
+    can("salary:read_sensitive");
+  const canEditEmployees = can("employees:write");
+  const canManageAttendance = can("attendance:manage");
+  const canViewAudit = can("audit:read");
 
   return (
     <AuthContext.Provider
@@ -125,6 +145,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
 export const useAuth = () => {
   const context = useContext(AuthContext);
-  if (!context) throw new Error('useAuth must be used within an AuthProvider');
+  if (!context) throw new Error("useAuth must be used within an AuthProvider");
   return context;
 };

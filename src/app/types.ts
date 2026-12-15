@@ -1,0 +1,18 @@
+export type ActiveTab =
+  | "employees"
+  | "assets"
+  | "attendance"
+  | "vacations"
+  | "salaries"
+  | "department-payroll"
+  | "audit"
+  | "reports"
+  | "clearances"
+  | "verify"
+  | "employee-detail"
+  | "employee-form"
+  | "employee-custody"
+  | "employee-card"
+  | "import-csv"
+  | "users"
+  | "organization";

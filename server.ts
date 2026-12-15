@@ -11,6 +11,7 @@ import assetRoutes from "./server/routes/assets.routes.js";
 import vacationRoutes from "./server/routes/vacations.routes.js";
 import departmentPayrollRoutes from "./server/routes/department-payroll.routes.js";
 import organizationRoutes from "./server/routes/organization.routes.js";
+import clearanceRoutes from "./server/routes/clearances.routes.js";
 import { db } from "./server/db/database.js";
 import { api } from "./src/types/api.js";
 
@@ -44,6 +45,7 @@ app.use("/api/vacations", vacationRoutes);
 app.use("/api/salaries", salaryRoutes);
 app.use("/api/department-payroll", departmentPayrollRoutes);
 app.use("/api/organization", organizationRoutes);
+app.use("/api/clearances", clearanceRoutes);
 app.use("/api/audit-logs", auditRoutes);
 app.use("/api/import-export", importExportRoutes);
 

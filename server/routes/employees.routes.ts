@@ -1,22 +1,27 @@
-import { Router } from 'express';
-import QRCode from 'qrcode';
-import crypto from 'crypto';
-import { db, Employee, OrganizationSubProject } from '../db/database.js';
-import { authenticate, requirePermission, AuthenticatedRequest } from '../middleware/auth.js';
-import { decryptField } from '../services/crypto.js';
+import { Router } from "express";
+import QRCode from "qrcode";
+import crypto from "crypto";
+import { db, OrganizationSubProject } from "../db/database.js";
+import {
+  authenticate,
+  requirePermission,
+  AuthenticatedRequest,
+} from "../middleware/auth.js";
 
 const router = Router();
 
 // Helper to determine if user can see sensitive fields
 function canViewSensitive(req: AuthenticatedRequest): boolean {
   if (!req.user) return false;
-  return req.user.role === 'super_admin' || 
-         req.user.role === 'payroll_officer' || 
-         req.user.permissions.includes('salary:read_sensitive');
+  return (
+    req.user.role === "super_admin" ||
+    req.user.role === "payroll_officer" ||
+    req.user.permissions.includes("salary:read_sensitive")
+  );
 }
 
 // GET /api/employees - List employees
-router.get('/', authenticate, (req: AuthenticatedRequest, res) => {
+router.get("/", authenticate, (req: AuthenticatedRequest, res) => {
   const allowSensitive = canViewSensitive(req);
   const { search, section, employmentType, status } = req.query;
   const rawLimit = req.query.limit;
@@ -24,8 +29,14 @@ router.get('/', authenticate, (req: AuthenticatedRequest, res) => {
 
   if (rawLimit !== undefined) {
     const parsedLimit = typeof rawLimit === "string" ? Number(rawLimit) : NaN;
-    if (!Number.isInteger(parsedLimit) || parsedLimit < 1 || parsedLimit > 100) {
-      res.status(400).json({ error: "Employee result limit must be between 1 and 100." });
+    if (
+      !Number.isInteger(parsedLimit) ||
+      parsedLimit < 1 ||
+      parsedLimit > 100
+    ) {
+      res
+        .status(400)
+        .json({ error: "Employee result limit must be between 1 and 100." });
       return;
     }
     limit = parsedLimit;
@@ -33,27 +44,28 @@ router.get('/', authenticate, (req: AuthenticatedRequest, res) => {
 
   let employees = db.getEmployees({ decryptSensitive: allowSensitive });
 
-  if (search && typeof search === 'string') {
+  if (search && typeof search === "string") {
     const q = search.toLowerCase();
-    employees = employees.filter(e => 
-      e.fullName.toLowerCase().includes(q) ||
-      e.id.toLowerCase().includes(q) ||
-      e.jobTitle.toLowerCase().includes(q) ||
-      e.section.toLowerCase().includes(q) ||
-      (e.orgEmail || '').toLowerCase().includes(q)
+    employees = employees.filter(
+      (e) =>
+        e.fullName.toLowerCase().includes(q) ||
+        e.id.toLowerCase().includes(q) ||
+        e.jobTitle.toLowerCase().includes(q) ||
+        e.section.toLowerCase().includes(q) ||
+        (e.orgEmail || "").toLowerCase().includes(q),
     );
   }
 
-  if (section && typeof section === 'string') {
-    employees = employees.filter(e => e.section === section);
+  if (section && typeof section === "string") {
+    employees = employees.filter((e) => e.section === section);
   }
 
-  if (employmentType && typeof employmentType === 'string') {
-    employees = employees.filter(e => e.employmentType === employmentType);
+  if (employmentType && typeof employmentType === "string") {
+    employees = employees.filter((e) => e.employmentType === employmentType);
   }
 
-  if (status && typeof status === 'string') {
-    employees = employees.filter(e => e.status === status);
+  if (status && typeof status === "string") {
+    employees = employees.filter((e) => e.status === status);
   }
 
   const total = employees.length;
@@ -74,44 +86,86 @@ router.get('/', authenticate, (req: AuthenticatedRequest, res) => {
   });
 });
 
-router.get("/reports", authenticate, requirePermission("employees:read"), (req: AuthenticatedRequest, res) => {
-  const from = typeof req.query.from === "string" ? req.query.from : "";
-  const to = typeof req.query.to === "string" ? req.query.to : "";
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(from) || !/^\d{4}-\d{2}-\d{2}$/.test(to) || from > to) {
-    res.status(400).json({ error: "Provide a valid date range." }); return;
-  }
-  const allowSensitive = canViewSensitive(req);
-  const newEmployees = db.getEmployees({ decryptSensitive: allowSensitive }).filter((employee) => {
-    const registered = (employee.createdAt || employee.workingStartDate || "").slice(0, 10);
-    return registered >= from && registered <= to;
-  });
-  const departedEmployees = db.getDepartedEmployees({ decryptSensitive: allowSensitive }).filter((employee) => {
-    const departed = employee.departureDate || "";
-    return departed >= from && departed <= to;
-  });
-  res.json({ newEmployees, departedEmployees, dateRange: { from, to } });
-});
+router.get(
+  "/reports",
+  authenticate,
+  requirePermission("employees:read"),
+  (req: AuthenticatedRequest, res) => {
+    const from = typeof req.query.from === "string" ? req.query.from : "";
+    const to = typeof req.query.to === "string" ? req.query.to : "";
+    if (
+      !/^\d{4}-\d{2}-\d{2}$/.test(from) ||
+      !/^\d{4}-\d{2}-\d{2}$/.test(to) ||
+      from > to
+    ) {
+      res.status(400).json({ error: "Provide a valid date range." });
+      return;
+    }
+    const allowSensitive = canViewSensitive(req);
+    const newEmployees = db
+      .getEmployees({ decryptSensitive: allowSensitive })
+      .filter((employee) => {
+        const registered = (
+          employee.createdAt ||
+          employee.workingStartDate ||
+          ""
+        ).slice(0, 10);
+        return registered >= from && registered <= to;
+      });
+    const departedEmployees = db
+      .getDepartedEmployees({ decryptSensitive: allowSensitive })
+      .filter((employee) => {
+        const departed = employee.departureDate || "";
+        return departed >= from && departed <= to;
+      });
+    res.json({ newEmployees, departedEmployees, dateRange: { from, to } });
+  },
+);
 
-router.patch("/:id/departure", authenticate, requirePermission("employees:write"), (req: AuthenticatedRequest, res) => {
-  const employee = db.getRawEmployeeById(req.params.id);
-  const date = req.body?.departureDate;
-  if (!employee) { res.status(404).json({ error: "Employee not found." }); return; }
-  if (typeof date !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(Date.parse(`${date}T00:00:00Z`))) {
-    res.status(400).json({ error: "Provide a valid departure date." }); return;
-  }
-  db.archiveDepartedEmployee(employee, date);
-  db.deleteEmployee(employee.id);
-  db.logAudit({ actorId: req.user!.id, actorName: req.user!.fullName, actorRole: req.user!.role, action: "UPDATE", entityType: "Employee", entityId: employee.id, details: `Marked employee '${employee.fullName}' as departed on ${date}`, ipAddress: req.ip || "127.0.0.1" });
-  res.json({ success: true, departureDate: date });
-});
+router.patch(
+  "/:id/departure",
+  authenticate,
+  requirePermission("employees:write"),
+  (req: AuthenticatedRequest, res) => {
+    const employee = db.getRawEmployeeById(req.params.id);
+    const date = req.body?.departureDate;
+    if (!employee) {
+      res.status(404).json({ error: "Employee not found." });
+      return;
+    }
+    if (
+      typeof date !== "string" ||
+      !/^\d{4}-\d{2}-\d{2}$/.test(date) ||
+      Number.isNaN(Date.parse(`${date}T00:00:00Z`))
+    ) {
+      res.status(400).json({ error: "Provide a valid departure date." });
+      return;
+    }
+    db.archiveDepartedEmployee(employee, date);
+    db.deleteEmployee(employee.id);
+    db.logAudit({
+      actorId: req.user!.id,
+      actorName: req.user!.fullName,
+      actorRole: req.user!.role,
+      action: "UPDATE",
+      entityType: "Employee",
+      entityId: employee.id,
+      details: `Marked employee '${employee.fullName}' as departed on ${date}`,
+      ipAddress: req.ip || "127.0.0.1",
+    });
+    res.json({ success: true, departureDate: date });
+  },
+);
 
 // GET /api/employees/:id - Single employee
-router.get('/:id', authenticate, (req: AuthenticatedRequest, res) => {
+router.get("/:id", authenticate, (req: AuthenticatedRequest, res) => {
   const allowSensitive = canViewSensitive(req);
-  const employee = db.getEmployeeById(req.params.id, { decryptSensitive: allowSensitive });
+  const employee = db.getEmployeeById(req.params.id, {
+    decryptSensitive: allowSensitive,
+  });
 
   if (!employee) {
-    res.status(404).json({ error: 'Employee not found' });
+    res.status(404).json({ error: "Employee not found" });
     return;
   }
 
@@ -119,16 +173,18 @@ router.get('/:id', authenticate, (req: AuthenticatedRequest, res) => {
 });
 
 // GET /api/employees/:id/qr - QR Code image & verification payload (publicly verifiable)
-router.get('/:id/qr', async (req, res) => {
-  const employee = db.getEmployeeById(req.params.id, { decryptSensitive: false });
+router.get("/:id/qr", async (req, res) => {
+  const employee = db.getEmployeeById(req.params.id, {
+    decryptSensitive: false,
+  });
   if (!employee) {
-    res.status(404).json({ error: 'Employee not found' });
+    res.status(404).json({ error: "Employee not found" });
     return;
   }
 
   try {
     const verificationPayload = JSON.stringify({
-      org: 'IQRA HR Portal',
+      org: "IQRA HR Portal",
       empId: employee.id,
       name: employee.fullName,
       role: employee.jobTitle,
@@ -139,12 +195,12 @@ router.get('/:id/qr', async (req, res) => {
     });
 
     const qrDataUrl = await QRCode.toDataURL(verificationPayload, {
-      errorCorrectionLevel: 'H',
+      errorCorrectionLevel: "H",
       margin: 1,
       width: 320,
       color: {
-        dark: '#0077B6', // IQRA primary cyan/deep cerulean
-        light: '#FFFFFF',
+        dark: "#0077B6", // IQRA primary cyan/deep cerulean
+        light: "#FFFFFF",
       },
     });
 
@@ -155,22 +211,26 @@ router.get('/:id/qr', async (req, res) => {
       fullName: employee.fullName,
     });
   } catch (err) {
-    console.error('QR generation error:', err);
-    res.status(500).json({ error: 'Failed to generate verification QR code' });
+    console.error("QR generation error:", err);
+    res.status(500).json({ error: "Failed to generate verification QR code" });
   }
 });
 
 // POST /api/employees/verify-qr - Verify QR token
-router.post('/verify-qr', (req, res) => {
+router.post("/verify-qr", (req, res) => {
   const { empId, token } = req.body;
   if (!empId || !token) {
-    res.status(400).json({ valid: false, error: 'Missing employee ID or token' });
+    res
+      .status(400)
+      .json({ valid: false, error: "Missing employee ID or token" });
     return;
   }
 
   const rawEmp = db.getRawEmployeeById(empId);
   if (!rawEmp) {
-    res.status(404).json({ valid: false, error: 'Employee record does not exist' });
+    res
+      .status(404)
+      .json({ valid: false, error: "Employee record does not exist" });
     return;
   }
 
@@ -194,254 +254,306 @@ router.post('/verify-qr', (req, res) => {
 });
 
 // POST /api/employees - Create employee
-router.post('/', authenticate, requirePermission('employees:write'), (req: AuthenticatedRequest, res) => {
-  const data = req.body;
+router.post(
+  "/",
+  authenticate,
+  requirePermission("employees:write"),
+  (req: AuthenticatedRequest, res) => {
+    const data = req.body;
 
-  if (!data.fullName || !data.jobTitle) {
-    res.status(400).json({ error: 'Full name and Job title are required fields.' });
-    return;
-  }
-
-  const annualVacationLimitDays =
-    data.annualVacationLimitDays === undefined
-      ? 21
-      : Number(data.annualVacationLimitDays);
-  if (
-    !Number.isInteger(annualVacationLimitDays) ||
-    annualVacationLimitDays < 0 ||
-    annualVacationLimitDays > 365
-  ) {
-    res.status(400).json({ error: 'Annual vacation days must be between 0 and 365.' });
-    return;
-  }
-
-  if (data.subProjectId) {
-    const project = db.getProjects().find((item) => item.id === data.projectId);
-    const isProjectLevelId = (items: OrganizationSubProject[] = []): boolean =>
-      items.some((item) =>
-        item.id === data.subProjectId ||
-        isProjectLevelId(item.children),
-      );
-    if (!project || !isProjectLevelId(project.subProjects)) {
-      res.status(400).json({ error: "Select a sub-project that belongs to the selected project." });
+    if (!data.fullName || !data.jobTitle) {
+      res
+        .status(400)
+        .json({ error: "Full name and Job title are required fields." });
       return;
     }
-  }
 
-  const qrToken = `IQRA-VERIFY-${crypto.randomBytes(6).toString('hex')}`;
-
-  const newEmployee = db.addEmployee({
-    fullName: data.fullName,
-    personalEmail: data.personalEmail || '',
-    orgEmail: data.orgEmail || '',
-    phone: data.phone || '',
-    gender: data.gender || 'Male',
-    birthPlace: data.birthPlace || '',
-    birthDate: data.birthDate || '',
-    currentResidence: data.currentResidence || '',
-    maritalStatus: data.maritalStatus || 'Single',
-    weeklyWorkingDays: Number(data.weeklyWorkingDays) || 5,
-    weeklyWorkingHours: Number(data.weeklyWorkingHours) || 40,
-    annualVacationLimitDays,
-    workingHours: data.workingHours || '08:00 - 16:00',
-    idNumber: data.idNumber || '',
-    workingStartDate: data.workingStartDate || new Date().toISOString().split('T')[0],
-    section: data.section || 'General Operations',
-    countryId: data.countryId || undefined,
-    country: data.country || '',
-    cityId: data.cityId || undefined,
-    officeId: data.officeId || undefined,
-    projectId: data.projectId || undefined,
-    subProjectId: data.subProjectId || undefined,
-    isManager: Boolean(data.isManager),
-    officeProject: data.officeProject || 'Central HQ',
-    workingPlace: data.workingPlace || 'HQ Campus',
-    officeLocation: data.officeLocation || 'Main Building',
-    jobTitle: data.jobTitle,
-    employmentType: data.employmentType || 'Permanent',
-    academicDegree: data.academicDegree || 'Bachelor Degree',
-    certificateIssuer: data.certificateIssuer || '',
-    certificateFile: data.certificateFile || '',
-    collegeDepartment: data.collegeDepartment || '',
-    skills: data.skills || '',
-    englishLevel: Number(data.englishLevel) || 3,
-    baseSalary: data.baseSalary || '$3,000',
-    resumeFile: data.resumeFile || '',
-    jobDuties: data.jobDuties || '',
-    avatarUrl: data.avatarUrl || '',
-    status: data.status || 'Active',
-    qrCodeToken: qrToken,
-  });
-
-  // Audit log
-  db.logAudit({
-    actorId: req.user!.id,
-    actorName: req.user!.fullName,
-    actorRole: req.user!.role,
-    action: 'CREATE',
-    entityType: 'Employee',
-    entityId: newEmployee.id,
-    details: `Created new employee record for '${newEmployee.fullName}' (${newEmployee.jobTitle})`,
-    changes: {
-      after: {
-        id: newEmployee.id,
-        fullName: newEmployee.fullName,
-        jobTitle: newEmployee.jobTitle,
-        section: newEmployee.section,
-        employmentType: newEmployee.employmentType,
-        workingStartDate: newEmployee.workingStartDate,
-      },
-    },
-    ipAddress: req.ip || '127.0.0.1',
-  });
-
-  const allowSensitive = canViewSensitive(req);
-  res.status(201).json({
-    employee: db.getEmployeeById(newEmployee.id, { decryptSensitive: allowSensitive }),
-  });
-});
-
-// PUT /api/employees/:id - Update employee
-router.put('/:id', authenticate, requirePermission('employees:write'), (req: AuthenticatedRequest, res) => {
-  const id = req.params.id;
-  const existingRaw = db.getRawEmployeeById(id);
-
-  if (!existingRaw) {
-    res.status(404).json({ error: 'Employee not found' });
-    return;
-  }
-
-  const updates = req.body;
-  if (updates.isManager !== undefined && typeof updates.isManager !== "boolean") {
-    res.status(400).json({ error: "Manager status must be a boolean." }); return;
-  }
-  if (updates.subProjectId === "") updates.subProjectId = undefined;
-  const projectId = updates.projectId ?? existingRaw.projectId;
-  const subProjectId =
-    updates.subProjectId === undefined &&
-    updates.projectId !== undefined &&
-    updates.projectId !== existingRaw.projectId
-      ? undefined
-      : updates.subProjectId ?? existingRaw.subProjectId;
-  if (subProjectId) {
-    const project = db.getProjects().find((item) => item.id === projectId);
-    const hasSubProjectId = (items: OrganizationSubProject[] = []): boolean =>
-      items.some((item) =>
-        item.id === subProjectId ||
-        hasSubProjectId(item.children),
-      );
-    if (!project || !hasSubProjectId(project.subProjects)) {
-      res.status(400).json({ error: "Select a sub-project that belongs to the selected project." });
-      return;
-    }
-    updates.subProjectId = subProjectId;
-  } else if (updates.subProjectId !== undefined || updates.projectId !== undefined) {
-    updates.subProjectId = undefined;
-  }
-  if (updates.annualVacationLimitDays !== undefined) {
-    const annualVacationLimitDays = Number(updates.annualVacationLimitDays);
+    const annualVacationLimitDays =
+      data.annualVacationLimitDays === undefined
+        ? 21
+        : Number(data.annualVacationLimitDays);
     if (
       !Number.isInteger(annualVacationLimitDays) ||
       annualVacationLimitDays < 0 ||
       annualVacationLimitDays > 365
     ) {
-      res.status(400).json({ error: "Annual vacation days must be between 0 and 365." });
+      res
+        .status(400)
+        .json({ error: "Annual vacation days must be between 0 and 365." });
       return;
     }
-    updates.annualVacationLimitDays = annualVacationLimitDays;
-  }
-  const allowSensitive = canViewSensitive(req);
 
-  if (!allowSensitive) {
-    delete updates.personalEmail;
-    delete updates.idNumber;
-  }
+    if (data.subProjectId) {
+      const project = db
+        .getProjects()
+        .find((item) => item.id === data.projectId);
+      const isProjectLevelId = (
+        items: OrganizationSubProject[] = [],
+      ): boolean =>
+        items.some(
+          (item) =>
+            item.id === data.subProjectId || isProjectLevelId(item.children),
+        );
+      if (!project || !isProjectLevelId(project.subProjects)) {
+        res
+          .status(400)
+          .json({
+            error: "Select a sub-project that belongs to the selected project.",
+          });
+        return;
+      }
+    }
 
-  // If user lacks permission to write salary, do not allow changing baseSalary
-  if (updates.baseSalary !== undefined && !req.user!.permissions.includes('salary:write') && req.user!.role !== 'super_admin' && req.user!.role !== 'payroll_officer') {
-    delete updates.baseSalary;
-  }
+    const qrToken = `IQRA-VERIFY-${crypto.randomBytes(6).toString("hex")}`;
 
-  const updated = db.updateEmployee(id, updates);
-  if (!updated) {
-    res.status(500).json({ error: 'Failed to update employee' });
-    return;
-  }
+    const newEmployee = db.addEmployee({
+      fullName: data.fullName,
+      personalEmail: data.personalEmail || "",
+      orgEmail: data.orgEmail || "",
+      phone: data.phone || "",
+      gender: data.gender || "Male",
+      birthPlace: data.birthPlace || "",
+      birthDate: data.birthDate || "",
+      currentResidence: data.currentResidence || "",
+      maritalStatus: data.maritalStatus || "Single",
+      weeklyWorkingDays: Number(data.weeklyWorkingDays) || 5,
+      weeklyWorkingHours: Number(data.weeklyWorkingHours) || 40,
+      annualVacationLimitDays,
+      workingHours: data.workingHours || "08:00 - 16:00",
+      idNumber: data.idNumber || "",
+      workingStartDate:
+        data.workingStartDate || new Date().toISOString().split("T")[0],
+      section: data.section || "General Operations",
+      countryId: data.countryId || undefined,
+      country: data.country || "",
+      cityId: data.cityId || undefined,
+      officeId: data.officeId || undefined,
+      projectId: data.projectId || undefined,
+      subProjectId: data.subProjectId || undefined,
+      isManager: Boolean(data.isManager),
+      officeProject: data.officeProject || "Central HQ",
+      workingPlace: data.workingPlace || "HQ Campus",
+      officeLocation: data.officeLocation || "Main Building",
+      jobTitle: data.jobTitle,
+      employmentType: data.employmentType || "Permanent",
+      academicDegree: data.academicDegree || "Bachelor Degree",
+      certificateIssuer: data.certificateIssuer || "",
+      certificateFile: data.certificateFile || "",
+      collegeDepartment: data.collegeDepartment || "",
+      skills: data.skills || "",
+      englishLevel: Number(data.englishLevel) || 3,
+      baseSalary: data.baseSalary || "$3,000",
+      resumeFile: data.resumeFile || "",
+      jobDuties: data.jobDuties || "",
+      avatarUrl: data.avatarUrl || "",
+      status: data.status || "Active",
+      qrCodeToken: qrToken,
+    });
 
-  if (updated.status === "Terminated") {
-    const departureDate = typeof updates.departureDate === "string" && /^\d{4}-\d{2}-\d{2}$/.test(updates.departureDate)
-      ? updates.departureDate
-      : new Date().toISOString().slice(0, 10);
-    db.archiveDepartedEmployee(updated, departureDate);
-  }
-
-  // Record audit log
-  db.logAudit({
-    actorId: req.user!.id,
-    actorName: req.user!.fullName,
-    actorRole: req.user!.role,
-    action: 'UPDATE',
-    entityType: 'Employee',
-    entityId: id,
-    details: `Updated employee record for '${updated.fullName}'`,
-    changes: {
-      before: {
-        fullName: existingRaw.fullName,
-        jobTitle: existingRaw.jobTitle,
-        section: existingRaw.section,
-        status: existingRaw.status,
+    // Audit log
+    db.logAudit({
+      actorId: req.user!.id,
+      actorName: req.user!.fullName,
+      actorRole: req.user!.role,
+      action: "CREATE",
+      entityType: "Employee",
+      entityId: newEmployee.id,
+      details: `Created new employee record for '${newEmployee.fullName}' (${newEmployee.jobTitle})`,
+      changes: {
+        after: {
+          id: newEmployee.id,
+          fullName: newEmployee.fullName,
+          jobTitle: newEmployee.jobTitle,
+          section: newEmployee.section,
+          employmentType: newEmployee.employmentType,
+          workingStartDate: newEmployee.workingStartDate,
+        },
       },
-      after: {
-        fullName: updated.fullName,
-        jobTitle: updated.jobTitle,
-        section: updated.section,
-        status: updated.status,
-      },
-    },
-    ipAddress: req.ip || '127.0.0.1',
-  });
+      ipAddress: req.ip || "127.0.0.1",
+    });
 
-  res.json({
-    employee: db.getEmployeeById(id, { decryptSensitive: allowSensitive }),
-  });
-});
+    const allowSensitive = canViewSensitive(req);
+    res.status(201).json({
+      employee: db.getEmployeeById(newEmployee.id, {
+        decryptSensitive: allowSensitive,
+      }),
+    });
+  },
+);
+
+// PUT /api/employees/:id - Update employee
+router.put(
+  "/:id",
+  authenticate,
+  requirePermission("employees:write"),
+  (req: AuthenticatedRequest, res) => {
+    const id = req.params.id;
+    const existingRaw = db.getRawEmployeeById(id);
+
+    if (!existingRaw) {
+      res.status(404).json({ error: "Employee not found" });
+      return;
+    }
+
+    const updates = req.body;
+    if (
+      updates.isManager !== undefined &&
+      typeof updates.isManager !== "boolean"
+    ) {
+      res.status(400).json({ error: "Manager status must be a boolean." });
+      return;
+    }
+    if (updates.subProjectId === "") updates.subProjectId = undefined;
+    const projectId = updates.projectId ?? existingRaw.projectId;
+    const subProjectId =
+      updates.subProjectId === undefined &&
+      updates.projectId !== undefined &&
+      updates.projectId !== existingRaw.projectId
+        ? undefined
+        : (updates.subProjectId ?? existingRaw.subProjectId);
+    if (subProjectId) {
+      const project = db.getProjects().find((item) => item.id === projectId);
+      const hasSubProjectId = (items: OrganizationSubProject[] = []): boolean =>
+        items.some(
+          (item) => item.id === subProjectId || hasSubProjectId(item.children),
+        );
+      if (!project || !hasSubProjectId(project.subProjects)) {
+        res
+          .status(400)
+          .json({
+            error: "Select a sub-project that belongs to the selected project.",
+          });
+        return;
+      }
+      updates.subProjectId = subProjectId;
+    } else if (
+      updates.subProjectId !== undefined ||
+      updates.projectId !== undefined
+    ) {
+      updates.subProjectId = undefined;
+    }
+    if (updates.annualVacationLimitDays !== undefined) {
+      const annualVacationLimitDays = Number(updates.annualVacationLimitDays);
+      if (
+        !Number.isInteger(annualVacationLimitDays) ||
+        annualVacationLimitDays < 0 ||
+        annualVacationLimitDays > 365
+      ) {
+        res
+          .status(400)
+          .json({ error: "Annual vacation days must be between 0 and 365." });
+        return;
+      }
+      updates.annualVacationLimitDays = annualVacationLimitDays;
+    }
+    const allowSensitive = canViewSensitive(req);
+
+    if (!allowSensitive) {
+      delete updates.personalEmail;
+      delete updates.idNumber;
+    }
+
+    // If user lacks permission to write salary, do not allow changing baseSalary
+    if (
+      updates.baseSalary !== undefined &&
+      !req.user!.permissions.includes("salary:write") &&
+      req.user!.role !== "super_admin" &&
+      req.user!.role !== "payroll_officer"
+    ) {
+      delete updates.baseSalary;
+    }
+
+    const updated = db.updateEmployee(id, updates);
+    if (!updated) {
+      res.status(500).json({ error: "Failed to update employee" });
+      return;
+    }
+
+    if (updated.status === "Terminated") {
+      const departureDate =
+        typeof updates.departureDate === "string" &&
+        /^\d{4}-\d{2}-\d{2}$/.test(updates.departureDate)
+          ? updates.departureDate
+          : new Date().toISOString().slice(0, 10);
+      db.archiveDepartedEmployee(updated, departureDate);
+    }
+
+    // Record audit log
+    db.logAudit({
+      actorId: req.user!.id,
+      actorName: req.user!.fullName,
+      actorRole: req.user!.role,
+      action: "UPDATE",
+      entityType: "Employee",
+      entityId: id,
+      details: `Updated employee record for '${updated.fullName}'`,
+      changes: {
+        before: {
+          fullName: existingRaw.fullName,
+          jobTitle: existingRaw.jobTitle,
+          section: existingRaw.section,
+          status: existingRaw.status,
+        },
+        after: {
+          fullName: updated.fullName,
+          jobTitle: updated.jobTitle,
+          section: updated.section,
+          status: updated.status,
+        },
+      },
+      ipAddress: req.ip || "127.0.0.1",
+    });
+
+    res.json({
+      employee: db.getEmployeeById(id, { decryptSensitive: allowSensitive }),
+    });
+  },
+);
 
 // DELETE /api/employees/:id - Delete employee
-router.delete('/:id', authenticate, requirePermission('employees:delete'), (req: AuthenticatedRequest, res) => {
-  const id = req.params.id;
-  const existing = db.getEmployeeById(id, { decryptSensitive: false });
+router.delete(
+  "/:id",
+  authenticate,
+  requirePermission("employees:delete"),
+  (req: AuthenticatedRequest, res) => {
+    const id = req.params.id;
+    const existing = db.getEmployeeById(id, { decryptSensitive: false });
 
-  if (!existing) {
-    res.status(404).json({ error: 'Employee not found' });
-    return;
-  }
+    if (!existing) {
+      res.status(404).json({ error: "Employee not found" });
+      return;
+    }
 
-  const success = db.deleteEmployee(id);
-  if (!success) {
-    res.status(500).json({ error: 'Failed to delete employee' });
-    return;
-  }
+    const success = db.deleteEmployee(id);
+    if (!success) {
+      res.status(500).json({ error: "Failed to delete employee" });
+      return;
+    }
 
-  db.logAudit({
-    actorId: req.user!.id,
-    actorName: req.user!.fullName,
-    actorRole: req.user!.role,
-    action: 'DELETE',
-    entityType: 'Employee',
-    entityId: id,
-    details: `Deleted employee record '${existing.fullName}' (ID: ${id})`,
-    changes: {
-      before: {
-        id,
-        fullName: existing.fullName,
-        jobTitle: existing.jobTitle,
-        section: existing.section,
+    db.logAudit({
+      actorId: req.user!.id,
+      actorName: req.user!.fullName,
+      actorRole: req.user!.role,
+      action: "DELETE",
+      entityType: "Employee",
+      entityId: id,
+      details: `Deleted employee record '${existing.fullName}' (ID: ${id})`,
+      changes: {
+        before: {
+          id,
+          fullName: existing.fullName,
+          jobTitle: existing.jobTitle,
+          section: existing.section,
+        },
       },
-    },
-    ipAddress: req.ip || '127.0.0.1',
-  });
+      ipAddress: req.ip || "127.0.0.1",
+    });
 
-  res.json({ success: true, message: `Employee ${id} deleted successfully.` });
-});
+    res.json({
+      success: true,
+      message: `Employee ${id} deleted successfully.`,
+    });
+  },
+);
 
 export default router;

@@ -13,7 +13,8 @@ function parseDate(value: unknown): Date | null {
     return null;
   }
   const date = new Date(`${value}T00:00:00.000Z`);
-  return Number.isNaN(date.getTime()) || date.toISOString().slice(0, 10) !== value
+  return Number.isNaN(date.getTime()) ||
+    date.toISOString().slice(0, 10) !== value
     ? null
     : date;
 }
@@ -29,29 +30,44 @@ function isActiveRequest(status: string): boolean {
 }
 
 function getUsedDays(employeeId: string, year: number, excludingId?: string) {
-  return db.getVacationRequests()
-    .filter((request) =>
-      request.employeeId === employeeId &&
-      request.year === year &&
-      request.id !== excludingId &&
-      isActiveRequest(request.status),
+  return db
+    .getVacationRequests()
+    .filter(
+      (request) =>
+        request.employeeId === employeeId &&
+        request.year === year &&
+        request.id !== excludingId &&
+        isActiveRequest(request.status),
     )
     .reduce((total, request) => total + request.days, 0);
 }
 
-function overlapsExisting(employeeId: string, startDate: string, endDate: string, excludingId?: string) {
-  return db.getVacationRequests().some((request) =>
-    request.employeeId === employeeId &&
-    request.id !== excludingId &&
-    isActiveRequest(request.status) &&
-    startDate <= request.endDate &&
-    endDate >= request.startDate,
-  );
+function overlapsExisting(
+  employeeId: string,
+  startDate: string,
+  endDate: string,
+  excludingId?: string,
+) {
+  return db
+    .getVacationRequests()
+    .some(
+      (request) =>
+        request.employeeId === employeeId &&
+        request.id !== excludingId &&
+        isActiveRequest(request.status) &&
+        startDate <= request.endDate &&
+        endDate >= request.startDate,
+    );
 }
 
-router.get("/", authenticate, requirePermission("attendance:manage"), (_req, res) => {
-  res.json({ requests: db.getVacationRequests() });
-});
+router.get(
+  "/",
+  authenticate,
+  requirePermission("attendance:manage"),
+  (_req, res) => {
+    res.json({ requests: db.getVacationRequests() });
+  },
+);
 
 router.put(
   "/limits/:employeeId",
@@ -60,7 +76,11 @@ router.put(
   (req: AuthenticatedRequest, res) => {
     const days = Number(req.body?.annualVacationLimitDays);
     if (!Number.isInteger(days) || days < 0 || days > 365) {
-      res.status(400).json({ error: "Annual vacation limit must be a whole number from 0 to 365." });
+      res
+        .status(400)
+        .json({
+          error: "Annual vacation limit must be a whole number from 0 to 365.",
+        });
       return;
     }
     const existingEmployee = db.getRawEmployeeById(req.params.employeeId);
@@ -68,15 +88,23 @@ router.put(
       res.status(404).json({ error: "Employee not found." });
       return;
     }
-    const usageByYear = db.getVacationRequests()
-      .filter((request) =>
-        request.employeeId === existingEmployee.id && isActiveRequest(request.status),
+    const usageByYear = db
+      .getVacationRequests()
+      .filter(
+        (request) =>
+          request.employeeId === existingEmployee.id &&
+          isActiveRequest(request.status),
       )
-      .reduce((usage, request) => {
-        usage[request.year] = (usage[request.year] ?? 0) + request.days;
-        return usage;
-      }, {} as Record<number, number>);
-    const exceededYear = Object.entries(usageByYear).find(([, used]) => used > days)?.[0];
+      .reduce(
+        (usage, request) => {
+          usage[request.year] = (usage[request.year] ?? 0) + request.days;
+          return usage;
+        },
+        {} as Record<number, number>,
+      );
+    const exceededYear = Object.entries(usageByYear).find(
+      ([, used]) => used > days,
+    )?.[0];
     if (exceededYear) {
       res.status(400).json({
         error: `Annual limit cannot be lower than already approved or pending vacation days in ${exceededYear}.`,
@@ -118,15 +146,29 @@ router.post(
       !end ||
       start.getTime() > end.getTime()
     ) {
-      res.status(400).json({ error: "A valid employee, start date, and end date are required." });
+      res
+        .status(400)
+        .json({
+          error: "A valid employee, start date, and end date are required.",
+        });
       return;
     }
     if (start.getUTCFullYear() !== end.getUTCFullYear()) {
-      res.status(400).json({ error: "A vacation request must start and end within the same calendar year." });
+      res
+        .status(400)
+        .json({
+          error:
+            "A vacation request must start and end within the same calendar year.",
+        });
       return;
     }
     if (typeof reason !== "string" || !reason.trim() || reason.length > 500) {
-      res.status(400).json({ error: "A vacation request reason is required and must not exceed 500 characters." });
+      res
+        .status(400)
+        .json({
+          error:
+            "A vacation request reason is required and must not exceed 500 characters.",
+        });
       return;
     }
     const employee = db.getRawEmployeeById(employeeId);
@@ -136,7 +178,11 @@ router.post(
     }
     const normalizedEmployeeId = employeeId.trim();
     if (overlapsExisting(normalizedEmployeeId, startDate, endDate)) {
-      res.status(409).json({ error: "This vacation overlaps another pending or approved request." });
+      res
+        .status(409)
+        .json({
+          error: "This vacation overlaps another pending or approved request.",
+        });
       return;
     }
     const days = vacationDays(startDate, endDate);
@@ -172,7 +218,16 @@ router.post(
       entityType: "Attendance",
       entityId: request.id,
       details: `Created a ${days}-day vacation request for ${employee.fullName} (${startDate} to ${endDate})`,
-      changes: { after: { employeeId: normalizedEmployeeId, startDate, endDate, days, year, status: request.status } },
+      changes: {
+        after: {
+          employeeId: normalizedEmployeeId,
+          startDate,
+          endDate,
+          days,
+          year,
+          status: request.status,
+        },
+      },
       ipAddress: req.ip || "127.0.0.1",
     });
     res.status(201).json({ request });
@@ -186,22 +241,34 @@ router.patch(
   (req: AuthenticatedRequest, res) => {
     const { status } = req.body ?? {};
     if (status !== "Approved" && status !== "Rejected") {
-      res.status(400).json({ error: "Vacation request status must be Approved or Rejected." });
+      res
+        .status(400)
+        .json({
+          error: "Vacation request status must be Approved or Rejected.",
+        });
       return;
     }
-    const request = db.getVacationRequests().find((record) => record.id === req.params.id);
+    const request = db
+      .getVacationRequests()
+      .find((record) => record.id === req.params.id);
     if (!request) {
       res.status(404).json({ error: "Vacation request not found." });
       return;
     }
     if (request.status !== "Pending") {
-      res.status(409).json({ error: "Only pending vacation requests can be reviewed." });
+      res
+        .status(409)
+        .json({ error: "Only pending vacation requests can be reviewed." });
       return;
     }
     if (status === "Approved") {
       const employee = db.getRawEmployeeById(request.employeeId);
       const annualLimit = employee?.annualVacationLimitDays ?? 21;
-      const usedDays = getUsedDays(request.employeeId, request.year, request.id);
+      const usedDays = getUsedDays(
+        request.employeeId,
+        request.year,
+        request.id,
+      );
       if (usedDays + request.days > annualLimit) {
         res.status(400).json({
           error: `Approval exceeds the employee's remaining annual vacation allowance of ${Math.max(0, annualLimit - usedDays)} days.`,

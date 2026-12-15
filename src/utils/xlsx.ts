@@ -1,5 +1,6 @@
 const encoder = new TextEncoder();
-const XML_NAMESPACE = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
+const XML_NAMESPACE =
+  "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
 
 function escapeXml(value: string): string {
   return value
@@ -115,10 +116,7 @@ function createZip(entries: Array<{ name: string; content: string }>): Blob {
   });
 }
 
-export function createXlsxBlob(
-  sheetName: string,
-  rows: string[][],
-): Blob {
+export function createXlsxBlob(sheetName: string, rows: string[][]): Blob {
   const escapedSheetName = escapeXml(sheetName.slice(0, 31));
   const columnCount = Math.max(1, ...rows.map((row) => row.length));
   const columnDefinitions = Array.from(

@@ -6,7 +6,6 @@ import {
   requirePermission,
   AuthenticatedRequest,
 } from "../middleware/auth.js";
-import { decryptField } from "../services/crypto.js";
 
 const router = Router();
 

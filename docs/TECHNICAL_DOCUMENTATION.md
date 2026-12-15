@@ -66,11 +66,28 @@ deployment must provide HTTPS at a trusted reverse proxy or hosting layer.
 ```text
 server.ts                     Express entry point and Vite/static frontend
 src/
-  App.tsx                     Dashboard state and page selection
-  main.tsx                    React entry point and providers
-  components/                 Screens, forms, tables, dialogs, reusable UI
-  context/                    Authentication, language, and theme contexts
-  hooks/                      Pagination and local preference persistence
+  App.tsx                     Provider composition
+  main.tsx                    React entry point
+  app/                        Dashboard, navigation, and desktop shell
+    components/
+    hooks/
+  assets/                     Asset custody feature
+    components/
+    hooks/
+  attendance/                 Attendance feature (components/ and hooks/)
+  audit/                      Audit feature (components/ and hooks/)
+  auth/                       Login feature (components/ and hooks/)
+  clearances/                 Clearance feature (components/ and hooks/)
+  employees/                  Employee feature (components/ and hooks/)
+  import-export/              Import/export feature (components/ and hooks/)
+  organization/               Organization feature (components/ and hooks/)
+  payroll/                    Payroll feature (components/ and hooks/)
+  reports/                    Reports feature (components/ and hooks/)
+  users/                      User administration (components/ and hooks/)
+  vacations/                  Vacation feature (components/ and hooks/)
+  verification/               QR verification (components/ and hooks/)
+  shared/                     Reusable UI and hooks (components/ and hooks/)
+  context/                    Authentication, language, and theme providers
   types/                      Frontend models and environment API settings
   utils/xlsx.ts               Browser-side XLSX workbook generation
 server/
@@ -90,9 +107,12 @@ the source of truth for application code.
 
 ## 4. Frontend organization
 
-`src/App.tsx` owns the authenticated dashboard, loads employees and organization
-data, and switches between the primary screens. Navigation is implemented with
-application state rather than a URL router.
+`src/App.tsx` composes the authentication, theme, and language providers.
+Dashboard orchestration and primary-screen selection live under `src/app/`;
+navigation is implemented with application state rather than a URL router.
+Each feature keeps its UI in `components/` and state, event handling, and
+operations in `hooks/`. Feature components compose UI and call hooks, while
+cross-feature reusable components and hooks live under `src/shared/`.
 
 Major screens are:
 

@@ -194,11 +194,9 @@ router.get("/advances", authenticate, (req: AuthenticatedRequest, res) => {
     typeof req.query.employeeId === "string" ? req.query.employeeId : "";
   const payPeriod = normalizePayPeriod(req.query.payPeriod);
   if (!employeeId || !payPeriod) {
-    res
-      .status(400)
-      .json({
-        error: "employeeId and a valid payPeriod (YYYY-MM) are required.",
-      });
+    res.status(400).json({
+      error: "employeeId and a valid payPeriod (YYYY-MM) are required.",
+    });
     return;
   }
 
@@ -244,11 +242,9 @@ router.post(
     const payPeriod = normalizePayPeriod(rawPayPeriod);
     const advanceAmount = Number(amount);
     if (typeof employeeId !== "string" || !employeeId.trim() || !payPeriod) {
-      res
-        .status(400)
-        .json({
-          error: "employeeId and a valid payPeriod (YYYY-MM) are required.",
-        });
+      res.status(400).json({
+        error: "employeeId and a valid payPeriod (YYYY-MM) are required.",
+      });
       return;
     }
     if (!Number.isFinite(advanceAmount) || advanceAmount <= 0) {
@@ -264,12 +260,10 @@ router.post(
     }
     const baseSalary = getEmployeeBaseSalary(employeeId);
     if (baseSalary === null) {
-      res
-        .status(400)
-        .json({
-          error:
-            "Employee must have a valid base salary before recording an advance.",
-        });
+      res.status(400).json({
+        error:
+          "Employee must have a valid base salary before recording an advance.",
+      });
       return;
     }
     if (
@@ -281,12 +275,10 @@ router.post(
             normalizePayPeriod(record.payPeriod) === payPeriod,
         )
     ) {
-      res
-        .status(409)
-        .json({
-          error:
-            "An advance cannot be recorded after the salary voucher for this month has been generated.",
-        });
+      res.status(409).json({
+        error:
+          "An advance cannot be recorded after the salary voucher for this month has been generated.",
+      });
       return;
     }
     const employeeSection = db.getRawEmployeeById(employeeId)?.section;
@@ -297,23 +289,19 @@ router.post(
       payrollSubmission?.status === "Submitted" ||
       payrollSubmission?.status === "Approved"
     ) {
-      res
-        .status(409)
-        .json({
-          error:
-            "Advances are locked after the department payroll is submitted. Ask finance to reject it if changes are needed.",
-        });
+      res.status(409).json({
+        error:
+          "Advances are locked after the department payroll is submitted. Ask finance to reject it if changes are needed.",
+      });
       return;
     }
     if (
       typeof notes !== "undefined" &&
       (typeof notes !== "string" || notes.length > 300)
     ) {
-      res
-        .status(400)
-        .json({
-          error: "Advance notes must be text no longer than 300 characters.",
-        });
+      res.status(400).json({
+        error: "Advance notes must be text no longer than 300 characters.",
+      });
       return;
     }
 
@@ -349,14 +337,12 @@ router.post(
       changes: { after: { employeeId, payPeriod, amount: advanceAmount } },
       ipAddress: req.ip || "127.0.0.1",
     });
-    res
-      .status(201)
-      .json({
-        advance,
-        total: total + advanceAmount,
-        limit,
-        remaining: Math.max(0, limit - total - advanceAmount),
-      });
+    res.status(201).json({
+      advance,
+      total: total + advanceAmount,
+      limit,
+      remaining: Math.max(0, limit - total - advanceAmount),
+    });
   },
 );
 
@@ -374,11 +360,9 @@ router.post(
       !employeeId.trim() ||
       !normalizedPayPeriod
     ) {
-      res
-        .status(400)
-        .json({
-          error: "employeeId and a valid payPeriod (YYYY-MM) are required.",
-        });
+      res.status(400).json({
+        error: "employeeId and a valid payPeriod (YYYY-MM) are required.",
+      });
       return;
     }
 
@@ -396,11 +380,9 @@ router.post(
             normalizePayPeriod(record.payPeriod) === normalizedPayPeriod,
         )
     ) {
-      res
-        .status(409)
-        .json({
-          error: "A salary voucher already exists for this employee and month.",
-        });
+      res.status(409).json({
+        error: "A salary voucher already exists for this employee and month.",
+      });
       return;
     }
 
@@ -409,24 +391,20 @@ router.post(
       normalizedPayPeriod,
     );
     if (!submission || submission.status !== "Approved") {
-      res
-        .status(409)
-        .json({
-          error:
-            "A finance-approved department payroll sheet is required before generating this employee’s voucher.",
-        });
+      res.status(409).json({
+        error:
+          "A finance-approved department payroll sheet is required before generating this employee’s voucher.",
+      });
       return;
     }
     const approvedRow = submission.rows.find(
       (row) => row.employeeId === employeeId,
     );
     if (!approvedRow || !approvedRow.employeeName.trim()) {
-      res
-        .status(409)
-        .json({
-          error:
-            "This employee is not included by name in the approved department payroll sheet.",
-        });
+      res.status(409).json({
+        error:
+          "This employee is not included by name in the approved department payroll sheet.",
+      });
       return;
     }
 
@@ -437,23 +415,19 @@ router.post(
     const otherDed = approvedRow.otherDeduction;
     const advDed = getMonthlyAdvanceTotal(employeeId, normalizedPayPeriod);
     if (Math.abs(advDed - approvedRow.advanceDeduction) > 0.005) {
-      res
-        .status(409)
-        .json({
-          error:
-            "Recorded advances changed after payroll approval. Resubmit the department payroll sheet before creating vouchers.",
-        });
+      res.status(409).json({
+        error:
+          "Recorded advances changed after payroll approval. Resubmit the department payroll sheet before creating vouchers.",
+      });
       return;
     }
     const { advanceLimitPercentage } = db.getPayrollSettings();
     const advanceLimit = (base * advanceLimitPercentage) / 100;
     if (advDed > advanceLimit + Number.EPSILON * Math.max(1, advanceLimit)) {
-      res
-        .status(400)
-        .json({
-          error:
-            "Recorded advances exceed the current monthly limit. Adjust the limit or correct the advance records before generating the voucher.",
-        });
+      res.status(400).json({
+        error:
+          "Recorded advances exceed the current monthly limit. Adjust the limit or correct the advance records before generating the voucher.",
+      });
       return;
     }
     const net = base + finBonus + respAllow - absDed - advDed - otherDed;

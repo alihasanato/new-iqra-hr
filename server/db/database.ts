@@ -8,6 +8,11 @@ import {
   generateAuditHash,
 } from "../services/crypto.js";
 import { api } from "@/src/types/api.js";
+import type {
+  ClearanceApproval,
+  ClearanceApprovalRole,
+  ClearanceForm,
+} from "@/src/types/index.js";
 
 //#region Interfaces
 export interface User {
@@ -258,7 +263,8 @@ export interface AuditLog {
     | "Attendance"
     | "User"
     | "System"
-    | "Asset";
+    | "Asset"
+    | "Clearance";
   entityId: string;
   details: string;
   changes?: {
@@ -284,6 +290,7 @@ interface DatabaseSchema {
   vacationRequests: VacationRequest[];
   organization: OrganizationCountry[];
   projects: OrganizationProject[];
+  clearanceForms: ClearanceForm[];
   auditLogs: AuditLog[];
 }
 
@@ -341,6 +348,7 @@ class DatabaseEngine {
     vacationRequests: [],
     organization: [],
     projects: [],
+    clearanceForms: [],
     auditLogs: [],
   };
   private mongoClient?: MongoClient;
@@ -413,6 +421,7 @@ class DatabaseEngine {
       departedEmployees,
       organization,
       projects,
+      clearanceForms,
       auditLogs,
     ] = await Promise.all([
       this.loadRecords<User>("users"),
@@ -438,9 +447,12 @@ class DatabaseEngine {
       this.loadRecords<VacationRequest>("vacationRequests"),
       this.loadRecords<Employee>("departedEmployees"),
       this.mongoDatabase
-        .collection<MongoRecord & { countries: OrganizationCountry[] }>("settings")
+        .collection<
+          MongoRecord & { countries: OrganizationCountry[] }
+        >("settings")
         .findOne({ _id: "organization" }),
       this.loadRecords<OrganizationProject>("projects"),
+      this.loadRecords<ClearanceForm>("clearanceForms"),
       this.loadRecords<AuditLog>("auditLogs"),
     ]);
 
@@ -461,6 +473,7 @@ class DatabaseEngine {
       vacationRequests,
       organization: organization?.countries ?? [],
       projects,
+      clearanceForms,
       auditLogs,
     };
     this.dirty = false;
@@ -534,6 +547,7 @@ class DatabaseEngine {
       ),
       this.persistRecords("vacationRequests", this.data.vacationRequests),
       this.persistRecords("projects", this.data.projects),
+      this.persistRecords("clearanceForms", this.data.clearanceForms),
       this.persistRecords("auditLogs", this.data.auditLogs),
       this.persistStringRecords("categories", this.data.categories),
       this.persistStringRecords("brands", this.data.brands),
@@ -550,11 +564,18 @@ class DatabaseEngine {
           },
           { upsert: true },
         ),
-      this.mongoDatabase.collection<MongoRecord & { countries: OrganizationCountry[] }>("settings").updateOne(
-        { _id: "organization" },
-        { $set: { countries: this.data.organization }, $setOnInsert: { _id: "organization" } },
-        { upsert: true },
-      ),
+      this.mongoDatabase
+        .collection<
+          MongoRecord & { countries: OrganizationCountry[] }
+        >("settings")
+        .updateOne(
+          { _id: "organization" },
+          {
+            $set: { countries: this.data.organization },
+            $setOnInsert: { _id: "organization" },
+          },
+          { upsert: true },
+        ),
     ]);
     this.dirty = false;
   }
@@ -845,29 +866,51 @@ class DatabaseEngine {
     return this.data.employees.find((e) => e.id === id);
   }
 
-  public getDepartedEmployees(options?: { decryptSensitive?: boolean }): Employee[] {
+  public getDepartedEmployees(options?: {
+    decryptSensitive?: boolean;
+  }): Employee[] {
     const decrypt = options?.decryptSensitive ?? false;
-    return this.data.departedEmployees.map((emp) => decrypt ? {
-      ...emp,
-      personalEmail: decryptField(emp.personalEmail),
-      idNumber: decryptField(emp.idNumber),
-      baseSalary: decryptField(emp.baseSalary),
-    } : {
-      ...emp,
-      personalEmail: emp.personalEmail.startsWith("enc:") ? "••••••@••••••.com" : emp.personalEmail,
-      idNumber: emp.idNumber.startsWith("enc:") ? "••••••••••" : emp.idNumber,
-      baseSalary: emp.baseSalary.startsWith("enc:") ? "•••••• (محجوب / Restricted)" : emp.baseSalary,
-    });
+    return this.data.departedEmployees.map((emp) =>
+      decrypt
+        ? {
+            ...emp,
+            personalEmail: decryptField(emp.personalEmail),
+            idNumber: decryptField(emp.idNumber),
+            baseSalary: decryptField(emp.baseSalary),
+          }
+        : {
+            ...emp,
+            personalEmail: emp.personalEmail.startsWith("enc:")
+              ? "••••••@••••••.com"
+              : emp.personalEmail,
+            idNumber: emp.idNumber.startsWith("enc:")
+              ? "••••••••••"
+              : emp.idNumber,
+            baseSalary: emp.baseSalary.startsWith("enc:")
+              ? "•••••• (محجوب / Restricted)"
+              : emp.baseSalary,
+          },
+    );
   }
 
-  public archiveDepartedEmployee(employee: Employee, departureDate: string): void {
-    const existing = this.data.departedEmployees.find((record) => record.id === employee.id);
+  public archiveDepartedEmployee(
+    employee: Employee,
+    departureDate: string,
+  ): void {
+    const existing = this.data.departedEmployees.find(
+      (record) => record.id === employee.id,
+    );
     if (existing) {
       existing.departureDate = departureDate;
       existing.status = "Terminated";
       existing.updatedAt = new Date().toISOString();
     } else {
-      this.data.departedEmployees.push({ ...employee, departureDate, status: "Terminated", updatedAt: new Date().toISOString() });
+      this.data.departedEmployees.push({
+        ...employee,
+        departureDate,
+        status: "Terminated",
+        updatedAt: new Date().toISOString(),
+      });
     }
     this.save();
   }
@@ -917,7 +960,9 @@ class DatabaseEngine {
       ...this.data.employees,
       ...this.data.departedEmployees,
     ];
-    const existingIds = new Set(existingEmployees.map((employee) => employee.id));
+    const existingIds = new Set(
+      existingEmployees.map((employee) => employee.id),
+    );
     const highestNumber = existingEmployees.reduce((highest, employee) => {
       const match = /^IQRA-EMP-(\d+)$/.exec(employee.id);
       const number = match ? Number(match[1]) : NaN;
@@ -987,7 +1032,10 @@ class DatabaseEngine {
     if (index === -1) return false;
 
     const [employee] = this.data.employees.splice(index, 1);
-    this.archiveDepartedEmployee(employee, new Date().toISOString().slice(0, 10));
+    this.archiveDepartedEmployee(
+      employee,
+      new Date().toISOString().slice(0, 10),
+    );
     this.save();
     return true;
   }
@@ -1266,6 +1314,38 @@ class DatabaseEngine {
     request.updatedAt = new Date().toISOString();
     this.save();
     return request;
+  }
+
+  public getClearanceForms(): ClearanceForm[] {
+    return this.data.clearanceForms;
+  }
+
+  public addClearanceForm(
+    form: Omit<ClearanceForm, "id" | "createdAt" | "updatedAt">,
+  ): ClearanceForm {
+    const now = new Date().toISOString();
+    const newForm: ClearanceForm = {
+      ...form,
+      id: `CLR-${randomUUID()}`,
+      createdAt: now,
+      updatedAt: now,
+    };
+    this.data.clearanceForms.unshift(newForm);
+    this.save();
+    return newForm;
+  }
+
+  public approveClearanceForm(
+    id: string,
+    role: ClearanceApprovalRole,
+    approval: ClearanceApproval,
+  ): ClearanceForm | null {
+    const form = this.data.clearanceForms.find((record) => record.id === id);
+    if (!form) return null;
+    form.approvals[role] = approval;
+    form.updatedAt = new Date().toISOString();
+    this.save();
+    return form;
   }
 
   public updatePayrollSettings(

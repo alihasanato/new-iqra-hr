@@ -35,7 +35,8 @@ function departmentEmployees(department: string) {
     .filter(
       (employee) =>
         (normalizeDepartment(employee.section) === normalizedDepartment ||
-          normalizeDepartment(employee.officeProject) === normalizedDepartment) &&
+          normalizeDepartment(employee.officeProject) ===
+            normalizedDepartment) &&
         employee.status !== "Terminated",
     );
 }
@@ -69,11 +70,9 @@ function canAccessSubmission(
 
 router.get("/", authenticate, (req: AuthenticatedRequest, res) => {
   if (!isFinanceUser(req) && req.user?.role !== "department_manager") {
-    res
-      .status(403)
-      .json({
-        error: "You do not have permission to access department payroll.",
-      });
+    res.status(403).json({
+      error: "You do not have permission to access department payroll.",
+    });
     return;
   }
   const payPeriod = req.query.payPeriod;
@@ -107,12 +106,10 @@ router.post(
   requirePermission("department_payroll:manage"),
   (req: AuthenticatedRequest, res) => {
     if (!isDepartmentManager(req)) {
-      res
-        .status(403)
-        .json({
-          error:
-            "Only a department manager can prepare a department payroll sheet.",
-        });
+      res.status(403).json({
+        error:
+          "Only a department manager can prepare a department payroll sheet.",
+      });
       return;
     }
     const { payPeriod, rows, action } = req.body ?? {};
@@ -135,20 +132,16 @@ router.post(
       return;
     }
     if (!Array.isArray(rows) || (action !== "draft" && action !== "submit")) {
-      res
-        .status(400)
-        .json({
-          error: "Provide payroll rows and an action of draft or submit.",
-        });
+      res.status(400).json({
+        error: "Provide payroll rows and an action of draft or submit.",
+      });
       return;
     }
     const cleanDepartment = department.trim();
     if (!canAccessSubmission(req, cleanDepartment)) {
-      res
-        .status(403)
-        .json({
-          error: "You can only prepare payroll for your assigned department.",
-        });
+      res.status(403).json({
+        error: "You can only prepare payroll for your assigned department.",
+      });
       return;
     }
     const existing = db.getDepartmentPayrollSubmission(
@@ -156,12 +149,10 @@ router.post(
       payPeriod,
     );
     if (existing?.status === "Submitted" || existing?.status === "Approved") {
-      res
-        .status(409)
-        .json({
-          error:
-            "This monthly payroll sheet has already been sent to finance and is locked.",
-        });
+      res.status(409).json({
+        error:
+          "This monthly payroll sheet has already been sent to finance and is locked.",
+      });
       return;
     }
 
@@ -178,29 +169,23 @@ router.post(
         typeof row.employeeId !== "string" ||
         seen.has(row.employeeId)
       ) {
-        res
-          .status(400)
-          .json({
-            error: `Row ${index + 1} has a missing or duplicate employee.`,
-          });
+        res.status(400).json({
+          error: `Row ${index + 1} has a missing or duplicate employee.`,
+        });
         return;
       }
       const employee = employeesById.get(row.employeeId);
       if (!employee) {
-        res
-          .status(400)
-          .json({
-            error: `Row ${index + 1} refers to an employee outside this department.`,
-          });
+        res.status(400).json({
+          error: `Row ${index + 1} refers to an employee outside this department.`,
+        });
         return;
       }
       const baseSalary = baseSalaryNumber(employee.baseSalary);
       if (baseSalary === null) {
-        res
-          .status(400)
-          .json({
-            error: `${employee.fullName} has no valid base salary on their employee record.`,
-          });
+        res.status(400).json({
+          error: `${employee.fullName} has no valid base salary on their employee record.`,
+        });
         return;
       }
       const bonus = Number(row.financialBonus);
@@ -212,19 +197,15 @@ router.post(
           (value) => Number.isFinite(value) && value >= 0,
         )
       ) {
-        res
-          .status(400)
-          .json({
-            error: `Row ${index + 1} has an invalid or negative amount.`,
-          });
+        res.status(400).json({
+          error: `Row ${index + 1} has an invalid or negative amount.`,
+        });
         return;
       }
       if (typeof row.notes !== "string" || row.notes.length > 500) {
-        res
-          .status(400)
-          .json({
-            error: `Row ${index + 1} notes must be no longer than 500 characters.`,
-          });
+        res.status(400).json({
+          error: `Row ${index + 1} notes must be no longer than 500 characters.`,
+        });
         return;
       }
       seen.add(employee.id);
@@ -259,12 +240,9 @@ router.post(
         return;
       }
       if (normalizedRows.some((row) => row.netSalary < 0)) {
-        res
-          .status(400)
-          .json({
-            error:
-              "Cannot submit: a row has deductions greater than its salary.",
-          });
+        res.status(400).json({
+          error: "Cannot submit: a row has deductions greater than its salary.",
+        });
         return;
       }
     }
@@ -309,11 +287,9 @@ router.patch(
   requirePermission("salary:write"),
   (req: AuthenticatedRequest, res) => {
     if (!isFinanceUser(req)) {
-      res
-        .status(403)
-        .json({
-          error: "Only finance users can approve or reject department payroll.",
-        });
+      res.status(403).json({
+        error: "Only finance users can approve or reject department payroll.",
+      });
       return;
     }
     const { status, reviewNotes } = req.body ?? {};
@@ -327,11 +303,9 @@ router.patch(
       reviewNotes !== undefined &&
       (typeof reviewNotes !== "string" || reviewNotes.length > 500)
     ) {
-      res
-        .status(400)
-        .json({
-          error: "Review notes must be text no longer than 500 characters.",
-        });
+      res.status(400).json({
+        error: "Review notes must be text no longer than 500 characters.",
+      });
       return;
     }
     const submission = db

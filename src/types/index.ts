@@ -18,13 +18,45 @@ export interface User {
   createdAt?: string;
 }
 
-export interface OrganizationOffice { id: string; name: string }
-export interface OrganizationCity { id: string; name: string; offices: OrganizationOffice[] }
-export interface OrganizationCountry { id: string; name: string; cities: OrganizationCity[] }
-export interface ProjectCityAssignment { cityId: string; managerId: string }
-export interface OrganizationSubProject { id: string; name: string; managerId: string; children?: OrganizationSubProject[] }
-export interface OrganizationProject { id: string; name: string; mainManagerId: string; cityAssignments: ProjectCityAssignment[]; subProjects?: OrganizationSubProject[]; createdAt: string; updatedAt: string }
-export interface OrganizationManager { id: string; fullName: string; jobTitle?: string; department?: string }
+export interface OrganizationOffice {
+  id: string;
+  name: string;
+}
+export interface OrganizationCity {
+  id: string;
+  name: string;
+  offices: OrganizationOffice[];
+}
+export interface OrganizationCountry {
+  id: string;
+  name: string;
+  cities: OrganizationCity[];
+}
+export interface ProjectCityAssignment {
+  cityId: string;
+  managerId: string;
+}
+export interface OrganizationSubProject {
+  id: string;
+  name: string;
+  managerId: string;
+  children?: OrganizationSubProject[];
+}
+export interface OrganizationProject {
+  id: string;
+  name: string;
+  mainManagerId: string;
+  cityAssignments: ProjectCityAssignment[];
+  subProjects?: OrganizationSubProject[];
+  createdAt: string;
+  updatedAt: string;
+}
+export interface OrganizationManager {
+  id: string;
+  fullName: string;
+  jobTitle?: string;
+  department?: string;
+}
 
 export interface Employee {
   id: string; // e.g. IQRA-EMP-1001
@@ -159,6 +191,54 @@ export interface SalaryRecord {
   createdAt: string;
 }
 
+export type ClearanceApprovalRole =
+  | "employee"
+  | "representative"
+  | "administrativeAffairs"
+  | "accountant";
+
+export interface ClearanceApproval {
+  userId: string;
+  userName: string;
+  approvedAt: string;
+  onBehalfOfEmployee?: boolean;
+}
+
+export interface ClearanceForm {
+  id: string;
+  employeeId: string;
+  employeeName: string;
+  issuerId: string;
+  issuerName: string;
+  workStartDate: string;
+  workEndDate: string;
+  droppingReason: string;
+  idReturned: boolean;
+  stampReturned: boolean;
+  devicesReturned: boolean;
+  docsReturned: boolean;
+  snsReturned: boolean;
+  wpTgGroupsLeft: boolean;
+  privacyConsent: boolean;
+  numbersEmailsReturned: boolean;
+  cashInvoicesReturned: boolean;
+  paidOrgDebt: boolean;
+  employeeRightsReceived: boolean;
+  representativeEmployeeId: string;
+  representativeUserId: string;
+  representativeName: string;
+  administrativeAffairsEmployeeId: string;
+  administrativeAffairsUserId: string;
+  administrativeAffairsName: string;
+  accountantEmployeeId: string;
+  accountantUserId: string;
+  accountantName: string;
+  clearanceDate: string;
+  approvals: Partial<Record<ClearanceApprovalRole, ClearanceApproval>>;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface AuditLog {
   id: string;
   timestamp: string;
@@ -178,7 +258,8 @@ export interface AuditLog {
     | "Attendance"
     | "User"
     | "System"
-    | "Asset";
+    | "Asset"
+    | "Clearance";
   entityId: string;
   details: string;
   changes?: {

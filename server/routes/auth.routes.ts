@@ -206,12 +206,10 @@ router.post(
       (department !== undefined &&
         (typeof department !== "string" || department.trim().length > 120))
     ) {
-      res
-        .status(400)
-        .json({
-          error:
-            "Provide a valid username, email, full name, role, and password of at least 10 characters.",
-        });
+      res.status(400).json({
+        error:
+          "Provide a valid username, email, full name, role, and password of at least 10 characters.",
+      });
       return;
     }
 
@@ -320,12 +318,10 @@ router.patch(
       user.id === req.user!.id &&
       (isActive === false || (role !== undefined && role !== user.role))
     ) {
-      res
-        .status(400)
-        .json({
-          error:
-            "You cannot deactivate your own account or change your own role.",
-        });
+      res.status(400).json({
+        error:
+          "You cannot deactivate your own account or change your own role.",
+      });
       return;
     }
 
@@ -340,12 +336,10 @@ router.patch(
           (candidate) => candidate.role === "super_admin" && candidate.isActive,
         ).length <= 1
     ) {
-      res
-        .status(400)
-        .json({
-          error:
-            "The last active super administrator cannot be deactivated or demoted.",
-        });
+      res.status(400).json({
+        error:
+          "The last active super administrator cannot be deactivated or demoted.",
+      });
       return;
     }
 
