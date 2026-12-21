@@ -29,7 +29,6 @@ export const DesktopTitleBar: React.FC = () => {
     isMinimizedDock,
     updateStatus,
     isUpdateDialogOpen,
-    appVersion,
     electronUpdateAvailable,
     checkForUpdates,
     downloadUpdate,
@@ -47,7 +46,7 @@ export const DesktopTitleBar: React.FC = () => {
 
   return (
     <>
-      <header className="h-10 bg-slate-100 dark:bg-slate-950 border-b border-slate-200 dark:border-slate-800/80 flex items-center justify-between px-3 select-none text-xs text-slate-600 dark:text-slate-400 shrink-0 z-50 transition-colors">
+      <header className="app-drag-region h-10 bg-slate-100 dark:bg-slate-950 border-b border-slate-200 dark:border-slate-800/80 flex items-center justify-between px-3 select-none text-xs text-slate-600 dark:text-slate-400 shrink-0 z-50 transition-colors">
         {/* Side 1: Window controls & Desktop Identity */}
         <div className="flex items-center gap-3">
           {/* Electron Custom Window Buttons with Hover Icons */}
@@ -98,7 +97,7 @@ export const DesktopTitleBar: React.FC = () => {
               <span>{t("app.desktop")}</span>
             </span>
             <span className="text-[10px] text-slate-500 font-mono">
-              v{appVersion || "0.6.15"}
+              v{"0.6.17"}
             </span>
           </div>
           {electronUpdateAvailable && (

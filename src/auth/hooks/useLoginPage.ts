@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type React from "react";
 import { useAuth } from "../../context/AuthContext.js";
 import { useLanguage } from "../../context/LanguageContext.js";
@@ -8,12 +8,34 @@ export function useLoginPage() {
   const { login } = useAuth();
   const { language, setLanguage, isRtl } = useLanguage();
   const { isDark, toggleTheme } = useTheme();
-  const [username, setUsername] = useState("admin");
-  const [password, setPassword] = useState("Admin@123456");
+  const [username, setUsername] = useState("");
+  const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
+  const [rememberMe, setRememberMe] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState("");
   const isArabic = language === "ar";
+  const rememberedLoginKey = "iqra_hr.remembered_login";
+
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem(rememberedLoginKey);
+      if (!saved) return;
+      const credentials = JSON.parse(saved) as {
+        username?: string;
+        password?: string;
+      };
+      setUsername(
+        typeof credentials.username === "string" ? credentials.username : "",
+      );
+      setPassword(
+        typeof credentials.password === "string" ? credentials.password : "",
+      );
+      setRememberMe(true);
+    } catch {
+      localStorage.removeItem(rememberedLoginKey);
+    }
+  }, []);
 
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -27,6 +49,13 @@ export function useLoginPage() {
             ? "اسم المستخدم أو كلمة المرور غير صحيحة."
             : "The username or password is incorrect.",
         );
+      } else if (rememberMe) {
+        localStorage.setItem(
+          rememberedLoginKey,
+          JSON.stringify({ username: username.trim(), password }),
+        );
+      } else {
+        localStorage.removeItem(rememberedLoginKey);
       }
     } catch {
       setError(
@@ -77,6 +106,8 @@ export function useLoginPage() {
     setPassword,
     showPassword,
     setShowPassword,
+    rememberMe,
+    setRememberMe,
     isSubmitting,
     error,
     handleSubmit,

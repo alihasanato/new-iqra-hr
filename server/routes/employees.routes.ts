@@ -122,6 +122,159 @@ router.get(
   },
 );
 
+router.get(
+  "/reports/general",
+  authenticate,
+  requirePermission("employees:read"),
+  (req: AuthenticatedRequest, res) => {
+    const from =
+      typeof req.query.from === "string" ? req.query.from : "";
+    const to = typeof req.query.to === "string" ? req.query.to : "";
+    if (
+      !/^\d{4}-\d{2}-\d{2}$/.test(from) ||
+      !/^\d{4}-\d{2}-\d{2}$/.test(to) ||
+      from > to
+    ) {
+      res.status(400).json({ error: "Provide a valid date range." });
+      return;
+    }
+
+    const splitFilter = (value: unknown) =>
+      typeof value === "string"
+        ? value
+            .split(",")
+            .map((item) => item.trim())
+            .filter(Boolean)
+        : [];
+    const employeeIds = splitFilter(req.query.employeeIds);
+    const departments = splitFilter(req.query.departments);
+    const cities = splitFilter(req.query.cities);
+
+    let employees = db.getEmployees({ decryptSensitive: false });
+    if (employeeIds.length) {
+      employees = employees.filter((employee) =>
+        employeeIds.includes(employee.id),
+      );
+    }
+    if (departments.length) {
+      employees = employees.filter((employee) =>
+        departments.includes(employee.section),
+      );
+    }
+    if (cities.length) {
+      employees = employees.filter((employee) =>
+        cities.includes(employee.city || ""),
+      );
+    }
+
+    const attendance = db
+      .getAttendance()
+      .filter((record) => record.date >= from && record.date <= to);
+    const approvedVacations = db
+      .getVacationRequests()
+      .filter(
+        (request) =>
+          request.status === "Approved" &&
+          request.startDate <= to &&
+          request.endDate >= from,
+      );
+
+    const rows = employees.map((employee) => {
+      const employeeAttendance = attendance.filter(
+        (record) => record.employeeId === employee.id,
+      );
+      const presentDays = new Set(
+        employeeAttendance
+          .filter((record) =>
+            ["Present", "Late", "Remote"].includes(record.status),
+          )
+          .map((record) => record.date),
+      ).size;
+      const absentDays = new Set(
+        employeeAttendance
+          .filter((record) => record.status === "Absent")
+          .map((record) => record.date),
+      ).size;
+      const lateDays = employeeAttendance.filter(
+        (record) => record.status === "Late",
+      ).length;
+      const remoteDays = employeeAttendance.filter(
+        (record) => record.status === "Remote",
+      ).length;
+      const leaveDays = approvedVacations
+        .filter((request) => request.employeeId === employee.id)
+        .reduce((total, request) => {
+          const start =
+            request.startDate > from ? request.startDate : from;
+          const end = request.endDate < to ? request.endDate : to;
+          if (start > end) return total;
+          const startTime = new Date(`${start}T00:00:00Z`).getTime();
+          const endTime = new Date(`${end}T00:00:00Z`).getTime();
+          return (
+            total +
+            Math.floor((endTime - startTime) / 86_400_000) +
+            1
+          );
+        }, 0);
+      const totalHours = employeeAttendance.reduce(
+        (total, record) => total + (Number(record.hoursWorked) || 0),
+        0,
+      );
+
+      let scheduledDays = 0;
+      const cursor = new Date(`${from}T00:00:00Z`);
+      const end = new Date(`${to}T00:00:00Z`);
+      while (cursor <= end) {
+        const day = cursor.getUTCDay();
+        const weeklyWorkingDays = Math.max(
+          1,
+          Math.min(7, Number(employee.weeklyWorkingDays) || 5),
+        );
+        const worksOnDay =
+          weeklyWorkingDays === 7 ||
+          (weeklyWorkingDays === 6
+            ? day >= 1 && day <= 6
+            : day >= 1 && day <= 5);
+        if (worksOnDay) scheduledDays += 1;
+        cursor.setUTCDate(cursor.getUTCDate() + 1);
+      }
+
+      const dailyHours =
+        scheduledDays > 0
+          ? (Number(employee.weeklyWorkingHours) || 0) /
+            (Number(employee.weeklyWorkingDays) || 5)
+          : 0;
+      const expectedHours = Math.round(scheduledDays * dailyHours * 10) / 10;
+      const overtimeHours =
+        Math.round(Math.max(0, totalHours - expectedHours) * 10) / 10;
+
+      return {
+        employeeId: employee.id,
+        employeeName: employee.fullName,
+        department: employee.section || "",
+        city: employee.city || "",
+        jobTitle: employee.jobTitle || "",
+        status: employee.status,
+        scheduledDays,
+        presentDays,
+        absentDays,
+        leaveDays,
+        lateDays,
+        remoteDays,
+        expectedHours,
+        totalHours: Math.round(totalHours * 10) / 10,
+        overtimeHours,
+      };
+    });
+
+    res.json({
+      rows,
+      dateRange: { from, to },
+      filters: { employeeIds, departments, cities },
+    });
+  },
+);
+
 router.patch(
   "/:id/departure",
   authenticate,

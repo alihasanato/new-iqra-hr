@@ -266,3 +266,151 @@ export const SearchableSelect: React.FC<SearchableSelectProps> = ({
     </div>
   );
 };
+
+export interface SearchableMultiSelectProps {
+  values: string[];
+  onChange: (values: string[]) => void;
+  options: SearchableOption[];
+  placeholder?: string;
+  className?: string;
+  disabled?: boolean;
+}
+
+export const SearchableMultiSelect: React.FC<SearchableMultiSelectProps> = ({
+  values,
+  onChange,
+  options,
+  placeholder,
+  className = "",
+  disabled = false,
+}) => {
+  const { isRtl } = useSearchableSelect({
+    value: "",
+    onChange: () => undefined,
+    options,
+  });
+  const [isOpen, setIsOpen] = React.useState(false);
+  const [searchTerm, setSearchTerm] = React.useState("");
+  const containerRef = React.useRef<HTMLDivElement>(null);
+
+  React.useEffect(() => {
+    const handleOutsideClick = (event: globalThis.MouseEvent) => {
+      if (
+        containerRef.current &&
+        !containerRef.current.contains(event.target as Node)
+      ) {
+        setIsOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handleOutsideClick);
+    return () =>
+      document.removeEventListener("mousedown", handleOutsideClick);
+  }, []);
+
+  const normalizedQuery = searchTerm.trim().toLowerCase();
+  const filteredOptions = options.filter(
+    (option) =>
+      !normalizedQuery ||
+      option.label.toLowerCase().includes(normalizedQuery) ||
+      option.value.toLowerCase().includes(normalizedQuery),
+  );
+  const selectedLabels = values
+    .map(
+      (value) =>
+        options.find((option) => option.value === value)?.label || value,
+    )
+    .slice(0, 2);
+
+  const toggleValue = (value: string) => {
+    onChange(
+      values.includes(value)
+        ? values.filter((item) => item !== value)
+        : [...values, value],
+    );
+  };
+
+  return (
+    <div ref={containerRef} className={`relative ${className}`}>
+      <button
+        type="button"
+        disabled={disabled}
+        onClick={() => setIsOpen((current) => !current)}
+        className="flex min-h-10 w-full items-center justify-between gap-2 rounded-lg border border-slate-300 bg-slate-50 px-3 py-2 text-left text-xs shadow-xs transition hover:border-cyan-500 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-950"
+      >
+        <span className="min-w-0 flex-1 truncate">
+          {values.length === 0 ? (
+            <span className="text-slate-400">
+              {placeholder ||
+                (isRtl ? "اختر قيمة أو أكثر" : "Select one or more")}
+            </span>
+          ) : (
+            <span className="font-medium">
+              {selectedLabels.join(", ")}
+              {values.length > 2 ? ` +${values.length - 2}` : ""}
+            </span>
+          )}
+        </span>
+        <ChevronDown
+          className={`h-3.5 w-3.5 shrink-0 text-slate-400 transition ${
+            isOpen ? "rotate-180" : ""
+          }`}
+        />
+      </button>
+
+      {isOpen && (
+        <div className="absolute z-50 mt-1 w-full min-w-64 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xl dark:border-slate-800 dark:bg-slate-900">
+          <div className="flex items-center gap-2 border-b border-slate-100 bg-slate-50 p-2 dark:border-slate-800 dark:bg-slate-950">
+            <Search className="h-3.5 w-3.5 shrink-0 text-cyan-600" />
+            <input
+              type="text"
+              value={searchTerm}
+              onChange={(event) => setSearchTerm(event.currentTarget.value)}
+              placeholder={
+                isRtl ? "البحث في القيم..." : "Search values..."
+              }
+              className="min-w-0 flex-1 bg-transparent text-xs outline-none"
+              autoFocus
+            />
+            {values.length > 0 && (
+              <button
+                type="button"
+                onClick={() => onChange([])}
+                className="text-[10px] font-semibold text-rose-600 hover:text-rose-700"
+              >
+                {isRtl ? "مسح الكل" : "Clear"}
+              </button>
+            )}
+          </div>
+          <div className="max-h-56 overflow-y-auto p-1">
+            {filteredOptions.length === 0 ? (
+              <p className="py-6 text-center text-xs text-slate-400">
+                {isRtl ? "لا توجد نتائج مطابقة" : "No matching options"}
+              </p>
+            ) : (
+              filteredOptions.map((option) => {
+                const isSelected = values.includes(option.value);
+                return (
+                  <button
+                    key={option.value}
+                    type="button"
+                    onClick={() => toggleValue(option.value)}
+                    className={`flex w-full items-center justify-between rounded-lg px-3 py-2 text-xs transition ${
+                      isSelected
+                        ? "bg-cyan-50 font-semibold text-cyan-700 dark:bg-cyan-950/50 dark:text-cyan-300"
+                        : "text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800"
+                    }`}
+                  >
+                    <span className="truncate">{option.label}</span>
+                    {isSelected && (
+                      <Check className="h-3.5 w-3.5 shrink-0 text-cyan-600" />
+                    )}
+                  </button>
+                );
+              })
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
