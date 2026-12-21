@@ -16,7 +16,7 @@
     "electron:dev": "electron electron/main.cjs",
     "electron:prepare": "npm run build -- --outDir app-build && esbuild server.ts --bundle --platform=node --format=cjs --packages=external --outfile=app-build/server.cjs",
     "electron:build": "npm run electron:prepare && electron-builder --win nsis --publish never",
-    "electron:publish": "node scripts/ensure-github-release.cjs && npm run electron:prepare && electron-builder --win nsis --publish always"
+    "electron:publish": "node scripts/prepare-electron-publish.cjs && node scripts/ensure-github-release.cjs && npm run electron:prepare && electron-builder --win nsis --publish always"
   },
   "build": {
     "appId": "org.iqracharity.hr-portal",
