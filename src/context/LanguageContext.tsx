@@ -110,7 +110,7 @@ const translations: Record<Language, Record<string, string>> = {
     "org.read_only":
       "يمكن لمدير النظام فقط تعديل المكاتب والمشاريع وتعيينات المسؤولين.",
     "org.project_validation":
-      "أدخل اسم كل مشروع واختر مسؤولاً رئيسياً ومسؤولاً لكل مدينة مضافة.",
+      "أدخل اسم كل مشروع. تعيين مسؤول خاص بالمدينة اختياري.",
     "org.structure_validation":
       "أدخل أسماء البلدان والمدن، وأضف مكتباً واحداً على الأقل لكل مدينة.",
     "employee.all_countries": "جميع البلدان",
@@ -118,6 +118,8 @@ const translations: Record<Language, Record<string, string>> = {
     "employee.all_offices": "جميع المكاتب",
     "employee.all_office_projects": "جميع المكاتب / المشاريع",
     "employee.all_projects": "جميع المشاريع",
+    "employee.managed_projects": "المشاريع التي يديرها",
+    "employee.select_managed_projects": "اختر مشروعاً أو أكثر",
     "employee.all_sections": "جميع الأقسام",
     "employee.all_managers": "جميع المسؤولين",
     "employee.search_options": "ابحث في الخيارات...",
@@ -487,7 +489,7 @@ const translations: Record<Language, Record<string, string>> = {
     "org.read_only":
       "Only a system administrator can change offices, projects and manager assignments.",
     "org.project_validation":
-      "Enter each project name and choose a main manager and a manager for every assigned city.",
+      "Enter each project name. City-specific managers are optional.",
     "org.structure_validation":
       "Enter each country and city name, and add at least one office to every city.",
     "employee.all_countries": "All countries",
@@ -495,6 +497,8 @@ const translations: Record<Language, Record<string, string>> = {
     "employee.all_offices": "All offices",
     "employee.all_office_projects": "All offices / projects",
     "employee.all_projects": "All projects",
+    "employee.managed_projects": "Projects managed",
+    "employee.select_managed_projects": "Select one or more projects",
     "employee.all_sections": "All sections",
     "employee.all_managers": "All managers",
     "employee.search_options": "Search options...",

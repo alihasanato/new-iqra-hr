@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { ChangeEvent, FormEvent } from "react";
 import type {
   Employee,
@@ -6,12 +6,14 @@ import type {
   OrganizationProject,
 } from "../../types/index.js";
 import { calculateWeeklyWorkingHours } from "../../utils/workingHours.js";
+import { getEmployeeProjectManagerAssignmentKeys } from "../../utils/projectManagerAssignments.js";
 
 interface UseEmployeeFormOptions {
   employee?: Employee | null;
   onSave: (
     formData: Partial<Employee>,
     andOpenAssets?: boolean,
+    managedProjectAssignments?: string[],
   ) => Promise<boolean>;
   onSaved: () => void;
   isRtl: boolean;
@@ -83,6 +85,11 @@ export function useEmployeeForm({
   const [openAssetsAfterSave, setOpenAssetsAfterSave] = useState(!isEdit);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [managedProjectAssignments, setManagedProjectAssignments] = useState<
+    string[]
+  >([]);
+  const managerSelectionDirty = useRef(false);
+  const managerSelectionEmployeeId = useRef(employee?.id);
 
   useEffect(() => {
     if (!employee) return;
@@ -140,6 +147,29 @@ export function useEmployeeForm({
       status: employee.status || "Active",
     });
   }, [employee, includeOrganizationFields]);
+
+  useEffect(() => {
+    if (managerSelectionEmployeeId.current !== employee?.id) {
+      managerSelectionEmployeeId.current = employee?.id;
+      managerSelectionDirty.current = false;
+    }
+    if (!includeOrganizationFields || managerSelectionDirty.current) return;
+    const selectedAssignments = employee
+      ? getEmployeeProjectManagerAssignmentKeys(projects, employee.id)
+      : [];
+    setManagedProjectAssignments((current) =>
+      current.length === selectedAssignments.length &&
+      current.every((id, index) => id === selectedAssignments[index])
+        ? current
+        : selectedAssignments,
+    );
+    const isManager = Boolean(
+      employee?.isManager || selectedAssignments.length > 0,
+    );
+    setFormData((current) =>
+      current.isManager === isManager ? current : { ...current, isManager },
+    );
+  }, [employee?.id, employee?.isManager, includeOrganizationFields, projects]);
 
   useEffect(() => {
     if (!employee || !includeOrganizationFields) return;
@@ -211,6 +241,16 @@ export function useEmployeeForm({
           ? input.checked
           : input.value;
     handleChange(field, value);
+  };
+  const handleManagerChange = (isManager: boolean) => {
+    managerSelectionDirty.current = true;
+    handleChange("isManager", isManager);
+    if (!isManager) setManagedProjectAssignments([]);
+  };
+  const handleManagedProjectsChange = (assignments: string[]) => {
+    managerSelectionDirty.current = true;
+    setManagedProjectAssignments(assignments);
+    if (assignments.length > 0) handleChange("isManager", true);
   };
   const valueChangeHandlers = {
     avatarUrl: (value: string) => handleChange("avatarUrl", value),
@@ -297,7 +337,11 @@ export function useEmployeeForm({
     }
     setIsSubmitting(true);
     try {
-      const saved = await onSave(formData, openAssetsAfterSave);
+      const saved = await onSave(
+        formData,
+        openAssetsAfterSave,
+        includeOrganizationFields ? managedProjectAssignments : undefined,
+      );
       if (saved) {
         onSaved();
       } else {
@@ -319,6 +363,9 @@ export function useEmployeeForm({
     formData,
     handleChange,
     handleFieldChange,
+    handleManagerChange,
+    handleManagedProjectsChange,
+    managedProjectAssignments,
     valueChangeHandlers,
     handleAssetsOptionChange,
     handleProjectChange,

@@ -15,11 +15,14 @@ import { Employee } from "../../types/index.js";
 import { useAuth } from "../../context/AuthContext.js";
 import { useLanguage } from "../../context/LanguageContext.js";
 import { EmployeeFileInput } from "./EmployeeFileInput.js";
+import { SearchableMultiSelect } from "../../shared/components/SearchableSelect.js";
 import type {
   OrganizationCountry,
   OrganizationProject,
+  OrganizationSubProject,
 } from "../../types/index.js";
 import { useEmployeeForm } from "../hooks/useEmployeeForm.js";
+import { projectManagerAssignmentKey } from "../../utils/projectManagerAssignments.js";
 
 interface EmployeeFormPageProps {
   employee?: Employee | null; // If null, mode is Create
@@ -27,6 +30,7 @@ interface EmployeeFormPageProps {
   onSave: (
     formData: Partial<Employee>,
     andOpenAssets?: boolean,
+    managedProjectAssignments?: string[],
   ) => Promise<boolean>;
   countries?: OrganizationCountry[];
   projects?: OrganizationProject[];
@@ -52,6 +56,9 @@ export const EmployeeFormPage: React.FC<EmployeeFormPageProps> = ({
   const {
     formData,
     handleFieldChange,
+    handleManagerChange,
+    handleManagedProjectsChange,
+    managedProjectAssignments,
     valueChangeHandlers,
     handleSubmit,
     handleAssetsOptionChange,
@@ -76,6 +83,41 @@ export const EmployeeFormPage: React.FC<EmployeeFormPageProps> = ({
     countries,
     projects,
     saveErrorFallback: "Error occurred while saving",
+  });
+
+  const managerAssignmentOptions = projects.flatMap((project) => {
+    const collectSubProjectOptions = (
+      subProjects: OrganizationSubProject[],
+      parentNames: string[],
+    ): Array<{ value: string; label: string }> =>
+      subProjects.flatMap((subProject) => [
+        {
+          value: projectManagerAssignmentKey({
+            type: "subproject",
+            projectId: project.id,
+            subProjectId: subProject.id,
+          }),
+          label: `${t("org.subproject")}: ${[
+            project.name,
+            ...parentNames,
+            subProject.name,
+          ].join(" / ")}`,
+        },
+        ...collectSubProjectOptions(subProject.children ?? [], [
+          ...parentNames,
+          subProject.name,
+        ]),
+      ]);
+    return [
+      {
+        value: projectManagerAssignmentKey({
+          type: "project",
+          projectId: project.id,
+        }),
+        label: `${t("org.project")}: ${project.name}`,
+      },
+      ...collectSubProjectOptions(project.subProjects ?? [], []),
+    ];
   });
 
   return (
@@ -530,12 +572,25 @@ export const EmployeeFormPage: React.FC<EmployeeFormPageProps> = ({
               <input
                 type="checkbox"
                 checked={Boolean(formData.isManager)}
-                data-field="isManager"
-                data-value-type="checkbox"
-                onChange={handleFieldChange}
+                onChange={(event) =>
+                  handleManagerChange(event.currentTarget.checked)
+                }
               />
               {t("employee.is_manager")}
             </label>
+            {formData.isManager && (
+              <div className="col-span-full">
+                <label className="mb-1 block font-semibold text-slate-600 dark:text-slate-400">
+                  {t("employee.managed_projects")}
+                </label>
+                <SearchableMultiSelect
+                  values={managedProjectAssignments}
+                  onChange={handleManagedProjectsChange}
+                  options={managerAssignmentOptions}
+                  placeholder={t("employee.select_managed_projects")}
+                />
+              </div>
+            )}
 
             <div>
               <label className="block text-slate-600 dark:text-slate-400 mb-1 font-semibold">

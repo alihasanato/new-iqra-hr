@@ -156,14 +156,14 @@ router.put(
       const mainManagerId = clean(raw?.mainManagerId);
       if (
         !name ||
-        !employeeIds.has(mainManagerId) ||
+        (mainManagerId && !employeeIds.has(mainManagerId)) ||
         !Array.isArray(raw?.cityAssignments)
       ) {
         res
           .status(400)
           .json({
             error:
-              "Each project needs a name, an employee as main manager and city assignments.",
+              "Each project needs a name and a valid city assignment list; its main manager is optional.",
           });
         return;
       }
@@ -174,7 +174,7 @@ router.put(
         const managerId = clean(assignment?.managerId);
         if (
           !cityIds.has(cityId) ||
-          !employeeIds.has(managerId) ||
+          (managerId && !employeeIds.has(managerId)) ||
           seenCities.has(cityId) ||
           (!previousCityIds.has(cityId) &&
             normalized.some((project) =>
@@ -187,7 +187,7 @@ router.put(
             .status(400)
             .json({
               error:
-                "Project city managers must reference a valid city and employee, once per city.",
+                "Project city assignments must reference a valid city, once per city; manager is optional.",
             });
           return;
         }
@@ -222,14 +222,14 @@ router.put(
         }
         if (
           !subProjectName ||
-          !employeeIds.has(managerId) ||
+          (managerId && !employeeIds.has(managerId)) ||
           seenSubProjectIds.has(subProjectId)
         ) {
           res
             .status(400)
             .json({
               error:
-                "Each project level needs a unique ID, a name and an employee manager.",
+                "Each project level needs a unique ID and name; its manager is optional.",
             });
           return null;
         }

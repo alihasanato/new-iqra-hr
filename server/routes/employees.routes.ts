@@ -8,6 +8,10 @@ import {
   AuthenticatedRequest,
 } from "../middleware/auth.js";
 import { calculateWeeklyWorkingHours } from "../../src/utils/workingHours.js";
+import {
+  parseProjectManagerAssignmentKey,
+  projectManagerAssignmentKey,
+} from "../../src/utils/projectManagerAssignments.js";
 
 const router = Router();
 
@@ -19,6 +23,119 @@ function canViewSensitive(req: AuthenticatedRequest): boolean {
     req.user.role === "payroll_officer" ||
     req.user.permissions.includes("salary:read_sensitive")
   );
+}
+
+function validateManagedProjectAssignments(value: unknown): string[] | null {
+  if (!Array.isArray(value)) {
+    return null;
+  }
+  const assignmentKeys = value.filter(
+    (key): key is string => typeof key === "string",
+  );
+  if (assignmentKeys.length !== value.length) return null;
+  const assignments = assignmentKeys.map(parseProjectManagerAssignmentKey);
+  if (
+    assignments.some(
+      (assignment, index) =>
+        !assignment ||
+        projectManagerAssignmentKey(assignment) !== assignmentKeys[index],
+    )
+  ) {
+    return null;
+  }
+  if (new Set(assignmentKeys).size !== assignmentKeys.length) return null;
+  const projects = db.getProjects();
+  const isSubProjectId = (
+    subProjectId: string,
+    items: OrganizationSubProject[] = [],
+  ): boolean =>
+    items.some(
+      (item) =>
+        item.id === subProjectId ||
+        isSubProjectId(subProjectId, item.children ?? []),
+    );
+  return assignments.every((assignment) => {
+    if (!assignment) return false;
+    const project = projects.find(
+      (item) => item.id === assignment.projectId,
+    );
+    if (!project) return false;
+    return (
+      assignment.type === "project" ||
+      isSubProjectId(assignment.subProjectId, project.subProjects)
+    );
+  })
+    ? assignmentKeys
+    : null;
+}
+
+function saveManagedProjectAssignments(
+  employeeId: string,
+  managedProjectAssignments: string[],
+): void {
+  const selectedAssignments = new Set(managedProjectAssignments);
+  const linkedEmployeeIds = new Map(
+    db
+      .getUsers()
+      .filter((user) => user.employeeId)
+      .map((user) => [user.id, user.employeeId!]),
+  );
+  const employeeIdForManager = (managerId: string) =>
+    linkedEmployeeIds.get(managerId) || managerId;
+  const updateSubProjectAssignments = (
+    projectId: string,
+    items: OrganizationSubProject[] = [],
+  ): { items: OrganizationSubProject[]; changed: boolean } => {
+    let changed = false;
+    const updatedItems = items.map((item) => {
+      const assignmentKey = projectManagerAssignmentKey({
+        type: "subproject",
+        projectId,
+        subProjectId: item.id,
+      });
+      const managerId = selectedAssignments.has(assignmentKey)
+        ? employeeId
+        : employeeIdForManager(item.managerId) === employeeId
+          ? ""
+          : item.managerId;
+      const children = updateSubProjectAssignments(
+        projectId,
+        item.children,
+      );
+      if (managerId !== item.managerId || children.changed) changed = true;
+      return {
+        ...item,
+        managerId,
+        ...(item.children ? { children: children.items } : {}),
+      };
+    });
+    return { items: updatedItems, changed };
+  };
+  const now = new Date().toISOString();
+  const projects = db.getProjects().map((project) => {
+    const assignmentKey = projectManagerAssignmentKey({
+      type: "project",
+      projectId: project.id,
+    });
+    const mainManagerId = selectedAssignments.has(assignmentKey)
+      ? employeeId
+      : employeeIdForManager(project.mainManagerId) === employeeId
+        ? ""
+        : project.mainManagerId;
+    const subProjects = updateSubProjectAssignments(
+      project.id,
+      project.subProjects,
+    );
+    return mainManagerId === project.mainManagerId && !subProjects.changed
+      ? project
+      : {
+          ...project,
+          mainManagerId,
+          ...(project.subProjects ? { subProjects: subProjects.items } : {}),
+          updatedAt: now,
+        };
+  });
+  db.saveProjects(projects);
 }
 
 // GET /api/employees - List employees
@@ -414,6 +531,21 @@ router.post(
   requirePermission("employees:write"),
   (req: AuthenticatedRequest, res) => {
     const data = req.body;
+    let managedProjectAssignments: string[] | undefined;
+    if (
+      Object.prototype.hasOwnProperty.call(data, "managedProjectAssignments")
+    ) {
+      const validatedAssignments = validateManagedProjectAssignments(
+        data.managedProjectAssignments,
+      );
+      if (!validatedAssignments) {
+        res
+          .status(400)
+          .json({ error: "Select valid project manager assignments." });
+        return;
+      }
+      managedProjectAssignments = validatedAssignments;
+    }
 
     if (!data.fullName || !data.jobTitle) {
       res
@@ -508,6 +640,9 @@ router.post(
       status: data.status || "Active",
       qrCodeToken: qrToken,
     });
+    if (managedProjectAssignments) {
+      saveManagedProjectAssignments(newEmployee.id, managedProjectAssignments);
+    }
 
     // Audit log
     db.logAudit({
@@ -517,7 +652,11 @@ router.post(
       action: "CREATE",
       entityType: "Employee",
       entityId: newEmployee.id,
-      details: `Created new employee record for '${newEmployee.fullName}' (${newEmployee.jobTitle})`,
+      details: `Created new employee record for '${newEmployee.fullName}' (${newEmployee.jobTitle})${
+        managedProjectAssignments
+          ? ` and assigned ${managedProjectAssignments.length} project manager roles`
+          : ""
+      }`,
       changes: {
         after: {
           id: newEmployee.id,
@@ -526,6 +665,7 @@ router.post(
           section: newEmployee.section,
           employmentType: newEmployee.employmentType,
           workingStartDate: newEmployee.workingStartDate,
+          ...(managedProjectAssignments ? { managedProjectAssignments } : {}),
         },
       },
       ipAddress: req.ip || "127.0.0.1",
@@ -555,6 +695,22 @@ router.put(
     }
 
     const updates = req.body;
+    let managedProjectAssignments: string[] | undefined;
+    if (
+      Object.prototype.hasOwnProperty.call(updates, "managedProjectAssignments")
+    ) {
+      const validatedAssignments = validateManagedProjectAssignments(
+        updates.managedProjectAssignments,
+      );
+      if (!validatedAssignments) {
+        res
+          .status(400)
+          .json({ error: "Select valid project manager assignments." });
+        return;
+      }
+      managedProjectAssignments = validatedAssignments;
+      delete updates.managedProjectAssignments;
+    }
     if (
       updates.weeklyWorkingDays !== undefined ||
       updates.workingHours !== undefined
@@ -644,6 +800,9 @@ router.put(
       res.status(500).json({ error: "Failed to update employee" });
       return;
     }
+    if (managedProjectAssignments) {
+      saveManagedProjectAssignments(id, managedProjectAssignments);
+    }
 
     if (updated.status === "Terminated") {
       const departureDate =
@@ -662,7 +821,11 @@ router.put(
       action: "UPDATE",
       entityType: "Employee",
       entityId: id,
-      details: `Updated employee record for '${updated.fullName}'`,
+      details: `Updated employee record for '${updated.fullName}'${
+        managedProjectAssignments
+          ? ` and assigned ${managedProjectAssignments.length} project manager roles`
+          : ""
+      }`,
       changes: {
         before: {
           fullName: existingRaw.fullName,
@@ -675,6 +838,9 @@ router.put(
           jobTitle: updated.jobTitle,
           section: updated.section,
           status: updated.status,
+          ...(managedProjectAssignments
+            ? { managedProjectAssignments }
+            : {}),
         },
       },
       ipAddress: req.ip || "127.0.0.1",

@@ -10,6 +10,7 @@ import type {
 import { useAuth } from "../../context/AuthContext.js";
 import { useLanguage } from "../../context/LanguageContext.js";
 import { useEmployeeSearchOptions } from "../../shared/hooks/useEmployeeSearchOptions.js";
+import { dispatchAppDataRefresh } from "../../shared/hooks/useAppDataRefresh.js";
 
 type DeleteTarget =
   | { kind: "project"; project: OrganizationProject }
@@ -118,6 +119,7 @@ export function useProjectsManager({
       throw new Error(data.error || t("org.save_error"));
     }
     setProjects(data.projects ?? []);
+    dispatchAppDataRefresh();
   };
 
   const saveEditor = async () => {
@@ -130,13 +132,10 @@ export function useProjectsManager({
       items.every(
         (item) =>
           Boolean(item.name.trim()) &&
-          Boolean(item.managerId) &&
           validateLevels(item.children ?? [], level + 1),
       );
     if (
       !editor.name.trim() ||
-      !editor.mainManagerId ||
-      editor.cityAssignments.some((assignment) => !assignment.managerId) ||
       !validateLevels(editor.subProjects ?? [], 2)
     ) {
       setError(t("org.project_validation"));

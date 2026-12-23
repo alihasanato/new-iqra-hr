@@ -10,7 +10,10 @@ import { useLanguage } from "../../context/LanguageContext.js";
 import type { ActiveTab } from "../types.js";
 import { usePersistentState } from "../../shared/hooks/usePersistentState.js";
 import { useScrollRestoration } from "../../shared/hooks/useScrollRestoration.js";
-import { useAppDataRefresh } from "../../shared/hooks/useAppDataRefresh.js";
+import {
+  dispatchAppDataRefresh,
+  useAppDataRefresh,
+} from "../../shared/hooks/useAppDataRefresh.js";
 
 export function useDashboard() {
   const { authFetch, user } = useAuth();
@@ -112,6 +115,7 @@ export function useDashboard() {
   const handleSaveEmployee = async (
     formData: Partial<Employee>,
     andOpenAssets = false,
+    managedProjectAssignments?: string[],
   ): Promise<boolean> => {
     try {
       const isEdit = Boolean(editingEmployee);
@@ -122,7 +126,12 @@ export function useDashboard() {
       const response = await authFetch(url, {
         method,
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(formData),
+        body: JSON.stringify({
+          ...formData,
+          ...(managedProjectAssignments
+            ? { managedProjectAssignments }
+            : {}),
+        }),
       });
 
       if (response.ok) {
@@ -137,7 +146,7 @@ export function useDashboard() {
               : "New employee created & encrypted.",
           "success",
         );
-        void fetchEmployees();
+        dispatchAppDataRefresh();
         if (!isEdit && andOpenAssets && data.employee) {
           setTimeout(() => setCustodyEmployee(data.employee), 300);
         }

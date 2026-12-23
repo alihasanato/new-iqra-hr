@@ -359,6 +359,7 @@ const ProjectsManager: React.FC<ProjectsManagerProps> = ({
               searchOptions={searchEmployeeOptions}
               placeholder={t("org.select_manager")}
               searchPlaceholder={t("org.search_manager")}
+              clearable
             />
           </label>
           {canManage && (
@@ -577,6 +578,7 @@ const ProjectsManager: React.FC<ProjectsManagerProps> = ({
                 searchOptions={searchEmployeeOptions}
                 placeholder={t("org.select_manager")}
                 searchPlaceholder={t("org.search_manager")}
+                clearable
               />
             </label>
           </div>
@@ -651,6 +653,7 @@ const ProjectsManager: React.FC<ProjectsManagerProps> = ({
                     searchOptions={searchEmployeeOptions}
                     placeholder={t("org.select_manager")}
                     searchPlaceholder={t("org.search_manager")}
+                    clearable
                   />
                 </label>
                 {canManage && (
