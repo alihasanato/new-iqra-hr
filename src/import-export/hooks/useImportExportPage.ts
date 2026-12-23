@@ -53,12 +53,21 @@ export function useImportExportPage(onImportComplete: () => void) {
 
       const data = await response.json();
       if (response.ok) {
+        const importedCount = Number(data.importedCount) || 0;
+        const errors = Array.isArray(data.errors) ? data.errors : [];
         setResult({
-          success: true,
-          importedCount: data.importedCount,
-          errors: data.errors,
+          success: data.success === true && importedCount > 0,
+          importedCount,
+          errors:
+            importedCount === 0 && errors.length === 0
+              ? [
+                  isRtl
+                    ? "لم يتم استيراد أي سجلات. تحقق من تنسيق الملف والبيانات."
+                    : "No records were imported. Check the file format and row data.",
+                ]
+              : errors,
         });
-        onImportComplete();
+        if (importedCount > 0) onImportComplete();
       } else {
         setResult({
           success: false,
@@ -83,15 +92,15 @@ export function useImportExportPage(onImportComplete: () => void) {
     setIsDownloadingTemplate(true);
     setResult(null);
     try {
-      const response = await authFetch("/api/import-export/template-csv");
+      const response = await authFetch("/api/import-export/template-xlsx");
       if (!response.ok) {
         const data = await response.json().catch(() => ({}));
-        throw new Error(data.error || "Failed to download CSV template.");
+        throw new Error(data.error || "Failed to download Excel template.");
       }
       const url = URL.createObjectURL(await response.blob());
       const link = document.createElement("a");
       link.href = url;
-      link.download = "iqra_hr_employee_template.csv";
+      link.download = "iqra_hr_employee_template.xlsx";
       document.body.appendChild(link);
       link.click();
       link.remove();
@@ -102,7 +111,7 @@ export function useImportExportPage(onImportComplete: () => void) {
         errors: [
           error instanceof Error
             ? error.message
-            : "Failed to download CSV template.",
+            : "Failed to download Excel template.",
         ],
       });
     } finally {

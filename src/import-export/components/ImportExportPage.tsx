@@ -67,7 +67,7 @@ export const ImportExportPage: React.FC<ImportExportPageProps> = ({
           </div>
         </div>
 
-        {/* Download CSV Template Button */}
+        {/* Download Excel template with a separate instructions sheet */}
         <button
           onClick={handleDownloadTemplate}
           disabled={isDownloadingTemplate}
@@ -80,8 +80,8 @@ export const ImportExportPage: React.FC<ImportExportPageProps> = ({
                 ? "جاري التحميل..."
                 : "Downloading..."
               : isRtl
-                ? "تحميل قالب CSV المعتمد"
-                : "Download CSV Template"}
+                ? "تحميل القالب"
+                : "Download Template"}
           </span>
         </button>
       </div>

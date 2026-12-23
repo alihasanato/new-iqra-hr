@@ -7,6 +7,7 @@ import { useEmployeeSearchOptions } from "../../shared/hooks/useEmployeeSearchOp
 import { usePagination } from "../../shared/hooks/usePagination.js";
 import { usePersistentState } from "../../shared/hooks/usePersistentState.js";
 import { useLanguage } from "../../context/LanguageContext.js";
+import { useAppDataRefresh } from "../../shared/hooks/useAppDataRefresh.js";
 
 export function useCustodyAssets(
   employees: Employee[],
@@ -69,6 +70,8 @@ export function useCustodyAssets(
   useEffect(() => {
     void fetchAssets();
   }, [fetchAssets]);
+
+  useAppDataRefresh(fetchAssets);
 
   const filteredAssets = useMemo(() => {
     const query = searchTerm.toLowerCase();

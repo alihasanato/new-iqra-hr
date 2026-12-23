@@ -5,6 +5,7 @@ import type {
   OrganizationCountry,
   OrganizationProject,
 } from "../../types/index.js";
+import { calculateWeeklyWorkingHours } from "../../utils/workingHours.js";
 
 interface UseEmployeeFormOptions {
   employee?: Employee | null;
@@ -111,8 +112,11 @@ export function useEmployeeForm({
       currentResidence: employee.currentResidence || "",
       maritalStatus: employee.maritalStatus || "Single",
       weeklyWorkingDays: employee.weeklyWorkingDays ?? 5,
-      weeklyWorkingHours: employee.weeklyWorkingHours ?? 40,
       workingHours: employee.workingHours || "08:00 - 16:00",
+      weeklyWorkingHours: calculateWeeklyWorkingHours(
+        employee.weeklyWorkingDays ?? 5,
+        employee.workingHours || "08:00 - 16:00",
+      ),
       idNumber: employee.idNumber.startsWith("••••") ? "" : employee.idNumber,
       workingStartDate: employee.workingStartDate || "",
       section: employee.section || "",
@@ -178,7 +182,16 @@ export function useEmployeeForm({
   }, [employee, includeOrganizationFields, countries, projects]);
 
   const handleChange = (field: keyof Employee, value: unknown) => {
-    setFormData((previous) => ({ ...previous, [field]: value }));
+    setFormData((previous) => {
+      const next = { ...previous, [field]: value };
+      if (field === "weeklyWorkingDays" || field === "workingHours") {
+        next.weeklyWorkingHours = calculateWeeklyWorkingHours(
+          Number(next.weeklyWorkingDays ?? 5),
+          String(next.workingHours || "08:00 - 16:00"),
+        );
+      }
+      return next;
+    });
   };
   const handleFieldChange = (
     event: ChangeEvent<

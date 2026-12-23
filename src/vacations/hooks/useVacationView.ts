@@ -6,6 +6,7 @@ import { useLanguage } from "../../context/LanguageContext.js";
 import { usePagination } from "../../shared/hooks/usePagination.js";
 import { usePersistentState } from "../../shared/hooks/usePersistentState.js";
 import { useEmployeeSearchOptions } from "../../shared/hooks/useEmployeeSearchOptions.js";
+import { useAppDataRefresh } from "../../shared/hooks/useAppDataRefresh.js";
 import type { VacationViewProps } from "../components/VacationView.js";
 
 export const useVacationView = (props: VacationViewProps) => {
@@ -65,6 +66,8 @@ export const useVacationView = (props: VacationViewProps) => {
       setIsLoading(false);
     }
   };
+
+  useAppDataRefresh(fetchRequests);
 
   useEffect(() => {
     fetchRequests();

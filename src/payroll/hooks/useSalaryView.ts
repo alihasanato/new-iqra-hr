@@ -16,6 +16,7 @@ import { useLanguage } from "../../context/LanguageContext.js";
 import { usePagination } from "../../shared/hooks/usePagination.js";
 import { usePersistentState } from "../../shared/hooks/usePersistentState.js";
 import { useEmployeeSearchOptions } from "../../shared/hooks/useEmployeeSearchOptions.js";
+import { useAppDataRefresh } from "../../shared/hooks/useAppDataRefresh.js";
 import type { SalaryViewProps } from "../components/SalaryView.js";
 
 interface ApprovedPayrollRow {
@@ -227,28 +228,36 @@ export const useSalaryView = (props: SalaryViewProps) => {
     }
   };
 
+  const fetchPayrollSettings = async () => {
+    if (!canViewSalary) return;
+    try {
+      const res = await authFetch("/api/salaries/settings");
+      const data = await res.json();
+      if (!res.ok)
+        throw new Error(data.error || "Failed to load payroll settings.");
+      setAdvanceLimitPercentage(data.settings.advanceLimitPercentage);
+      setAdvanceLimitInput(String(data.settings.advanceLimitPercentage));
+    } catch (err) {
+      console.error("Failed to fetch payroll settings:", err);
+      setActionError(
+        err instanceof Error
+          ? err.message
+          : "Failed to load payroll settings.",
+      );
+    }
+  };
+
+  useAppDataRefresh(() => {
+    void fetchSalaries();
+    void fetchPayrollSettings();
+  });
+
   useEffect(() => {
     fetchSalaries();
   }, [canViewSalary]);
 
   useEffect(() => {
-    if (!canViewSalary) return;
-    authFetch("/api/salaries/settings")
-      .then(async (res) => {
-        const data = await res.json();
-        if (!res.ok)
-          throw new Error(data.error || "Failed to load payroll settings.");
-        setAdvanceLimitPercentage(data.settings.advanceLimitPercentage);
-        setAdvanceLimitInput(String(data.settings.advanceLimitPercentage));
-      })
-      .catch((err) => {
-        console.error("Failed to fetch payroll settings:", err);
-        setActionError(
-          err instanceof Error
-            ? err.message
-            : "Failed to load payroll settings.",
-        );
-      });
+    void fetchPayrollSettings();
   }, [canViewSalary, authFetch]);
 
   useEffect(() => {

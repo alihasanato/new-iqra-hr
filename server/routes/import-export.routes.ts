@@ -6,6 +6,8 @@ import {
   requirePermission,
   AuthenticatedRequest,
 } from "../middleware/auth.js";
+import { calculateWeeklyWorkingHours } from "../../src/utils/workingHours.js";
+import { createXlsxWorkbookBlob } from "../../src/utils/xlsx.js";
 
 const router = Router();
 
@@ -39,9 +41,260 @@ const CSV_HEADERS = [
   "Base Salary",
 ];
 
+const IMPORT_INSTRUCTIONS: string[][] = [
+  ["Employee import template instructions"],
+  [
+    "How to import",
+    "Complete the Employee Data sheet, then save/export that sheet as CSV UTF-8 before uploading it in the app. Keep the header row unchanged.",
+  ],
+  [
+    "Important",
+    "Do not upload this workbook directly; the importer currently accepts CSV files.",
+  ],
+  [],
+  ["Column", "Required", "What to enter", "Example / allowed values"],
+  ["Full name", "Yes", "Employee's full name.", "Jordan Example"],
+  [
+    "Personal Email Address",
+    "No",
+    "Personal email address.",
+    "jordan@example.com",
+  ],
+  [
+    "Organization Email Address",
+    "No",
+    "Work email address.",
+    "jordan@company.org",
+  ],
+  [
+    "Phone number",
+    "No",
+    "Phone number; preserve country prefix and leading zeroes.",
+    "+1 555 0100",
+  ],
+  ["Gender", "No", "Gender value.", "Male, or Female"],
+  ["Birth place", "No", "City/country of birth.", "Amman"],
+  [
+    "Birth date",
+    "No",
+    "Date in YYYY-MM-DD format; common day-first and Excel date values are also accepted.",
+    "1992-04-15",
+  ],
+  ["Current residence", "No", "Current city and district.", "Amman, Abdoun"],
+  [
+    "Marital Status",
+    "No",
+    "Marital status.",
+    "Single, Married, Divorced, or Widowed",
+  ],
+  [
+    "Weekly Working Days",
+    "No",
+    "Number of working days per week (1-7). Defaults to 5.",
+    "5",
+  ],
+  [
+    "Weekly Working Hours",
+    "Leave blank",
+    "Calculated automatically from Weekly Working Days and Working Hours.",
+    "5 days × 8 hours = 40",
+  ],
+  [
+    "Working Hours",
+    "No",
+    "Daily shift range or daily duration.",
+    "08:00 - 16:00 or 8 hours",
+  ],
+  [
+    "ID Number",
+    "No",
+    "Employee identification number; use text format to preserve leading zeroes.",
+    "00123456",
+  ],
+  [
+    "Working Start Date",
+    "No",
+    "Employment start date in YYYY-MM-DD format; common day-first and Excel date values are also accepted.",
+    "2024-02-01",
+  ],
+  ["Section", "No", "Department or section name.", "Human Resources"],
+  ["Office/Project", "No", "Office or project name.", "Main Office"],
+  [
+    "Working Place (City-District)",
+    "No",
+    "Work location as text; this does not set the separate organization City field.",
+    "Amman - Abdoun",
+  ],
+  ["Office Location", "No", "Office/building location.", "Building A"],
+  ["Job Title", "No", "Employee's job title.", "HR Officer"],
+  [
+    "Permanent or volunteer",
+    "No",
+    "Employment type.",
+    "Permanent, Volunteer, or Contract",
+  ],
+  ["Academic Degree", "No", "Degree or qualification.", "Bachelor's degree"],
+  ["Certificate Issuer", "No", "Issuing organization.", "Example University"],
+  [
+    "College/Institute - Department",
+    "No",
+    "College/institute and department.",
+    "Business Administration",
+  ],
+  [
+    "Skills (comma separated)",
+    "No",
+    "Separate multiple skills with commas; quote the CSV cell.",
+    "Recruitment, Employee relations",
+  ],
+  [
+    "Job duties",
+    "No",
+    "Brief description of duties.",
+    "Manage recruitment and employee records",
+  ],
+  [
+    "English level (scale 1-5)",
+    "No",
+    "Whole-number proficiency rating from 1 to 5.",
+    "4",
+  ],
+  [
+    "Base Salary",
+    "No",
+    "Amount with currency; quote values containing commas in CSV.",
+    "3000",
+  ],
+  [],
+  [
+    "CSV formatting",
+    "Put quotes around text cells containing commas, quotes, or line breaks. Use YYYY-MM-DD for dates where possible.",
+  ],
+];
+
 function encodeCsvCell(value: unknown): string {
   const text = value === undefined || value === null ? "" : String(value);
   return `"${text.replace(/"/g, '""')}"`;
+}
+
+function normalizeHeader(value: string): string {
+  return value
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]/gu, "");
+}
+
+function logImportAttempt(
+  req: AuthenticatedRequest,
+  importedCount: number,
+  attemptedCount: number,
+  rejectedCount: number,
+): void {
+  db.logAudit({
+    actorId: req.user!.id,
+    actorName: req.user!.fullName,
+    actorRole: req.user!.role,
+    action: "CREATE",
+    entityType: "Employee",
+    entityId: "BULK_IMPORT",
+    details: `Bulk employee CSV import processed: ${importedCount} imported, ${rejectedCount} rejected.`,
+    changes: {
+      after: { attemptedCount, importedCount, rejectedCount },
+    },
+    ipAddress: req.ip || "127.0.0.1",
+  });
+}
+
+function getCsvValue(
+  row: Record<string, string>,
+  ...aliases: string[]
+): string {
+  for (const alias of aliases) {
+    const value = row[normalizeHeader(alias)]?.trim();
+    if (value) return value;
+  }
+  return "";
+}
+
+function normalizeCsvDate(value: string): string | null {
+  const trimmed = value.trim();
+  if (!trimmed) return "";
+
+  if (/^\d{1,5}(?:\.0+)?$/.test(trimmed)) {
+    const serial = Number(trimmed);
+    if (serial < 1 || serial > 2_958_465) return null;
+    const date = new Date(Date.UTC(1899, 11, 30) + serial * 86_400_000);
+    return date.toISOString().slice(0, 10);
+  }
+
+  const iso = /^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})(?:[T\s].*)?$/.exec(trimmed);
+  const separated = /^(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})$/.exec(trimmed);
+  const first = separated ? Number(separated[1]) : 0;
+  const second = separated ? Number(separated[2]) : 0;
+  const parts = iso
+    ? [Number(iso[1]), Number(iso[2]), Number(iso[3])]
+    : separated
+      ? first > 12
+        ? [Number(separated[3]), second, first]
+        : second > 12
+          ? [Number(separated[3]), first, second]
+          : [Number(separated[3]), second, first]
+      : null;
+  if (!parts) return null;
+
+  const [year, month, day] = parts;
+  const date = new Date(Date.UTC(year, month - 1, day));
+  return date.getUTCFullYear() === year &&
+    date.getUTCMonth() === month - 1 &&
+    date.getUTCDate() === day
+    ? date.toISOString().slice(0, 10)
+    : null;
+}
+
+function normalizeGender(value: string): "Male" | "Female" | "Other" | null {
+  const normalized = normalizeHeader(value);
+  if (["male", "man", "ذكر"].includes(normalized)) return "Male";
+  if (["female", "woman", "انثى"].includes(normalized)) return "Female";
+  if (["other", "others", "اخرى"].includes(normalized)) return "Other";
+  return value.trim() ? null : "Male";
+}
+
+function normalizeMaritalStatus(
+  value: string,
+): "Single" | "Married" | "Divorced" | "Widowed" | null {
+  const normalized = normalizeHeader(value);
+  const statuses: Record<
+    string,
+    "Single" | "Married" | "Divorced" | "Widowed"
+  > = {
+    single: "Single",
+    اعزب: "Single",
+    عزباء: "Single",
+    married: "Married",
+    متزوج: "Married",
+    متزوجه: "Married",
+    divorced: "Divorced",
+    مطلق: "Divorced",
+    مطلقه: "Divorced",
+    widowed: "Widowed",
+    ارمل: "Widowed",
+    ارمله: "Widowed",
+  };
+  return statuses[normalized] || (value.trim() ? null : "Single");
+}
+
+function normalizeWorkingHours(value: string): string | null {
+  const trimmed = value.trim();
+  if (!trimmed) return "08:00 - 16:00";
+  const match =
+    /^\s*(\d{1,2}:\d{2}\s*(?:AM|PM)?)\s*(?:-|–|—|to)\s*(\d{1,2}:\d{2}\s*(?:AM|PM)?)\s*$/i.exec(
+      trimmed,
+    );
+  if (match) return `${match[1].trim()} - ${match[2].trim()}`;
+  return /^\d+(?:[.,]\d+)?\s*(?:hours?|hrs?|h|ساعة|ساعات)?$/i.test(trimmed)
+    ? trimmed
+    : null;
 }
 
 function parseCsv(csvText: string): string[][] {
@@ -170,6 +423,37 @@ router.get(
   },
 );
 
+router.get(
+  "/template-xlsx",
+  authenticate,
+  requirePermission("employees:write"),
+  async (_req, res, next) => {
+    try {
+      const workbook = createXlsxWorkbookBlob([
+        {
+          name: "Employee Data",
+          rows: [CSV_HEADERS],
+        },
+        {
+          name: "Instructions",
+          rows: IMPORT_INSTRUCTIONS,
+        },
+      ]);
+      res.setHeader(
+        "Content-Type",
+        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      );
+      res.setHeader(
+        "Content-Disposition",
+        'attachment; filename="iqra_hr_employee_template.xlsx"',
+      );
+      res.send(Buffer.from(await workbook.arrayBuffer()));
+    } catch (error) {
+      next(error);
+    }
+  },
+);
+
 // POST /api/import-export/import-csv
 router.post(
   "/import-csv",
@@ -178,6 +462,7 @@ router.post(
   (req: AuthenticatedRequest, res) => {
     const { csvText } = req.body;
     if (!csvText || typeof csvText !== "string") {
+      logImportAttempt(req, 0, 0, 0);
       res.status(400).json({ error: "csvText is required in request body" });
       return;
     }
@@ -186,12 +471,14 @@ router.post(
     try {
       rows = parseCsv(csvText);
     } catch (err) {
+      logImportAttempt(req, 0, 0, 0);
       res.status(400).json({
         error: err instanceof Error ? err.message : "Invalid CSV format.",
       });
       return;
     }
     if (rows.length < 2) {
+      logImportAttempt(req, 0, 0, 0);
       res.status(400).json({
         error: "CSV must contain at least a header row and one data record.",
       });
@@ -199,7 +486,12 @@ router.post(
     }
 
     const headers = rows[0].map((header) => header.trim());
-    if (!headers.includes("Full name") && !headers.includes("fullName")) {
+    if (
+      !headers.some((header) =>
+        ["fullname"].includes(normalizeHeader(header)),
+      )
+    ) {
+      logImportAttempt(req, 0, rows.length - 1, rows.length - 1);
       res.status(400).json({ error: "CSV is missing the Full name column." });
       return;
     }
@@ -211,59 +503,149 @@ router.post(
       const values = rows[i];
       const rowObj: Record<string, string> = {};
       headers.forEach((h, idx) => {
-        rowObj[h] = values[idx] || "";
+        rowObj[normalizeHeader(h)] = values[idx] || "";
       });
 
-      const fullName = rowObj["Full name"] || rowObj["fullName"] || "";
-      const orgEmail =
-        rowObj["Organization Email Address"] || rowObj["orgEmail"] || "";
-      const jobTitle = rowObj["Job Title"] || rowObj["jobTitle"] || "";
+      const fullName = getCsvValue(rowObj, "Full name", "fullName");
+      const orgEmail = getCsvValue(
+        rowObj,
+        "Organization Email Address",
+        "orgEmail",
+      );
+      const jobTitle = getCsvValue(rowObj, "Job Title", "jobTitle");
 
       if (!fullName) {
         errors.push(`Row ${i}: Skipped due to missing Full name.`);
         continue;
       }
 
+      const birthDateValue = getCsvValue(
+        rowObj,
+        "Birth date",
+        "Date of birth",
+        "BirthDate",
+      );
+      const workingStartDateValue = getCsvValue(
+        rowObj,
+        "Working Start Date",
+        "Work Start Date",
+        "Start Date",
+        "workingStartDate",
+      );
+      const birthDate = normalizeCsvDate(birthDateValue);
+      const workingStartDate = normalizeCsvDate(workingStartDateValue);
+      const genderValue = getCsvValue(rowObj, "Gender");
+      const gender = normalizeGender(genderValue);
+      const maritalStatusValue = getCsvValue(
+        rowObj,
+        "Marital Status",
+        "Martial Status",
+        "maritalStatus",
+      );
+      const maritalStatus = normalizeMaritalStatus(maritalStatusValue);
+      const workingHoursValue = getCsvValue(
+        rowObj,
+        "Working Hours",
+        "Work Hours",
+        "Daily Working Hours",
+        "Daily Work Hours",
+        "workingHours",
+      );
+      const workingHours = normalizeWorkingHours(workingHoursValue);
+      if (birthDate === null) {
+        errors.push(`Row ${i + 1}: Invalid date of birth '${birthDateValue}'.`);
+        continue;
+      }
+      if (workingStartDate === null) {
+        errors.push(
+          `Row ${i + 1}: Invalid work start date '${workingStartDateValue}'.`,
+        );
+        continue;
+      }
+      if (!gender) {
+        errors.push(`Row ${i + 1}: Invalid gender '${genderValue}'.`);
+        continue;
+      }
+      if (!maritalStatus) {
+        errors.push(
+          `Row ${i + 1}: Invalid marital status '${maritalStatusValue}'.`,
+        );
+        continue;
+      }
+      if (!workingHours) {
+        errors.push(
+          `Row ${i + 1}: Invalid work hours '${workingHoursValue}'. Use a time range such as 08:00 - 16:00.`,
+        );
+        continue;
+      }
+
+      const weeklyWorkingDaysValue = getCsvValue(
+        rowObj,
+        "Weekly Working Days",
+        "Weekly Work Days",
+        "workingDays",
+      );
+      const parsedWorkingDays = Number(weeklyWorkingDaysValue);
+      const weeklyWorkingDays =
+        Number.isFinite(parsedWorkingDays) &&
+        parsedWorkingDays >= 1 &&
+        parsedWorkingDays <= 7
+          ? parsedWorkingDays
+          : 5;
+
       const qrToken = `IQRA-VERIFY-${crypto.randomBytes(6).toString("hex")}`;
 
       try {
         const emp = db.addEmployee({
           fullName,
-          personalEmail: rowObj["Personal Email Address"] || "",
+          personalEmail: getCsvValue(rowObj, "Personal Email Address"),
           orgEmail,
-          phone: rowObj["Phone number"] || "",
-          gender: (rowObj["Gender"] === "Female" ? "Female" : "Male") as
-            | "Male"
-            | "Female",
-          birthPlace: rowObj["Birth place"] || "",
-          birthDate: rowObj["Birth date"] || "",
-          currentResidence: rowObj["Current residence"] || "",
-          maritalStatus: (rowObj["Marital Status"] as any) || "Single",
-          weeklyWorkingDays: Number(rowObj["Weekly Working Days"]) || 5,
-          weeklyWorkingHours: Number(rowObj["Weekly Working Hours"]) || 40,
-          workingHours: rowObj["Working Hours"] || "08:00 - 16:00",
-          idNumber: rowObj["ID Number"] || "",
+          phone: getCsvValue(rowObj, "Phone number", "Phone"),
+          gender,
+          birthPlace: getCsvValue(rowObj, "Birth place", "Place of birth"),
+          birthDate,
+          currentResidence: getCsvValue(rowObj, "Current residence"),
+          maritalStatus,
+          weeklyWorkingDays,
+          weeklyWorkingHours: calculateWeeklyWorkingHours(
+            weeklyWorkingDays,
+            workingHours,
+          ),
+          workingHours,
+          idNumber: getCsvValue(rowObj, "ID Number"),
           workingStartDate:
-            rowObj["Working Start Date"] ||
-            new Date().toISOString().split("T")[0],
-          section: rowObj["Section"] || "General Services",
-          officeProject: rowObj["Office/Project"] || "Central Operations",
+            workingStartDate || new Date().toISOString().split("T")[0],
+          section: getCsvValue(rowObj, "Section") || "General Services",
+          officeProject:
+            getCsvValue(rowObj, "Office/Project") || "Central Operations",
           workingPlace:
-            rowObj["Working Place (City-District)"] || "Regional Office",
-          officeLocation: rowObj["Office Location"] || "HQ",
+            getCsvValue(
+              rowObj,
+              "Working Place (City-District)",
+              "Working Place",
+            ) || "Regional Office",
+          officeLocation: getCsvValue(rowObj, "Office Location") || "HQ",
           jobTitle: jobTitle || "Staff Member",
-          employmentType: (rowObj["Permanent or volunteer"] === "Volunteer"
-            ? "Volunteer"
-            : "Permanent") as any,
-          academicDegree: rowObj["Academic Degree"] || "University Degree",
-          certificateIssuer: rowObj["Certificate Issuer"] || "",
-          certificateFile: rowObj["Certificate (file)"] || "",
-          collegeDepartment: rowObj["College/Institute - Department"] || "",
-          skills: rowObj["Skills (comma separated)"] || "",
-          jobDuties: rowObj["Job duties"] || rowObj["jobDuties"] || "",
-          englishLevel: Number(rowObj["English level (scale 1-5)"]) || 3,
-          baseSalary: rowObj["Base Salary"] || "$3,000",
-          resumeFile: rowObj["Resume (file)"] || "",
+          employmentType:
+            getCsvValue(rowObj, "Permanent or volunteer") === "Volunteer"
+              ? "Volunteer"
+              : getCsvValue(rowObj, "Permanent or volunteer") === "Contract"
+                ? "Contract"
+                : "Permanent",
+          academicDegree:
+            getCsvValue(rowObj, "Academic Degree") || "University Degree",
+          certificateIssuer: getCsvValue(rowObj, "Certificate Issuer"),
+          certificateFile: getCsvValue(rowObj, "Certificate (file)"),
+          collegeDepartment: getCsvValue(
+            rowObj,
+            "College/Institute - Department",
+          ),
+          skills: getCsvValue(rowObj, "Skills (comma separated)", "Skills"),
+          jobDuties: getCsvValue(rowObj, "Job duties", "jobDuties"),
+          englishLevel:
+            Number(getCsvValue(rowObj, "English level (scale 1-5)")) || 3,
+          baseSalary: getCsvValue(rowObj, "Base Salary") || "$3,000",
+          resumeFile: getCsvValue(rowObj, "Resume (file)"),
           status: "Active",
           qrCodeToken: qrToken,
         });
@@ -275,27 +657,16 @@ router.post(
       }
     }
 
-    if (importedList.length > 0) {
-      db.logAudit({
-        actorId: req.user!.id,
-        actorName: req.user!.fullName,
-        actorRole: req.user!.role,
-        action: "CREATE",
-        entityType: "Employee",
-        entityId: "BULK_IMPORT",
-        details: `Bulk imported ${importedList.length} employee records from CSV file`,
-        changes: {
-          after: {
-            importedCount: importedList.length,
-            errorsEncountered: errors.length,
-          },
-        },
-        ipAddress: req.ip || "127.0.0.1",
-      });
-    }
+    logImportAttempt(
+      req,
+      importedList.length,
+      rows.length - 1,
+      rows.length - importedList.length - 1,
+    );
 
     res.json({
-      success: true,
+      success: importedList.length > 0,
+      attemptedCount: rows.length - 1,
       importedCount: importedList.length,
       errors,
     });

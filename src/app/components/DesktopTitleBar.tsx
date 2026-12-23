@@ -31,6 +31,7 @@ export const DesktopTitleBar: React.FC = () => {
     isUpdateDialogOpen,
     electronUpdateAvailable,
     checkForUpdates,
+    refreshData,
     downloadUpdate,
     installUpdate,
     updateHeading,
@@ -97,7 +98,7 @@ export const DesktopTitleBar: React.FC = () => {
               <span>{t("app.desktop")}</span>
             </span>
             <span className="text-[10px] text-slate-500 font-mono">
-              v{"0.6.17"}
+              v{"0.6.18"}
             </span>
           </div>
           {electronUpdateAvailable && (
@@ -117,6 +118,16 @@ export const DesktopTitleBar: React.FC = () => {
               <span className="hidden md:inline">{t("update.check")}</span>
             </button>
           )}
+          <button
+            type="button"
+            onClick={refreshData}
+            className="flex items-center gap-1 rounded border border-slate-200 bg-white px-2 py-1 text-[11px] font-medium text-slate-700 transition-colors hover:border-cyan-500 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300"
+            title={t("action.refresh_data")}
+            aria-label={t("action.refresh_data")}
+          >
+            <RefreshCw className="h-3.5 w-3.5 text-cyan-600 dark:text-cyan-400" />
+            <span className="hidden md:inline">{t("action.refresh_data")}</span>
+          </button>
 
           {/* Light / Dark Mode Toggle Button */}
           <button

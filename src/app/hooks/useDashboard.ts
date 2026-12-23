@@ -10,6 +10,7 @@ import { useLanguage } from "../../context/LanguageContext.js";
 import type { ActiveTab } from "../types.js";
 import { usePersistentState } from "../../shared/hooks/usePersistentState.js";
 import { useScrollRestoration } from "../../shared/hooks/useScrollRestoration.js";
+import { useAppDataRefresh } from "../../shared/hooks/useAppDataRefresh.js";
 
 export function useDashboard() {
   const { authFetch, user } = useAuth();
@@ -97,6 +98,11 @@ export function useDashboard() {
       console.error("Failed to load organization structure:", error);
     }
   };
+
+  useAppDataRefresh(() => {
+    void fetchEmployees();
+    void fetchOrganization();
+  });
 
   useEffect(() => {
     void fetchEmployees();

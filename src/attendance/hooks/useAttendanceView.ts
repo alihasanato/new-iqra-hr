@@ -6,6 +6,7 @@ import { useLanguage } from "../../context/LanguageContext.js";
 import { usePagination } from "../../shared/hooks/usePagination.js";
 import { usePersistentState } from "../../shared/hooks/usePersistentState.js";
 import { useEmployeeSearchOptions } from "../../shared/hooks/useEmployeeSearchOptions.js";
+import { useAppDataRefresh } from "../../shared/hooks/useAppDataRefresh.js";
 import type { AttendanceViewProps } from "../components/AttendanceView.js";
 
 export const useAttendanceView = (props: AttendanceViewProps) => {
@@ -58,6 +59,8 @@ export const useAttendanceView = (props: AttendanceViewProps) => {
       setIsLoading(false);
     }
   };
+
+  useAppDataRefresh(fetchAttendance);
 
   useEffect(() => {
     fetchAttendance();

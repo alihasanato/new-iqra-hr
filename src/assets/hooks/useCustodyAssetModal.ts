@@ -3,6 +3,7 @@ import type { ChangeEvent, FormEvent, MouseEvent } from "react";
 import type { CustodyAsset, Employee } from "../../types/index.js";
 import { useAuth } from "../../context/AuthContext.js";
 import { useLanguage } from "../../context/LanguageContext.js";
+import { useAppDataRefresh } from "../../shared/hooks/useAppDataRefresh.js";
 
 type AssetTab = "list" | "form" | "receipt";
 
@@ -74,6 +75,8 @@ export function useCustodyAssetModal(
   useEffect(() => {
     void fetchEmployeeAssets();
   }, [fetchEmployeeAssets]);
+
+  useAppDataRefresh(fetchEmployeeAssets);
 
   const resetForm = useCallback(() => {
     setEditingAsset(null);

@@ -9,6 +9,7 @@ import type {
 } from "../../types/index.js";
 import { useAuth } from "../../context/AuthContext.js";
 import { useLanguage } from "../../context/LanguageContext.js";
+import { useAppDataRefresh } from "../../shared/hooks/useAppDataRefresh.js";
 
 const approvalRoles: {
   role: ClearanceApprovalRole;
@@ -132,6 +133,8 @@ export function useClearances(focusId?: string) {
   useEffect(() => {
     void loadForms();
   }, [loadForms]);
+
+  useAppDataRefresh(loadForms);
 
   useEffect(() => {
     if (!focusId) return;

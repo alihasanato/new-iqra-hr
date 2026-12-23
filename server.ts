@@ -1,4 +1,5 @@
 import express from "express";
+import morgan from "morgan";
 import path from "path";
 import "dotenv/config";
 import authRoutes from "./server/routes/auth.routes.js";
@@ -30,6 +31,8 @@ app.use((req, res, next) => {
   );
   next();
 });
+
+app.use(morgan("dev"));
 
 // JSON and URL-encoded body parser
 app.use(express.json({ limit: "20mb" }));

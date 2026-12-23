@@ -116,31 +116,61 @@ function createZip(entries: Array<{ name: string; content: string }>): Blob {
   });
 }
 
-export function createXlsxBlob(sheetName: string, rows: string[][]): Blob {
-  const escapedSheetName = escapeXml(sheetName.slice(0, 31));
-  const columnCount = Math.max(1, ...rows.map((row) => row.length));
-  const columnDefinitions = Array.from(
-    { length: columnCount },
-    (_, index) =>
-      `<col min="${index + 1}" max="${index + 1}" width="24" customWidth="1"/>`,
-  ).join("");
-  const sheetRows = rows
+export function createXlsxWorkbookBlob(
+  sheets: Array<{ name: string; rows: string[][] }>,
+): Blob {
+  const safeSheets = sheets.map((sheet, index) => ({
+    name: sheet.name.slice(0, 31) || `Sheet${index + 1}`,
+    rows: sheet.rows,
+  }));
+  const contentTypeSheets = safeSheets
     .map(
-      (row, rowIndex) =>
-        `<row r="${rowIndex + 1}">${row
-          .map(
-            (value, columnIndex) =>
-              `<c r="${columnName(columnIndex)}${rowIndex + 1}" t="inlineStr"><is><t xml:space="preserve">${escapeXml(value)}</t></is></c>`,
-          )
-          .join("")}</row>`,
+      (_, index) =>
+        `<Override PartName="/xl/worksheets/sheet${index + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`,
     )
     .join("");
+  const workbookSheets = safeSheets
+    .map(
+      (sheet, index) =>
+        `<sheet name="${escapeXml(sheet.name)}" sheetId="${index + 1}" r:id="rId${index + 1}"/>`,
+    )
+    .join("");
+  const workbookRelationships = safeSheets
+    .map(
+      (_, index) =>
+        `<Relationship Id="rId${index + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${index + 1}.xml"/>`,
+    )
+    .join("");
+  const worksheetFiles = safeSheets.map((sheet, sheetIndex) => {
+    const columnCount = Math.max(1, ...sheet.rows.map((row) => row.length));
+    const columnDefinitions = Array.from(
+      { length: columnCount },
+      (_, index) =>
+        `<col min="${index + 1}" max="${index + 1}" width="24" customWidth="1"/>`,
+    ).join("");
+    const sheetRows = sheet.rows
+      .map(
+        (row, rowIndex) =>
+          `<row r="${rowIndex + 1}">${row
+            .map(
+              (value, columnIndex) =>
+                `<c r="${columnName(columnIndex)}${rowIndex + 1}" t="inlineStr"><is><t xml:space="preserve">${escapeXml(value)}</t></is></c>`,
+            )
+            .join("")}</row>`,
+      )
+      .join("");
+
+    return {
+      name: `xl/worksheets/sheet${sheetIndex + 1}.xml`,
+      content: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="${XML_NAMESPACE}"><cols>${columnDefinitions}</cols><sheetData>${sheetRows}</sheetData></worksheet>`,
+    };
+  });
 
   return createZip([
     {
       name: "[Content_Types].xml",
       content:
-        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>',
+        `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>${contentTypeSheets}</Types>`,
     },
     {
       name: "_rels/.rels",
@@ -149,16 +179,17 @@ export function createXlsxBlob(sheetName: string, rows: string[][]): Blob {
     },
     {
       name: "xl/workbook.xml",
-      content: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="${XML_NAMESPACE}" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="${escapedSheetName}" sheetId="1" r:id="rId1"/></sheets></workbook>`,
+      content: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="${XML_NAMESPACE}" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>${workbookSheets}</sheets></workbook>`,
     },
     {
       name: "xl/_rels/workbook.xml.rels",
       content:
-        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/></Relationships>',
+        `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${workbookRelationships}</Relationships>`,
     },
-    {
-      name: "xl/worksheets/sheet1.xml",
-      content: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="${XML_NAMESPACE}"><cols>${columnDefinitions}</cols><sheetData>${sheetRows}</sheetData></worksheet>`,
-    },
+    ...worksheetFiles,
   ]);
+}
+
+export function createXlsxBlob(sheetName: string, rows: string[][]): Blob {
+  return createXlsxWorkbookBlob([{ name: sheetName, rows }]);
 }

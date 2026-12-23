@@ -3,6 +3,7 @@ import type { ChangeEvent, MouseEvent } from "react";
 import { useAuth } from "../../context/AuthContext.js";
 import { useLanguage } from "../../context/LanguageContext.js";
 import { usePagination } from "../../shared/hooks/usePagination.js";
+import { useAppDataRefresh } from "../../shared/hooks/useAppDataRefresh.js";
 import { usePersistentState } from "../../shared/hooks/usePersistentState.js";
 
 export interface PayrollRow {
@@ -162,6 +163,8 @@ export const useDepartmentPayrollView = () => {
   useEffect(() => {
     void load();
   }, [load]);
+
+  useAppDataRefresh(load);
 
   const totals = useMemo(
     () =>

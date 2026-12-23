@@ -7,6 +7,7 @@ import {
   requirePermission,
   AuthenticatedRequest,
 } from "../middleware/auth.js";
+import { calculateWeeklyWorkingHours } from "../../src/utils/workingHours.js";
 
 const router = Router();
 
@@ -459,6 +460,8 @@ router.post(
 
     const qrToken = `IQRA-VERIFY-${crypto.randomBytes(6).toString("hex")}`;
 
+    const weeklyWorkingDays = Number(data.weeklyWorkingDays) || 5;
+    const workingHours = data.workingHours || "08:00 - 16:00";
     const newEmployee = db.addEmployee({
       fullName: data.fullName,
       personalEmail: data.personalEmail || "",
@@ -469,10 +472,13 @@ router.post(
       birthDate: data.birthDate || "",
       currentResidence: data.currentResidence || "",
       maritalStatus: data.maritalStatus || "Single",
-      weeklyWorkingDays: Number(data.weeklyWorkingDays) || 5,
-      weeklyWorkingHours: Number(data.weeklyWorkingHours) || 40,
+      weeklyWorkingDays,
+      weeklyWorkingHours: calculateWeeklyWorkingHours(
+        weeklyWorkingDays,
+        workingHours,
+      ),
       annualVacationLimitDays,
-      workingHours: data.workingHours || "08:00 - 16:00",
+      workingHours,
       idNumber: data.idNumber || "",
       workingStartDate:
         data.workingStartDate || new Date().toISOString().split("T")[0],
@@ -549,6 +555,23 @@ router.put(
     }
 
     const updates = req.body;
+    if (
+      updates.weeklyWorkingDays !== undefined ||
+      updates.workingHours !== undefined
+    ) {
+      const weeklyWorkingDays =
+        updates.weeklyWorkingDays !== undefined
+          ? Number(updates.weeklyWorkingDays)
+          : existingRaw.weeklyWorkingDays;
+      const workingHours =
+        updates.workingHours !== undefined
+          ? String(updates.workingHours)
+          : existingRaw.workingHours;
+      updates.weeklyWorkingHours = calculateWeeklyWorkingHours(
+        weeklyWorkingDays,
+        workingHours,
+      );
+    }
     if (
       updates.isManager !== undefined &&
       typeof updates.isManager !== "boolean"

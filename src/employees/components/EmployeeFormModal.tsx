@@ -456,13 +456,10 @@ export const EmployeeFormModal: React.FC<EmployeeFormModalProps> = ({
                 <div className="flex gap-2">
                   <input
                     type="number"
-                    min={1}
-                    max={80}
                     value={formData.weeklyWorkingHours ?? 40}
-                    data-field="weeklyWorkingHours"
-                    data-value-type="number"
-                    onChange={handleFieldChange}
-                    className="w-20 bg-slate-950 border border-slate-800 rounded px-3 py-1.5 text-slate-200 text-xs focus:outline-none focus:border-cyan-500"
+                    readOnly
+                    aria-label={t("field.weeklyWorkingHours")}
+                    className="w-20 cursor-not-allowed rounded border border-slate-800 bg-slate-900 px-3 py-1.5 text-xs text-slate-300"
                     title="Weekly hours"
                   />
                   <input

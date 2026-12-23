@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useAuth } from "../../context/AuthContext.js";
 import { useLanguage } from "../../context/LanguageContext.js";
 import { useTheme } from "../../context/ThemeContext.js";
+import { dispatchAppDataRefresh } from "../../shared/hooks/useAppDataRefresh.js";
 
 type UpdateStatus = {
   state:
@@ -102,6 +103,8 @@ export function useDesktopTitleBar() {
     });
   };
 
+  const refreshData = () => dispatchAppDataRefresh();
+
   const downloadUpdate = () => {
     electronUpdateAPI?.downloadUpdate?.().catch((error: unknown) => {
       const message =
@@ -193,6 +196,7 @@ export function useDesktopTitleBar() {
     appVersion,
     electronUpdateAvailable: Boolean(electronUpdateAPI),
     checkForUpdates,
+    refreshData,
     downloadUpdate,
     installUpdate,
     updateHeading,

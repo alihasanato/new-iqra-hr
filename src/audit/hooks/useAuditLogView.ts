@@ -5,6 +5,7 @@ import { useAuth } from "../../context/AuthContext.js";
 import { useLanguage } from "../../context/LanguageContext.js";
 import { usePagination } from "../../shared/hooks/usePagination.js";
 import { usePersistentState } from "../../shared/hooks/usePersistentState.js";
+import { useAppDataRefresh } from "../../shared/hooks/useAppDataRefresh.js";
 
 export const useAuditLogView = () => {
   const { authFetch } = useAuth();
@@ -47,6 +48,8 @@ export const useAuditLogView = () => {
       setIsLoading(false);
     }
   };
+
+  useAppDataRefresh(fetchLogs);
 
   useEffect(() => {
     fetchLogs();

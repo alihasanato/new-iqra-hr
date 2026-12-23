@@ -3,6 +3,7 @@ import type { ChangeEvent, FormEvent, MouseEvent } from "react";
 import type { CustodyAsset, Employee } from "../../types/index.js";
 import { useAuth } from "../../context/AuthContext.js";
 import { useLanguage } from "../../context/LanguageContext.js";
+import { useAppDataRefresh } from "../../shared/hooks/useAppDataRefresh.js";
 
 export function useEmployeeCustody(
   employee: Employee,
@@ -72,6 +73,8 @@ export function useEmployeeCustody(
   useEffect(() => {
     void fetchEmployeeAssets();
   }, [employee]);
+
+  useAppDataRefresh(fetchEmployeeAssets);
 
   const resetForm = () => {
     setEditingAsset(null);

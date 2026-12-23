@@ -9,6 +9,7 @@ import type {
 } from "../../types/index.js";
 import { useAuth } from "../../context/AuthContext.js";
 import { useLanguage } from "../../context/LanguageContext.js";
+import { useAppDataRefresh } from "../../shared/hooks/useAppDataRefresh.js";
 
 const makeId = () =>
   globalThis.crypto?.randomUUID?.() ??
@@ -47,6 +48,8 @@ export function useOrganizationPage() {
   useEffect(() => {
     void load();
   }, [load]);
+
+  useAppDataRefresh(load);
 
   const updateCountry = (
     countryId: string,

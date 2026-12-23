@@ -4,6 +4,7 @@ import { Employee, SalaryRecord } from "../../types/index.js";
 import { useAuth } from "../../context/AuthContext.js";
 import { useLanguage } from "../../context/LanguageContext.js";
 import { usePersistentState } from "../../shared/hooks/usePersistentState.js";
+import { useAppDataRefresh } from "../../shared/hooks/useAppDataRefresh.js";
 import { createXlsxBlob } from "../../utils/xlsx.js";
 
 type ReportKind = "new" | "departed" | "payroll" | "general";
@@ -338,6 +339,18 @@ export const useReportsPage = () => {
       setIsLoading(false);
     }
   };
+
+  useAppDataRefresh(() => {
+    authFetch("/api/employees?limit=100")
+      .then((response) => response.json())
+      .then((data) => {
+        if (Array.isArray(data.employees)) setEmployees(data.employees);
+      })
+      .catch((loadError) =>
+        console.error("Could not refresh report filters:", loadError),
+      );
+    if (activeReport) void loadReport(activeReport);
+  });
 
   const getExportRows = () => {
     if (activeReport === "general") {

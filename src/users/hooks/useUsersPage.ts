@@ -4,6 +4,7 @@ import type { Employee, OrganizationProject, Role } from "../../types/index.js";
 import { useAuth } from "../../context/AuthContext.js";
 import { useLanguage } from "../../context/LanguageContext.js";
 import { useEmployeeSearchOptions } from "../../shared/hooks/useEmployeeSearchOptions.js";
+import { useAppDataRefresh } from "../../shared/hooks/useAppDataRefresh.js";
 
 export interface ManagedUser {
   id: string;
@@ -112,6 +113,8 @@ export function useUsersPage({ employees, projects }: UseUsersPageProps) {
   useEffect(() => {
     void loadUsers();
   }, [loadUsers]);
+
+  useAppDataRefresh(loadUsers);
 
   const startCreate = () => {
     setIsFormOpen(true);
