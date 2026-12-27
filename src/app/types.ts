@@ -15,4 +15,5 @@ export type ActiveTab =
   | "employee-card"
   | "import-csv"
   | "users"
-  | "organization";
+  | "organization"
+  | "whats-new";

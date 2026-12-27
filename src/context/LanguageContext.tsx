@@ -43,6 +43,7 @@ const translations: Record<Language, Record<string, string>> = {
     "nav.verify": "التحقق من البطاقات الذكية",
     "nav.users": "إدارة المستخدمين",
     "nav.organization": "المكاتب والمشاريع",
+    "nav.whats_new": "ما الجديد؟",
     "nav.new_employee": "إضافة موظف جديد",
     "nav.verify_card": "فحص رمز QR للبطاقة",
 
@@ -421,6 +422,7 @@ const translations: Record<Language, Record<string, string>> = {
     "nav.verify": "Card Verification",
     "nav.users": "User Management",
     "nav.organization": "Offices & Projects",
+    "nav.whats_new": "What's New",
     "nav.new_employee": "New Employee",
     "nav.verify_card": "Verify Card QR",
 

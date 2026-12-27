@@ -11,6 +11,7 @@ import {
   FileText,
   Package,
   ScanQrCode,
+  Sparkles,
   UserCog,
   Users,
   type LucideIcon,
@@ -96,6 +97,7 @@ export function useNavigation({
             },
           ]
         : []),
+      { id: "whats-new", label: t("nav.whats_new"), icon: Sparkles },
     ],
     [can, t],
   );

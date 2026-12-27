@@ -98,7 +98,7 @@ export const DesktopTitleBar: React.FC = () => {
               <span>{t("app.desktop")}</span>
             </span>
             <span className="text-[10px] text-slate-500 font-mono">
-              v{"0.6.19"}
+              v{"0.7.0"}
             </span>
           </div>
           {electronUpdateAvailable && (

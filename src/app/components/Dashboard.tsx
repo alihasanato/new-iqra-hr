@@ -17,6 +17,7 @@ import { ReportsPage } from "../../reports/components/ReportsPage.js";
 import { ImportExportPage } from "../../import-export/components/ImportExportPage.js";
 import { UsersPage } from "../../users/components/UsersPage.js";
 import { OrganizationPage } from "../../organization/components/OrganizationPage.js";
+import { WhatsNewPage } from "../../updates/components/WhatsNewPage.js";
 import { ConfirmDialog } from "../../shared/components/ConfirmDialog.js";
 import { ClearanceFormModal } from "../../clearances/components/ClearanceFormModal.js";
 import { ClearancesPage } from "../../clearances/components/ClearancesPage.js";
@@ -222,6 +223,8 @@ export const Dashboard: React.FC = () => {
                   onBack={backFromVerification}
                 />
               )}
+
+              {activeTab === "whats-new" && <WhatsNewPage />}
             </>
           )}
         </main>
