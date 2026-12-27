@@ -44,6 +44,10 @@ const ROLE_PERMISSIONS = {
 
 type UserRole = keyof typeof ROLE_PERMISSIONS;
 
+const ALL_PERMISSIONS: Set<string> = new Set(
+  Object.values(ROLE_PERMISSIONS).flat(),
+);
+
 function isUserRole(role: unknown): role is UserRole {
   return typeof role === "string" && Object.hasOwn(ROLE_PERMISSIONS, role);
 }
@@ -178,6 +182,7 @@ router.post(
       password,
       role: requestedRole,
       department,
+      permissions: requestedPermissions,
     } = req.body ?? {};
     const employeeId =
       typeof rawEmployeeId === "string" ? rawEmployeeId.trim() : "";
@@ -203,6 +208,14 @@ router.post(
         (typeof department !== "string" ||
           !department.trim() ||
           department.trim().length > 120)) ||
+      (requestedPermissions !== undefined &&
+        (!Array.isArray(requestedPermissions) ||
+          requestedPermissions.some(
+            (permission: unknown) =>
+              typeof permission !== "string" ||
+              !ALL_PERMISSIONS.has(permission),
+          ) ||
+          new Set(requestedPermissions).size !== requestedPermissions.length)) ||
       (department !== undefined &&
         (typeof department !== "string" || department.trim().length > 120))
     ) {
@@ -228,7 +241,10 @@ router.post(
       employeeId,
       passwordHash: bcrypt.hashSync(password, 10),
       role: requestedRole,
-      permissions: [...ROLE_PERMISSIONS[requestedRole]],
+      permissions:
+        requestedPermissions === undefined
+          ? [...ROLE_PERMISSIONS[requestedRole]]
+          : [...new Set(requestedPermissions as string[])],
       department:
         requestedRole === "department_manager" ? department.trim() : undefined,
       isActive: true,
@@ -268,6 +284,7 @@ router.patch(
       role: requestedRole,
       isActive,
       department,
+      permissions: requestedPermissions,
     } = req.body ?? {};
     const role = isUserRole(requestedRole) ? requestedRole : undefined;
     const resultingRole = role ?? user.role;
@@ -286,6 +303,14 @@ router.patch(
           password.length < 10 ||
           password.length > 128)) ||
       (requestedRole !== undefined && !isUserRole(requestedRole)) ||
+      (requestedPermissions !== undefined &&
+        (!Array.isArray(requestedPermissions) ||
+          requestedPermissions.some(
+            (permission: unknown) =>
+              typeof permission !== "string" ||
+              !ALL_PERMISSIONS.has(permission),
+          ) ||
+          new Set(requestedPermissions).size !== requestedPermissions.length)) ||
       (rawEmployeeId !== undefined &&
         (typeof rawEmployeeId !== "string" ||
           !employeeId ||
@@ -307,6 +332,7 @@ router.patch(
             "role",
             "isActive",
             "department",
+            "permissions",
           ].includes(key),
       )
     ) {
@@ -360,7 +386,12 @@ router.patch(
       updates.passwordHash = bcrypt.hashSync(password, 10);
     if (role !== undefined) {
       updates.role = role;
-      updates.permissions = [...ROLE_PERMISSIONS[role]];
+      updates.permissions =
+        requestedPermissions === undefined
+          ? [...ROLE_PERMISSIONS[role]]
+          : [...new Set(requestedPermissions as string[])];
+    } else if (requestedPermissions !== undefined) {
+      updates.permissions = [...new Set(requestedPermissions as string[])];
     }
     if (department !== undefined || role === "department_manager") {
       updates.department =

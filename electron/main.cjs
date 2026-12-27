@@ -1,13 +1,77 @@
 // Electron main process for IQRA HR Desktop Application
-const { app, BrowserWindow, dialog, ipcMain, Menu } = require("electron");
+const {
+  app,
+  BrowserWindow,
+  dialog,
+  ipcMain,
+  Menu,
+  safeStorage,
+} = require("electron");
 const { autoUpdater } = require("electron-updater");
 const fs = require("fs");
 const path = require("path");
 const net = require("net");
+const crypto = require("crypto");
 
 let mainWindow;
 let appUrl;
 let updateStatus = { state: "idle" };
+let setupWindow;
+
+function getConfigPath() {
+  return path.join(app.getPath("userData"), "iqra-config.enc");
+}
+
+function getLegacyConfigPath() {
+  return path.join(app.getPath("userData"), ".env");
+}
+
+function getStoredConfig() {
+  const configPath = getConfigPath();
+  if (fs.existsSync(configPath)) {
+    if (!safeStorage.isEncryptionAvailable()) {
+      throw new Error(
+        "Encrypted configuration is not available on this Windows session.",
+      );
+    }
+    const encrypted = fs.readFileSync(configPath);
+    const decrypted = safeStorage.decryptString(encrypted);
+    return JSON.parse(decrypted);
+  }
+
+  const legacyPath = getLegacyConfigPath();
+  if (fs.existsSync(legacyPath)) {
+    require("dotenv").config({ path: legacyPath, override: true });
+    const config = {
+      MONGODB_URI: process.env.MONGODB_URI?.trim() || "",
+      MONGODB_DB_NAME: process.env.MONGODB_DB_NAME?.trim() || "iqra-hr",
+      INITIAL_ADMIN_PASSWORD:
+        process.env.INITIAL_ADMIN_PASSWORD?.trim() || "",
+      JWT_SECRET: process.env.JWT_SECRET?.trim() || "",
+      ENCRYPTION_KEY: process.env.ENCRYPTION_KEY?.trim() || "",
+    };
+    if (config.MONGODB_URI) {
+      saveStoredConfig(config);
+      fs.unlinkSync(legacyPath);
+    }
+    return config;
+  }
+
+  return null;
+}
+
+function saveStoredConfig(config) {
+  if (!safeStorage.isEncryptionAvailable()) {
+    throw new Error(
+      "Windows encrypted storage is not available. Run the app on a supported Windows account.",
+    );
+  }
+  const encrypted = safeStorage.encryptString(JSON.stringify(config));
+  fs.writeFileSync(getConfigPath(), encrypted, { mode: 0o600 });
+  try {
+    fs.unlinkSync(getLegacyConfigPath());
+  } catch (_) {}
+}
 
 autoUpdater.autoDownload = false;
 autoUpdater.autoInstallOnAppQuit = true;
@@ -70,6 +134,62 @@ ipcMain.handle("app-update-install", () => {
   autoUpdater.quitAndInstall();
 });
 
+ipcMain.handle("setup-get-config", () => {
+  try {
+    const config = getStoredConfig();
+    return {
+      dbName: config?.MONGODB_DB_NAME || "iqra-hr",
+      encryptedStorageAvailable: safeStorage.isEncryptionAvailable(),
+    };
+  } catch (error) {
+    return {
+      dbName: "iqra-hr",
+      encryptedStorageAvailable: safeStorage.isEncryptionAvailable(),
+      error: error instanceof Error ? error.message : String(error),
+    };
+  }
+});
+
+ipcMain.handle("setup-save-config", async (_event, values) => {
+  const mongodbUri =
+    typeof values?.mongodbUri === "string" ? values.mongodbUri.trim() : "";
+  const dbName =
+    typeof values?.dbName === "string" && values.dbName.trim()
+      ? values.dbName.trim()
+      : "iqra-hr";
+  const initialPassword =
+    typeof values?.initialPassword === "string"
+      ? values.initialPassword.trim()
+      : "";
+
+  if (!mongodbUri.startsWith("mongodb://") && !mongodbUri.startsWith("mongodb+srv://")) {
+    throw new Error("Enter a valid MongoDB connection URI.");
+  }
+  if (initialPassword && initialPassword.length < 12) {
+    throw new Error(
+      "The initial administrator password must contain at least 12 characters.",
+    );
+  }
+
+  const existing = getStoredConfig();
+  saveStoredConfig({
+    MONGODB_URI: mongodbUri,
+    MONGODB_DB_NAME: dbName,
+    INITIAL_ADMIN_PASSWORD: initialPassword,
+    JWT_SECRET: existing?.JWT_SECRET || crypto.randomBytes(32).toString("hex"),
+    ENCRYPTION_KEY:
+      existing?.ENCRYPTION_KEY || crypto.randomBytes(32).toString("hex"),
+  });
+
+  const url = await startBackend();
+  appUrl = url;
+  if (setupWindow && !setupWindow.isDestroyed()) {
+    setupWindow.close();
+  }
+  createWindow(url);
+  return { success: true };
+});
+
 function getAvailablePort() {
   return new Promise((resolve, reject) => {
     const probe = net.createServer();
@@ -103,32 +223,72 @@ function getStartupErrorMessage(error, configPath) {
     message.includes("querySrv");
 
   if (isSrvLookupError) {
-    return `${message}\n\nThe app loaded MONGODB_URI, but this computer could not resolve the MongoDB Atlas DNS record. Check that the hostname in this file matches the connection string in Atlas:\n${configPath}\n\nIf the hostname is correct, try another network or DNS resolver, or use the standard (mongodb://) connection string from Atlas instead of the SRV (mongodb+srv://) string. This error occurs before MongoDB checks the username or password.`;
+    return `${message}\n\nThe app loaded MONGODB_URI, but this computer could not resolve the MongoDB Atlas DNS record. Verify the hostname in the MongoDB URI and try another network or DNS resolver, or use the standard mongodb:// connection string instead of mongodb+srv://. This error occurs before MongoDB checks the username or password.`;
   }
 
   if (message.includes("INITIAL_ADMIN_PASSWORD")) {
-    return `${message}\n\nAdd INITIAL_ADMIN_PASSWORD to:\n${configPath}`;
+    return `${message}\n\nEnter an Initial administrator password in setup when creating an empty database.`;
   }
 
   return message;
 }
 
-async function startBackend() {
-  const configPath = path.join(app.getPath("userData"), ".env");
-  require("dotenv").config({ path: configPath });
-
-  if (!process.env.MONGODB_URI || !process.env.MONGODB_URI.trim()) {
-    if (!fs.existsSync(configPath)) {
-      fs.writeFileSync(
-        configPath,
-        "MONGODB_URI=\nMONGODB_DB_NAME=iqra_hr\nINITIAL_ADMIN_PASSWORD=\n",
-        { flag: "wx" },
-      );
+function createSetupWindow(errorMessage = "") {
+  Menu.setApplicationMenu(null);
+  setupWindow = new BrowserWindow({
+    width: 620,
+    height: 760,
+    minWidth: 560,
+    minHeight: 680,
+    resizable: false,
+    title: "IQRA HR Portal - First-time setup",
+    icon: app.isPackaged
+      ? path.join(process.resourcesPath, "logo.ico")
+      : path.join(__dirname, "..", "src", "images", "logo.ico"),
+    backgroundColor: "#0F172A",
+    frame: false,
+    webPreferences: {
+      preload: path.join(__dirname, "preload.cjs"),
+      nodeIntegration: false,
+      contextIsolation: true,
+      sandbox: true,
+    },
+  });
+  setupWindow.loadFile(path.join(__dirname, "setup.html"));
+  setupWindow.webContents.once("did-finish-load", () => {
+    if (errorMessage) {
+      setupWindow.webContents.send("setup-startup-error", errorMessage);
     }
+  });
+  setupWindow.on("closed", () => {
+    setupWindow = null;
+  });
+}
 
-    throw new Error(
-      `MongoDB is not configured. Edit this file, then restart the app:\n${configPath}\n\nSet MONGODB_URI and MONGODB_DB_NAME. Set INITIAL_ADMIN_PASSWORD only when creating a new database.`,
-    );
+async function startBackend() {
+  const config = getStoredConfig();
+  if (!config?.MONGODB_URI?.trim()) {
+    throw new Error("SETUP_REQUIRED");
+  }
+
+  process.env.MONGODB_URI = config.MONGODB_URI.trim();
+  process.env.MONGODB_DB_NAME =
+    config.MONGODB_DB_NAME?.trim() || "iqra-hr";
+  process.env.INITIAL_ADMIN_PASSWORD =
+    config.INITIAL_ADMIN_PASSWORD?.trim() || "";
+  const jwtSecret =
+    config.JWT_SECRET?.trim() || crypto.randomBytes(32).toString("hex");
+  const encryptionKey =
+    config.ENCRYPTION_KEY?.trim() ||
+    crypto.randomBytes(32).toString("hex");
+  process.env.JWT_SECRET = jwtSecret;
+  process.env.ENCRYPTION_KEY = encryptionKey;
+  if (!config.JWT_SECRET || !config.ENCRYPTION_KEY) {
+    saveStoredConfig({
+      ...config,
+      JWT_SECRET: jwtSecret,
+      ENCRYPTION_KEY: encryptionKey,
+    });
   }
 
   const port = String(await getAvailablePort());
@@ -211,6 +371,7 @@ ipcMain.on("window-maximize", () => {
 
 ipcMain.on("window-close", () => {
   if (mainWindow) mainWindow.close();
+  if (setupWindow) setupWindow.close();
 });
 
 ipcMain.handle("print-to-pdf", async (_event, options) => {
@@ -263,10 +424,14 @@ app.whenReady().then(() => {
     })
     .catch((error) => {
       console.error("Failed to start IQRA HR:", error);
-      const configPath = path.join(app.getPath("userData"), ".env");
-      const detail = getStartupErrorMessage(error, configPath);
-      dialog.showErrorBox("Unable to start IQRA HR", detail);
-      app.quit();
+      const detail =
+        error instanceof Error && error.message === "SETUP_REQUIRED"
+          ? ""
+          : getStartupErrorMessage(
+              error,
+              getLegacyConfigPath(),
+            );
+      createSetupWindow(detail);
     });
 
   app.on("activate", () => {

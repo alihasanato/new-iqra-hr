@@ -4,6 +4,8 @@ import {
   authenticate,
   requirePermission,
   AuthenticatedRequest,
+  filterByAccessibleEmployees,
+  canAccessEmployee,
 } from "../middleware/auth.js";
 
 const router = Router();
@@ -11,7 +13,7 @@ const router = Router();
 // GET /api/attendance
 router.get("/", authenticate, (req: AuthenticatedRequest, res) => {
   const { employeeId, date } = req.query;
-  let records = db.getAttendance();
+  let records = filterByAccessibleEmployees(req, db.getAttendance());
 
   if (employeeId && typeof employeeId === "string") {
     records = records.filter((r) => r.employeeId === employeeId);
@@ -42,6 +44,10 @@ router.post(
     const employee = db.getRawEmployeeById(employeeId);
     if (!employee) {
       res.status(404).json({ error: "Employee not found" });
+      return;
+    }
+    if (!canAccessEmployee(req, employeeId)) {
+      res.status(403).json({ error: "This employee is outside your scope." });
       return;
     }
 

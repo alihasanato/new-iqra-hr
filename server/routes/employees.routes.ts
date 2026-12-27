@@ -6,6 +6,8 @@ import {
   authenticate,
   requirePermission,
   AuthenticatedRequest,
+  getAccessibleEmployeeIds,
+  canAccessEmployee,
 } from "../middleware/auth.js";
 import { calculateWeeklyWorkingHours } from "../../src/utils/workingHours.js";
 import {
@@ -161,6 +163,10 @@ router.get("/", authenticate, (req: AuthenticatedRequest, res) => {
   }
 
   let employees = db.getEmployees({ decryptSensitive: allowSensitive });
+  const accessibleIds = getAccessibleEmployeeIds(req);
+  if (accessibleIds) {
+    employees = employees.filter((employee) => accessibleIds.has(employee.id));
+  }
 
   if (search && typeof search === "string") {
     const q = search.toLowerCase();
@@ -220,9 +226,11 @@ router.get(
       return;
     }
     const allowSensitive = canViewSensitive(req);
+    const accessibleIds = getAccessibleEmployeeIds(req);
     const newEmployees = db
       .getEmployees({ decryptSensitive: allowSensitive })
       .filter((employee) => {
+        if (accessibleIds && !accessibleIds.has(employee.id)) return false;
         const registered = (
           employee.createdAt ||
           employee.workingStartDate ||
@@ -233,6 +241,7 @@ router.get(
     const departedEmployees = db
       .getDepartedEmployees({ decryptSensitive: allowSensitive })
       .filter((employee) => {
+        if (accessibleIds && !accessibleIds.has(employee.id)) return false;
         const departed = employee.departureDate || "";
         return departed >= from && departed <= to;
       });
@@ -269,6 +278,12 @@ router.get(
     const cities = splitFilter(req.query.cities);
 
     let employees = db.getEmployees({ decryptSensitive: false });
+    const accessibleIds = getAccessibleEmployeeIds(req);
+    if (accessibleIds) {
+      employees = employees.filter((employee) =>
+        accessibleIds.has(employee.id),
+      );
+    }
     if (employeeIds.length) {
       employees = employees.filter((employee) =>
         employeeIds.includes(employee.id),
@@ -402,6 +417,10 @@ router.patch(
     const date = req.body?.departureDate;
     if (!employee) {
       res.status(404).json({ error: "Employee not found." });
+      return;
+    }
+    if (!canAccessEmployee(req, employee.id)) {
+      res.status(403).json({ error: "This employee is outside your scope." });
       return;
     }
     if (
@@ -693,6 +712,10 @@ router.put(
       res.status(404).json({ error: "Employee not found" });
       return;
     }
+    if (!canAccessEmployee(req, id)) {
+      res.status(403).json({ error: "This employee is outside your scope." });
+      return;
+    }
 
     const updates = req.body;
     let managedProjectAssignments: string[] | undefined;
@@ -863,6 +886,10 @@ router.delete(
 
     if (!existing) {
       res.status(404).json({ error: "Employee not found" });
+      return;
+    }
+    if (!canAccessEmployee(req, id)) {
+      res.status(403).json({ error: "This employee is outside your scope." });
       return;
     }
 

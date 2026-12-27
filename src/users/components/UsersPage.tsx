@@ -12,6 +12,7 @@ import {
 import type { Employee, OrganizationProject, Role } from "../../types/index.js";
 import { SearchableSelect } from "../../shared/components/SearchableSelect.js";
 import { useUsersPage } from "../hooks/useUsersPage.js";
+import { PERMISSION_OPTIONS } from "../../utils/rolePermissions.js";
 
 const roleNames: Record<Role, { en: string; ar: string }> = {
   super_admin: { en: "Super administrator", ar: "مدير عام" },
@@ -53,6 +54,7 @@ export const UsersPage: React.FC<UsersPageProps> = ({
     handleFormFieldChange,
     handleEmployeeSelection,
     handleDepartmentSelection,
+    handlePermissionToggle,
     handleCancelForm,
     handleEditClick,
     handleToggleClick,
@@ -218,6 +220,27 @@ export const UsersPage: React.FC<UsersPageProps> = ({
                 />
               </label>
             )}
+            <div className="sm:col-span-2">
+              <div className="mb-2 text-xs font-semibold">
+                {isArabic ? "صلاحيات إضافية قابلة للتخصيص" : "Custom permissions"}
+              </div>
+              <div className="grid gap-2 sm:grid-cols-2">
+                {PERMISSION_OPTIONS.map(([permission, arLabel, enLabel]) => (
+                  <label
+                    key={permission}
+                    className="flex cursor-pointer items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-xs dark:border-slate-700"
+                  >
+                    <input
+                      type="checkbox"
+                      checked={form.permissions.includes(permission)}
+                      onChange={() => handlePermissionToggle(permission)}
+                      className="accent-cyan-500"
+                    />
+                    {isArabic ? arLabel : enLabel}
+                  </label>
+                ))}
+              </div>
+            </div>
             <label className="space-y-1.5 text-xs font-semibold">
               {isArabic
                 ? editingUser

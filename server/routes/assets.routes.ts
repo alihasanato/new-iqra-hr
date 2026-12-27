@@ -4,6 +4,8 @@ import {
   authenticate,
   requirePermission,
   AuthenticatedRequest,
+  filterByAccessibleEmployees,
+  canAccessEmployee,
 } from "../middleware/auth.js";
 
 const router = Router();
@@ -12,13 +14,13 @@ const router = Router();
 router.get("/", authenticate, (req: AuthenticatedRequest, res) => {
   const { employeeId, search, category, brand, status } = req.query;
 
-  const assets = db.getAssets({
+  const assets = filterByAccessibleEmployees(req, db.getAssets({
     employeeId: typeof employeeId === "string" ? employeeId : undefined,
     search: typeof search === "string" ? search : undefined,
     category: typeof category === "string" ? category : undefined,
     brand: typeof brand === "string" ? brand : undefined,
     status: typeof status === "string" ? status : undefined,
-  });
+  }));
 
   res.json({
     assets,
@@ -61,10 +63,14 @@ router.post("/meta/brands", authenticate, (req, res) => {
 });
 
 // GET /api/assets/:id - Single asset
-router.get("/:id", authenticate, (req, res) => {
+router.get("/:id", authenticate, (req: AuthenticatedRequest, res) => {
   const asset = db.getAssetById(req.params.id);
   if (!asset) {
     res.status(404).json({ error: "Custody asset not found" });
+    return;
+  }
+  if (!canAccessEmployee(req, asset.employeeId)) {
+    res.status(403).json({ error: "This asset is outside your employee scope." });
     return;
   }
   res.json({ asset });
@@ -106,6 +112,10 @@ router.post(
     const employee = db.getRawEmployeeById(employeeId);
     if (!employee) {
       res.status(404).json({ error: "Specified employee does not exist." });
+      return;
+    }
+    if (!canAccessEmployee(req, employeeId)) {
+      res.status(403).json({ error: "This employee is outside your scope." });
       return;
     }
 
@@ -176,6 +186,10 @@ router.put(
       res.status(404).json({ error: "Asset not found" });
       return;
     }
+    if (!canAccessEmployee(req, existing.employeeId)) {
+      res.status(403).json({ error: "This asset is outside your employee scope." });
+      return;
+    }
 
     const updates = req.body;
 
@@ -198,6 +212,10 @@ router.put(
     if (updates.employeeId && updates.employeeId !== existing.employeeId) {
       const newEmp = db.getRawEmployeeById(updates.employeeId);
       if (newEmp) {
+        if (!canAccessEmployee(req, updates.employeeId)) {
+          res.status(403).json({ error: "The target employee is outside your scope." });
+          return;
+        }
         updates.employeeName = newEmp.fullName;
       }
     }
@@ -246,6 +264,10 @@ router.delete(
     const existing = db.getAssetById(id);
     if (!existing) {
       res.status(404).json({ error: "Asset not found" });
+      return;
+    }
+    if (!canAccessEmployee(req, existing.employeeId)) {
+      res.status(403).json({ error: "This asset is outside your employee scope." });
       return;
     }
 

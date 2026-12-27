@@ -10,6 +10,95 @@ export interface AuthenticatedRequest extends Request {
   user?: User;
 }
 
+const unrestrictedRoles = new Set([
+  "super_admin",
+  "hr_manager",
+  "payroll_officer",
+  "auditor",
+]);
+
+export function hasRestrictedEmployeeScope(
+  req: AuthenticatedRequest,
+): boolean {
+  return !!req.user && !unrestrictedRoles.has(req.user.role);
+}
+
+export function getAccessibleEmployeeIds(
+  req: AuthenticatedRequest,
+): Set<string> | null {
+  if (!req.user) return new Set();
+  if (!hasRestrictedEmployeeScope(req)) return null;
+
+  const ids = new Set<string>();
+  if (req.user.employeeId) ids.add(req.user.employeeId);
+
+  if (req.user.department) {
+    const department = req.user.department.trim().toLocaleLowerCase();
+    for (const employee of db.getEmployees()) {
+      if (
+        employee.section.trim().toLocaleLowerCase() === department ||
+        employee.officeProject.trim().toLocaleLowerCase() === department
+      ) {
+        ids.add(employee.id);
+      }
+    }
+  }
+
+  if (req.user.employeeId) {
+    const containsSubProject = (
+      subProjects: any[] = [],
+      subProjectId: string,
+    ): boolean =>
+      subProjects.some(
+        (subProject) =>
+          subProject.id === subProjectId ||
+          containsSubProject(subProject.children ?? [], subProjectId),
+      );
+
+    for (const project of db.getProjects()) {
+      if (project.mainManagerId === req.user.employeeId) {
+        for (const employee of db.getEmployees()) {
+          if (employee.projectId === project.id) ids.add(employee.id);
+        }
+      }
+      for (const subProject of project.subProjects ?? []) {
+        const visit = (item: any) => {
+          if (item.managerId !== req.user?.employeeId) return;
+          for (const employee of db.getEmployees()) {
+            if (
+              employee.projectId === project.id &&
+              (employee.subProjectId === item.id ||
+                containsSubProject(item.children ?? [], employee.subProjectId ?? ""))
+            ) {
+              ids.add(employee.id);
+            }
+          }
+          for (const child of item.children ?? []) visit(child);
+        };
+        visit(subProject);
+      }
+    }
+  }
+
+  return ids;
+}
+
+export function canAccessEmployee(
+  req: AuthenticatedRequest,
+  employeeId: string,
+): boolean {
+  const ids = getAccessibleEmployeeIds(req);
+  return ids === null || ids.has(employeeId);
+}
+
+export function filterByAccessibleEmployees<T extends { employeeId: string }>(
+  req: AuthenticatedRequest,
+  items: T[],
+): T[] {
+  const ids = getAccessibleEmployeeIds(req);
+  return ids === null ? items : items.filter((item) => ids.has(item.employeeId));
+}
+
 export function generateToken(user: User): string {
   return jwt.sign(
     {

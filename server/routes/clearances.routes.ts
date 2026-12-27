@@ -4,6 +4,8 @@ import {
   authenticate,
   requirePermission,
   type AuthenticatedRequest,
+  canAccessEmployee,
+  getAccessibleEmployeeIds,
 } from "../middleware/auth.js";
 import type {
   ClearanceApprovalRole,
@@ -69,10 +71,15 @@ router.get(
   "/options",
   authenticate,
   requirePermission("employees:write"),
-  (_req, res) => {
+  (req: AuthenticatedRequest, res) => {
+    const accessibleIds = getAccessibleEmployeeIds(req);
     const activeEmployees = db
       .getEmployees()
-      .filter((employee) => employee.status !== "Terminated")
+      .filter(
+        (employee) =>
+          employee.status !== "Terminated" &&
+          (!accessibleIds || accessibleIds.has(employee.id)),
+      )
       .map((employee) => ({
         id: employee.id,
         fullName: employee.fullName,
@@ -95,7 +102,13 @@ router.get(
 );
 
 router.get("/", authenticate, (req: AuthenticatedRequest, res) => {
-  const forms = db.getClearanceForms().filter((form) => isApprover(req, form));
+  const forms = db
+    .getClearanceForms()
+    .filter(
+      (form) =>
+        isApprover(req, form) &&
+        canAccessEmployee(req, form.employeeId),
+    );
   res.json({ forms });
 });
 
@@ -111,6 +124,10 @@ router.post(
         : undefined;
     if (!employee || employee.status === "Terminated") {
       res.status(400).json({ error: "Select an active employee." });
+      return;
+    }
+    if (!canAccessEmployee(req, employee.id)) {
+      res.status(403).json({ error: "This employee is outside your scope." });
       return;
     }
 

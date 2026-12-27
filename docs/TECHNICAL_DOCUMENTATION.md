@@ -247,9 +247,10 @@ using the built-in fallback unless a key migration is being performed.
 ## 9. Environment configuration
 
 Copy `.env.example` to `.env` for direct server development. Never commit `.env`
-or share its contents. Packaged Electron builds instead use a `.env` file in
-Electron's per-user application data folder; the app creates a template and
-shows the path if MongoDB is not configured.
+or share its contents. Packaged Electron builds instead show a first-time setup
+screen and store the configuration in `iqra-config.enc` in Electron's per-user
+application data folder. The file is encrypted with Windows `safeStorage`.
+Legacy plaintext `.env` configuration is migrated once and removed.
 
 | Variable | Required/behavior |
 | --- | --- |
@@ -298,8 +299,9 @@ There is no dedicated test script in `package.json`.
 
 `electron-builder` packages the `app-build/` frontend, bundled server, Electron
 files, and `package.json` into a Windows NSIS installer under `release/`.
-Packaged startup reads the per-user `.env`, starts Express on a dynamically
-selected loopback port, and opens the desktop window.
+Packaged startup reads the encrypted per-user configuration, starts Express on
+a dynamically selected loopback port, and opens the desktop window. If no
+configuration exists, setup is displayed before the application window.
 
 For a release:
 

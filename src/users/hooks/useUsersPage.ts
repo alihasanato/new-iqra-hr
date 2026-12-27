@@ -5,6 +5,7 @@ import { useAuth } from "../../context/AuthContext.js";
 import { useLanguage } from "../../context/LanguageContext.js";
 import { useEmployeeSearchOptions } from "../../shared/hooks/useEmployeeSearchOptions.js";
 import { useAppDataRefresh } from "../../shared/hooks/useAppDataRefresh.js";
+import { ROLE_PERMISSIONS } from "../../utils/rolePermissions.js";
 
 export interface ManagedUser {
   id: string;
@@ -14,6 +15,7 @@ export interface ManagedUser {
   employeeId?: string;
   role: Role;
   department?: string;
+  permissions: string[];
   isActive: boolean;
   lastLogin?: string;
   createdAt: string;
@@ -27,6 +29,7 @@ export interface UserForm {
   password: string;
   role: Role;
   department: string;
+  permissions: string[];
 }
 
 export const emptyForm: UserForm = {
@@ -37,6 +40,7 @@ export const emptyForm: UserForm = {
   password: "",
   role: "hr_manager",
   department: "",
+  permissions: ROLE_PERMISSIONS.hr_manager,
 };
 
 interface UseUsersPageProps {
@@ -135,6 +139,7 @@ export function useUsersPage({ employees, projects }: UseUsersPageProps) {
       password: "",
       role: account.role,
       department: account.department ?? "",
+      permissions: account.permissions ?? ROLE_PERMISSIONS[account.role],
     });
     setError("");
     setNotice("");
@@ -162,10 +167,11 @@ export function useUsersPage({ employees, projects }: UseUsersPageProps) {
     setError("");
     setNotice("");
     try {
-      const body: Record<string, string> = {
+      const body: Record<string, unknown> = {
         email: form.email.trim(),
         fullName: form.fullName.trim(),
         role: form.role,
+        permissions: form.permissions,
         ...(form.employeeId ? { employeeId: form.employeeId } : {}),
         ...(form.role === "department_manager"
           ? { department: form.department.trim() }
@@ -249,7 +255,12 @@ export function useUsersPage({ employees, projects }: UseUsersPageProps) {
     ) {
       setForm((current) => ({ ...current, [field]: value }));
     } else if (field === "role") {
-      setForm((current) => ({ ...current, role: value as Role }));
+      const role = value as Role;
+      setForm((current) => ({
+        ...current,
+        role,
+        permissions: [...ROLE_PERMISSIONS[role]],
+      }));
     }
   };
 
@@ -259,6 +270,15 @@ export function useUsersPage({ employees, projects }: UseUsersPageProps) {
 
   const handleDepartmentSelection = (department: string) => {
     setForm((current) => ({ ...current, department }));
+  };
+
+  const handlePermissionToggle = (permission: string) => {
+    setForm((current) => ({
+      ...current,
+      permissions: current.permissions.includes(permission)
+        ? current.permissions.filter((item) => item !== permission)
+        : [...current.permissions, permission],
+    }));
   };
 
   const handleCancelForm = () => {
@@ -309,6 +329,7 @@ export function useUsersPage({ employees, projects }: UseUsersPageProps) {
     handleFormFieldChange,
     handleEmployeeSelection,
     handleDepartmentSelection,
+    handlePermissionToggle,
     handleCancelForm,
     handleEditClick,
     handleToggleClick,

@@ -4,6 +4,8 @@ import {
   authenticate,
   requirePermission,
   AuthenticatedRequest,
+  filterByAccessibleEmployees,
+  canAccessEmployee,
 } from "../middleware/auth.js";
 
 const router = Router();
@@ -64,8 +66,10 @@ router.get(
   "/",
   authenticate,
   requirePermission("attendance:manage"),
-  (_req, res) => {
-    res.json({ requests: db.getVacationRequests() });
+  (req: AuthenticatedRequest, res) => {
+    res.json({
+      requests: filterByAccessibleEmployees(req, db.getVacationRequests()),
+    });
   },
 );
 
@@ -86,6 +90,10 @@ router.put(
     const existingEmployee = db.getRawEmployeeById(req.params.employeeId);
     if (!existingEmployee) {
       res.status(404).json({ error: "Employee not found." });
+      return;
+    }
+    if (!canAccessEmployee(req, existingEmployee.id)) {
+      res.status(403).json({ error: "This employee is outside your scope." });
       return;
     }
     const usageByYear = db
@@ -176,6 +184,10 @@ router.post(
       res.status(404).json({ error: "Employee not found." });
       return;
     }
+    if (!canAccessEmployee(req, employee.id)) {
+      res.status(403).json({ error: "This employee is outside your scope." });
+      return;
+    }
     const normalizedEmployeeId = employeeId.trim();
     if (overlapsExisting(normalizedEmployeeId, startDate, endDate)) {
       res
@@ -253,6 +265,10 @@ router.patch(
       .find((record) => record.id === req.params.id);
     if (!request) {
       res.status(404).json({ error: "Vacation request not found." });
+      return;
+    }
+    if (!canAccessEmployee(req, request.employeeId)) {
+      res.status(403).json({ error: "This request is outside your employee scope." });
       return;
     }
     if (request.status !== "Pending") {

@@ -10,6 +10,8 @@ The application is backed by MongoDB. It has no local database or offline mode:
 the server must be able to connect to MongoDB at startup and for normal
 operation.
 
+A summary of the new updates for users is available at: [Changelog](CHANGELOG.md).
+
 ## What the application includes
 
 - **Employee directory and records:** create, search, filter, update, and
@@ -104,11 +106,11 @@ npm run electron:build
 ```
 
 Build output is written to `release/`. The packaged app starts its bundled
-server on a local port and reads its MongoDB settings from a `.env` file in
-Electron's per-user application data folder. On first launch, it creates a
-configuration template and displays the exact path. Edit the file and restart
-the app. Each computer needs its own MongoDB connection configuration and
-network access to the database.
+server on a local port. On first launch, it displays a setup screen for MongoDB
+settings instead of a technical startup error. Database settings are encrypted
+with Windows encrypted application storage and remain outside the application
+installation folder. Packaged installations do not create a plaintext `.env`
+file. Existing legacy `.env` files are migrated to encrypted storage and removed.
 
 The desktop app checks the public GitHub Releases page for stable updates on
 startup. Users can also choose **Check for updates** in the title bar. The
@@ -130,17 +132,17 @@ encryption keys between releases.
 
 ## Project scripts
 
-| Command | Purpose |
-| --- | --- |
-| `npm run dev` | Start Express with Vite development middleware. |
-| `npm run build` | Build the frontend into `dist/`. |
-| `npm run start` | Start Express in production mode and serve the frontend build. |
-| `npm run preview` | Preview the Vite frontend build. |
-| `npm run lint` | Run TypeScript with `tsc --noEmit`. |
-| `npm run electron:dev` | Launch Electron against the local development server. |
-| `npm run electron:prepare` | Build frontend assets and bundle the server for Electron. |
-| `npm run electron:build` | Build the Windows installer without publishing. |
-| `npm run electron:publish` | Build and publish the Windows installer and update metadata. |
+| Command                    | Purpose                                                        |
+| -------------------------- | -------------------------------------------------------------- |
+| `npm run dev`              | Start Express with Vite development middleware.                |
+| `npm run build`            | Build the frontend into `dist/`.                               |
+| `npm run start`            | Start Express in production mode and serve the frontend build. |
+| `npm run preview`          | Preview the Vite frontend build.                               |
+| `npm run lint`             | Run TypeScript with `tsc --noEmit`.                            |
+| `npm run electron:dev`     | Launch Electron against the local development server.          |
+| `npm run electron:prepare` | Build frontend assets and bundle the server for Electron.      |
+| `npm run electron:build`   | Build the Windows installer without publishing.                |
+| `npm run electron:publish` | Build and publish the Windows installer and update metadata.   |
 
 ## Operational and security notes
 

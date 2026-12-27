@@ -4,6 +4,7 @@ import {
   authenticate,
   requirePermission,
   AuthenticatedRequest,
+  getAccessibleEmployeeIds,
 } from "../middleware/auth.js";
 import { generateAuditHash } from "../services/crypto.js";
 
@@ -17,6 +18,20 @@ router.get(
   (req: AuthenticatedRequest, res) => {
     const { action, entityType, actorId, search } = req.query;
     let logs = db.getAuditLogs();
+    const accessibleIds = getAccessibleEmployeeIds(req);
+    if (accessibleIds) {
+      const names = new Set(
+        db
+          .getEmployees()
+          .filter((employee) => accessibleIds.has(employee.id))
+          .map((employee) => employee.fullName.toLocaleLowerCase()),
+      );
+      logs = logs.filter(
+        (log) =>
+          accessibleIds.has(log.entityId) ||
+          [...names].some((name) => log.details.toLocaleLowerCase().includes(name)),
+      );
+    }
 
     if (action && typeof action === "string") {
       logs = logs.filter((l) => l.action === action);

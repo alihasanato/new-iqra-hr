@@ -39,8 +39,12 @@ export function useNavigation({
   const navItems = useMemo<NavigationItem[]>(
     () => [
       { id: "employees", label: t("nav.employees"), icon: Users },
-      { id: "assets", label: t("nav.assets"), icon: Package },
-      { id: "attendance", label: t("nav.attendance"), icon: CalendarDays },
+      ...(can("assets:manage")
+        ? [{ id: "assets" as ActiveTab, label: t("nav.assets"), icon: Package }]
+        : []),
+      ...(can("attendance:manage")
+        ? [{ id: "attendance" as ActiveTab, label: t("nav.attendance"), icon: CalendarDays }]
+        : []),
       ...(can("attendance:manage")
         ? [
             {
@@ -50,7 +54,9 @@ export function useNavigation({
             },
           ]
         : []),
-      { id: "salaries", label: t("nav.salaries"), icon: Banknote },
+      ...(can("salary:read_sensitive") || can("salary:write")
+        ? [{ id: "salaries" as ActiveTab, label: t("nav.salaries"), icon: Banknote }]
+        : []),
       ...(can("employees:read")
         ? [
             {
@@ -60,11 +66,9 @@ export function useNavigation({
             },
           ]
         : []),
-      {
-        id: "clearances",
-        label: t("nav.clearances"),
-        icon: FileCheck2,
-      },
+      ...(can("employees:write")
+        ? [{ id: "clearances" as ActiveTab, label: t("nav.clearances"), icon: FileCheck2 }]
+        : []),
       ...(can("department_payroll:manage") || can("salary:write")
         ? [
             {
@@ -74,7 +78,9 @@ export function useNavigation({
             },
           ]
         : []),
-      { id: "audit", label: t("nav.audit"), icon: ClipboardList },
+      ...(can("audit:read")
+        ? [{ id: "audit" as ActiveTab, label: t("nav.audit"), icon: ClipboardList }]
+        : []),
       { id: "verify", label: t("nav.verify"), icon: ScanQrCode },
       ...(can("users:manage")
         ? [

@@ -4,6 +4,8 @@ import {
   authenticate,
   requirePermission,
   AuthenticatedRequest,
+  filterByAccessibleEmployees,
+  canAccessEmployee,
 } from "../middleware/auth.js";
 
 const router = Router();
@@ -93,6 +95,7 @@ router.get("/", authenticate, (req: AuthenticatedRequest, res) => {
   }
 
   let salaries = db.getSalaries();
+  salaries = filterByAccessibleEmployees(req, salaries);
 
   if (employeeId && typeof employeeId === "string") {
     salaries = salaries.filter((s) => s.employeeId === employeeId);
@@ -197,6 +200,10 @@ router.get("/advances", authenticate, (req: AuthenticatedRequest, res) => {
     res.status(400).json({
       error: "employeeId and a valid payPeriod (YYYY-MM) are required.",
     });
+    return;
+  }
+  if (!canAccessEmployee(req, employeeId)) {
+    res.status(403).json({ error: "This employee is outside your scope." });
     return;
   }
 
