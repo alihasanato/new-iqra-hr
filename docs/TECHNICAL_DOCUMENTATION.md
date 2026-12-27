@@ -246,11 +246,10 @@ using the built-in fallback unless a key migration is being performed.
 
 ## 9. Environment configuration
 
-Copy `.env.example` to `.env` for direct server development. Never commit `.env`
-or share its contents. Packaged Electron builds instead show a first-time setup
-screen and store the configuration in `iqra-config.enc` in Electron's per-user
-application data folder. The file is encrypted with Windows `safeStorage`.
-Legacy plaintext `.env` configuration is migrated once and removed.
+Copy `.env.example` to `.env` for direct server development or when configuring
+the hosted application server. Never commit `.env` or share its contents.
+Packaged Electron clients do not connect to MongoDB directly and do not read a
+per-user `.env`; they connect to the hosted application server over HTTPS.
 
 | Variable | Required/behavior |
 | --- | --- |
@@ -259,11 +258,12 @@ Legacy plaintext `.env` configuration is migrated once and removed.
 | `INITIAL_ADMIN_PASSWORD` | Required only when the server initializes a completely empty database; at least 12 characters. |
 | `JWT_SECRET` | Signing secret for sessions. Set a unique secret in production. Changing it invalidates existing sessions. |
 | `ENCRYPTION_KEY` | Key material for sensitive-field encryption and audit HMACs. Set before storing production data and preserve it. |
-| `PORT` | HTTP port; defaults to `3000`. Electron chooses an available local port. |
+| `PORT` | HTTP port; defaults to `3000`. |
 | `HOST` | Bind address; defaults to `0.0.0.0` in direct server mode. Use `127.0.0.1` for machine-local development. |
 | `NODE_ENV` | Runtime environment. `npm run start` also explicitly selects production behavior. |
 | `VITE_DEV_SERVER_URL` | Optional Electron development URL; defaults to `http://localhost:3000`. |
-| `IQRA_APP_PATH`, `IQRA_WEB_PATH`, `IQRA_ELECTRON` | Internal paths/mode flags set by the Electron main process for the packaged server. |
+| `IQRA_APP_PATH`, `IQRA_WEB_PATH` | Optional app and frontend paths for production server deployments. |
+| `IQRA_SERVER_URL` | Build-time setting for the Windows desktop installer. Required; HTTPS origin serving the IQRA HR web app and API. Can be set in `.env` or the build environment. Only the URL is included in the installer, never database credentials. |
 
 For Atlas SRV errors such as `querySrv` or `EBADRESP`, first verify that the
 hostname in `MONGODB_URI` matches the Atlas connection string and that DNS
@@ -289,7 +289,7 @@ Useful scripts:
 | `npm run preview` | Vite frontend preview only; not a replacement for the API server |
 | `npm run lint` | TypeScript check using `tsc --noEmit` |
 | `npm run electron:dev` | Launch Electron against the dev URL; start `npm run dev` separately |
-| `npm run electron:prepare` | Build frontend into `app-build/` and bundle `server.ts` as `app-build/server.cjs` |
+| `npm run electron:prepare` | Generate `app-build/desktop-config.json` from `IQRA_SERVER_URL` |
 | `npm run electron:build` | Build a Windows NSIS installer without publishing |
 | `npm run electron:publish` | Build and upload installer/update metadata to GitHub Releases |
 
@@ -297,11 +297,14 @@ There is no dedicated test script in `package.json`.
 
 ## 11. Windows packaging and release process
 
-`electron-builder` packages the `app-build/` frontend, bundled server, Electron
-files, and `package.json` into a Windows NSIS installer under `release/`.
-Packaged startup reads the encrypted per-user configuration, starts Express on
-a dynamically selected loopback port, and opens the desktop window. If no
-configuration exists, setup is displayed before the application window.
+`electron-builder` packages the desktop client and its generated
+`app-build/desktop-config.json` into a Windows NSIS installer under `release/`.
+Set `IQRA_SERVER_URL` to the organization's public HTTPS application URL before
+building or publishing. Packaged startup opens that URL directly, so users see
+the login screen without configuring MongoDB. The deployed Node.js server reads
+MongoDB configuration from its own protected environment. Keep the server and
+desktop client on a trusted HTTPS origin; the installer must not contain MongoDB
+credentials.
 
 For a release:
 
@@ -309,14 +312,15 @@ For a release:
 2. Create and push a matching `v<version>` tag.
 3. Provide a `GH_TOKEN` with permission to publish releases to
    `alihasanato/new-iqra-hr`.
-4. Run `npm run electron:publish` on Windows and confirm the installer and
+4. Set `IQRA_SERVER_URL` to the production HTTPS application URL.
+5. Run `npm run electron:publish` on Windows and confirm the installer and
    updater metadata appear in the GitHub Release.
 
 The updater is configured for stable releases and does not auto-download:
 users can check, download, and install through the title bar. The first release
 with the updater was 0.6.0; older installed versions need a manual installer
-upgrade once. Application updates do not replace the per-user MongoDB
-configuration.
+upgrade once. Application updates use the same hosted service URL configured
+for that release.
 
 ## 12. Operational guidance
 

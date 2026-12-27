@@ -3,6 +3,24 @@
 هذا الملف يوضح ملخص التحديثات الجديدة للمستخدمين بطريقة مبسطة وغير تقنية.
 يضاف هنا كل إصدار جديد قبل نشره، مع توضيح أهم التحسينات والإصلاحات الجديدة.
 
+## الإصدار 0.7.1 || Version 0.7.1
+
+**التحديث:** 27 ديسمبر 2026 || **Updated:** December 27, 2026
+
+### ما الجديد || What's new
+
+- AR: يفتح إصدار Windows شاشة تسجيل الدخول مباشرة ويتصل بخدمة المؤسسة المستضافة.
+  EN: The Windows release opens directly to sign-in and connects to the organization's hosted service.
+- AR: لم يعد على المستخدم إدخال إعدادات قاعدة البيانات؛ تبقى بيانات الاتصال على الخادم ولا تُضمّن في المثبّت.
+  EN: Users no longer enter database settings; connection credentials stay on the server and are not shipped in the installer.
+
+### تحسينات وإصلاحات || Improvements and fixes
+
+- AR: يتصل تطبيق Windows بالخدمة المركزية عبر HTTPS بدلاً من تشغيل نسخة محلية من الخادم وقاعدة البيانات.
+  EN: The Windows app connects to the central service over HTTPS instead of running a local server and database connection.
+- AR: يتضمن المثبّت عنوان الخدمة فقط، ولا يتضمن بيانات اعتماد قاعدة البيانات.
+  EN: The installer contains only the service URL and no database credentials.
+
 ## الإصدار 0.7.0 || Version 0.7.0
 
 **تاريخ الإصدار:** 27 ديسمبر 2026 || **Released:** December 27, 2026
@@ -11,12 +29,6 @@
 
 - AR: إضافة صفحة للقراءة فقط تعرض أحدث الميزات والتحسينات والإصلاحات من سجل التحديثات.
   EN: Added a read-only page showing the latest features, improvements, and fixes from the release notes.
-- AR: استبدال رسالة إعداد MongoDB التقنية بشاشة إعداد أول تشغيل سهلة الاستخدام.
-  EN: Replaced the technical MongoDB setup error with a guided first-run setup screen.
-- AR: حفظ رابط قاعدة البيانات وكلمات السر والإعدادات الحساسة بصورة مشفرة باستخدام حماية تخزين Windows.
-  EN: Sensitive connection settings are encrypted using Windows protected storage.
-- AR: نقل إعدادات النسخ السابقة المخزنة في ملف نصي إلى التخزين المشفر وحذف النسخة غير المشفرة.
-  EN: Existing plaintext configuration is migrated to encrypted storage and removed.
 - AR: إضافة صلاحيات قابلة للتخصيص لكل حساب مستخدم، مع اعتماد الأدوار الحالية كقوالب جاهزة: مسؤول عام، مدير موارد بشرية، مدير قسم، مسؤول رواتب، ومدقق.
   EN: Added customizable permissions with presets for super administrators, HR managers, department managers, payroll officers, and auditors.
 - AR: أصبح مدراء الأقسام يرون موظفيهم فقط حسب القسم والمشروعات التي يشرفون عليها.

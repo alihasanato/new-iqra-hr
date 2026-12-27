@@ -1,7 +1,7 @@
 {
   "name": "Iqra-HR-portal",
   "private": true,
-  "version": "0.7.0",
+  "version": "0.7.1",
   "description": "IQRA HR Portal",
   "author": "devKaiHa",
   "main": "electron/main.cjs",
@@ -14,9 +14,9 @@
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit",
     "electron:dev": "electron electron/main.cjs",
-    "electron:prepare": "npm run build -- --outDir app-build && esbuild server.ts --bundle --platform=node --format=cjs --packages=external --outfile=app-build/server.cjs",
+    "electron:prepare": "node scripts/write-desktop-config.cjs",
     "electron:build": "npm run electron:prepare && electron-builder --win nsis --publish never",
-    "electron:publish": "node scripts/prepare-electron-publish.cjs && node scripts/ensure-github-release.cjs && npm run electron:prepare && electron-builder --win nsis --publish always"
+    "electron:publish": "npm run electron:prepare && node scripts/prepare-electron-publish.cjs && node scripts/ensure-github-release.cjs && electron-builder --win nsis --publish always"
   },
   "build": {
     "appId": "org.iqracharity.hr-portal",
@@ -25,7 +25,7 @@
       "output": "release"
     },
     "files": [
-      "app-build/**/*",
+      "app-build/desktop-config.json",
       "electron/**/*",
       "package.json"
     ],

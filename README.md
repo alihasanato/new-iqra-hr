@@ -102,20 +102,22 @@ npm run electron:dev
 To build a Windows installer without publishing it:
 
 ```powershell
+$env:IQRA_SERVER_URL = "https://hr.example.org"
 npm run electron:build
 ```
 
-Build output is written to `release/`. The packaged app starts its bundled
-server on a local port. On first launch, it displays a setup screen for MongoDB
-settings instead of a technical startup error. Database settings are encrypted
-with Windows encrypted application storage and remain outside the application
-installation folder. Packaged installations do not create a plaintext `.env`
-file. Existing legacy `.env` files are migrated to encrypted storage and removed.
+Replace the example with the public HTTPS address of the deployed IQRA HR
+application server. The installer stores only this service URL and opens the
+login screen directly; users are not asked for MongoDB details. MongoDB
+credentials and encryption keys stay configured on the server and are never
+included in the installer. The hosted server must serve both the application
+and its `/api` endpoints from the same origin. Build output is written to
+`release/`.
 
 The desktop app checks the public GitHub Releases page for stable updates on
 startup. Users can also choose **Check for updates** in the title bar. The
 updater downloads application files only; MongoDB configuration remains in the
-user-data folder. Versions older than 0.6.0 require one manual installer update
+hosted server. Versions older than 0.6.0 require one manual installer update
 before in-app updates are available.
 
 To publish a release:
@@ -127,8 +129,9 @@ To publish a release:
 
 The command builds the Windows installer and uploads it and the updater
 metadata. Keep the token in the publishing environment, never in source code or
-the installed app. Preserve compatibility with existing MongoDB records and
-encryption keys between releases.
+the installed app. Set `IQRA_SERVER_URL` to the production HTTPS address before
+publishing. Preserve compatibility with existing MongoDB records and encryption
+keys between releases.
 
 ## Project scripts
 
