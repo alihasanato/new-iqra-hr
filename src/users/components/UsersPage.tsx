@@ -1,3 +1,4 @@
+import { getTranslation } from "../../context/LanguageContext.js";
 import React from "react";
 import {
   Check,
@@ -9,17 +10,17 @@ import {
   UserRoundX,
   Users,
 } from "lucide-react";
-import type { Employee, OrganizationProject, Role } from "../../types/index.js";
+import type { Employee, OrganizationNode, Role } from "../../types/index.js";
 import { SearchableSelect } from "../../shared/components/SearchableSelect.js";
 import { useUsersPage } from "../hooks/useUsersPage.js";
 import { PERMISSION_OPTIONS } from "../../utils/rolePermissions.js";
 
-const roleNames: Record<Role, { en: string; ar: string }> = {
-  super_admin: { en: "Super administrator", ar: "مدير عام" },
-  hr_manager: { en: "HR manager", ar: "مدير موارد بشرية" },
-  department_manager: { en: "Department manager", ar: "مدير قسم" },
-  payroll_officer: { en: "Payroll officer", ar: "مسؤول الرواتب" },
-  auditor: { en: "Auditor", ar: "مدقق" },
+const roleNameKeys: Record<Role, string> = {
+  super_admin: "role.super_admin",
+  hr_manager: "role.hr_manager",
+  department_manager: "role.department_manager",
+  payroll_officer: "role.payroll_officer",
+  auditor: "role.auditor",
 };
 
 const fieldClassName =
@@ -27,12 +28,12 @@ const fieldClassName =
 
 interface UsersPageProps {
   employees: Employee[];
-  projects: OrganizationProject[];
+  organizationNodes: OrganizationNode[];
 }
 
 export const UsersPage: React.FC<UsersPageProps> = ({
   employees,
-  projects,
+  organizationNodes,
 }) => {
   const {
     user,
@@ -58,7 +59,7 @@ export const UsersPage: React.FC<UsersPageProps> = ({
     handleCancelForm,
     handleEditClick,
     handleToggleClick,
-  } = useUsersPage({ employees, projects });
+  } = useUsersPage({ employees, organizationNodes });
 
   return (
     <section className="mx-auto max-w-6xl space-y-5">
@@ -71,12 +72,10 @@ export const UsersPage: React.FC<UsersPageProps> = ({
             </span>
           </div>
           <h1 className="mt-2 text-2xl font-bold">
-            {isArabic ? "إدارة المستخدمين" : "User management"}
+            {getTranslation("ui.inline.user_management", isArabic ? "ar" : "en")}
           </h1>
           <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-            {isArabic
-              ? "إنشاء حسابات الدخول وإدارة الأدوار وحالة الحساب."
-              : "Create sign-in accounts and manage access roles and account status."}
+            {getTranslation("ui.inline.create_sign_in_accounts_and_manage_access_roles_", isArabic ? "ar" : "en")}
           </p>
         </div>
         <button
@@ -85,7 +84,7 @@ export const UsersPage: React.FC<UsersPageProps> = ({
           className="flex items-center gap-2 rounded-xl bg-cyan-500 px-4 py-2.5 text-sm font-bold text-slate-950 hover:bg-cyan-400"
         >
           <Plus className="h-4 w-4" />
-          {isArabic ? "إضافة مستخدم" : "Add user"}
+          {getTranslation("ui.inline.add_user", isArabic ? "ar" : "en")}
         </button>
       </div>
 
@@ -110,25 +109,21 @@ export const UsersPage: React.FC<UsersPageProps> = ({
           <div className="mb-5 flex items-center justify-between gap-4">
             <h2 className="font-bold">
               {editingUser
-                ? isArabic
-                  ? "تعديل حساب المستخدم"
-                  : "Edit user account"
-                : isArabic
-                  ? "حساب مستخدم جديد"
-                  : "New user account"}
+                ? getTranslation("ui.inline.edit_user_account", isArabic ? "ar" : "en")
+                : getTranslation("ui.inline.new_user_account", isArabic ? "ar" : "en")}
             </h2>
             <button
               type="button"
               onClick={handleCancelForm}
               className="text-xs font-semibold text-slate-500 hover:text-slate-800 dark:hover:text-slate-200"
             >
-              {isArabic ? "إلغاء" : "Cancel"}
+              {getTranslation("ui.inline.cancel", isArabic ? "ar" : "en")}
             </button>
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
             {!editingUser && (
               <label className="space-y-1.5 text-xs font-semibold">
-                {isArabic ? "اسم المستخدم" : "Username"}
+                {getTranslation("ui.inline.username", isArabic ? "ar" : "en")}
                 <input
                   className={fieldClassName}
                   autoComplete="off"
@@ -143,7 +138,7 @@ export const UsersPage: React.FC<UsersPageProps> = ({
               </label>
             )}
             <label className="space-y-1.5 text-xs font-semibold">
-              {isArabic ? "الاسم الكامل" : "Full name"}
+              {getTranslation("ui.inline.full_name", isArabic ? "ar" : "en")}
               <input
                 className={fieldClassName}
                 autoComplete="name"
@@ -155,7 +150,7 @@ export const UsersPage: React.FC<UsersPageProps> = ({
               />
             </label>
             <label className="space-y-1.5 text-xs font-semibold">
-              {isArabic ? "البريد الإلكتروني" : "Email address"}
+              {getTranslation("ui.inline.email_address", isArabic ? "ar" : "en")}
               <input
                 className={fieldClassName}
                 type="email"
@@ -167,30 +162,26 @@ export const UsersPage: React.FC<UsersPageProps> = ({
               />
             </label>
             <label className="space-y-1.5 text-xs font-semibold">
-              {isArabic ? "سجل الموظف المرتبط" : "Linked employee record"}
+              {getTranslation("ui.inline.linked_employee_record", isArabic ? "ar" : "en")}
               {!editingUser && <span className="ms-1 text-rose-500">*</span>}
               <SearchableSelect
                 value={form.employeeId}
                 onChange={handleEmployeeSelection}
                 options={employeeOptions}
                 searchOptions={searchEmployeeOptions}
-                placeholder={isArabic ? "اختر الموظف" : "Select an employee"}
+                placeholder={getTranslation("ui.inline.select_an_employee", isArabic ? "ar" : "en")}
                 searchPlaceholder={
-                  isArabic
-                    ? "ابحث بالاسم أو الرقم الوظيفي..."
-                    : "Search by name or employee ID..."
+                  getTranslation("ui.inline.search_by_name_or_employee_id", isArabic ? "ar" : "en")
                 }
               />
               {editingUser && !form.employeeId && (
                 <span className="block font-normal text-slate-500">
-                  {isArabic
-                    ? "هذا الحساب غير مرتبط بسجل موظف حالياً."
-                    : "This account is not currently linked to an employee."}
+                  {getTranslation("ui.inline.this_account_is_not_currently_linked_to_an_emplo", isArabic ? "ar" : "en")}
                 </span>
               )}
             </label>
             <label className="space-y-1.5 text-xs font-semibold">
-              {isArabic ? "الدور والصلاحيات" : "Role and permissions"}
+              {getTranslation("ui.inline.role_and_permissions", isArabic ? "ar" : "en")}
               <select
                 className={fieldClassName}
                 value={form.role}
@@ -198,34 +189,36 @@ export const UsersPage: React.FC<UsersPageProps> = ({
                 data-field="role"
                 onChange={handleFormFieldChange}
               >
-                {(Object.keys(roleNames) as Role[]).map((role) => (
+                {(Object.keys(roleNameKeys) as Role[]).map((role) => (
                   <option key={role} value={role}>
-                    {roleNames[role][isArabic ? "ar" : "en"]}
+                    {getTranslation(roleNameKeys[role], isArabic ? "ar" : "en")}
                   </option>
                 ))}
               </select>
             </label>
             {form.role === "department_manager" && (
               <label className="space-y-1.5 text-xs font-semibold">
-                {isArabic ? "القسم المسؤول عنه" : "Managed department"}
+                {getTranslation("ui.inline.managed_organization_level", isArabic ? "ar" : "en")}
                 <SearchableSelect
                   value={form.department}
                   onChange={handleDepartmentSelection}
                   options={departmentOptions}
                   required
-                  placeholder={isArabic ? "اختر قسماً" : "Select a department"}
+                  placeholder={
+                    getTranslation("ui.inline.select_an_organization_level", isArabic ? "ar" : "en")
+                  }
                   searchPlaceholder={
-                    isArabic ? "ابحث عن قسم..." : "Search departments..."
+                    getTranslation("ui.inline.search_organization_levels", isArabic ? "ar" : "en")
                   }
                 />
               </label>
             )}
             <div className="sm:col-span-2">
               <div className="mb-2 text-xs font-semibold">
-                {isArabic ? "صلاحيات إضافية قابلة للتخصيص" : "Custom permissions"}
+                {getTranslation("ui.inline.custom_permissions", isArabic ? "ar" : "en")}
               </div>
               <div className="grid gap-2 sm:grid-cols-2">
-                {PERMISSION_OPTIONS.map(([permission, arLabel, enLabel]) => (
+                {PERMISSION_OPTIONS.map(([permission, labelKey]) => (
                   <label
                     key={permission}
                     className="flex cursor-pointer items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-xs dark:border-slate-700"
@@ -236,19 +229,18 @@ export const UsersPage: React.FC<UsersPageProps> = ({
                       onChange={() => handlePermissionToggle(permission)}
                       className="accent-cyan-500"
                     />
-                    {isArabic ? arLabel : enLabel}
+                    {getTranslation(labelKey, isArabic ? "ar" : "en")}
                   </label>
                 ))}
               </div>
             </div>
             <label className="space-y-1.5 text-xs font-semibold">
-              {isArabic
-                ? editingUser
-                  ? "كلمة مرور جديدة (اختياري)"
-                  : "كلمة المرور"
-                : editingUser
-                  ? "New password (optional)"
-                  : "Password"}
+              {editingUser
+                ? getTranslation(
+                    "ui.inline.new_password_optional",
+                    isArabic ? "ar" : "en",
+                  )
+                : getTranslation("ui.inline.password", isArabic ? "ar" : "en")}
               <input
                 className={fieldClassName}
                 type="password"
@@ -261,16 +253,12 @@ export const UsersPage: React.FC<UsersPageProps> = ({
                 onChange={handleFormFieldChange}
                 placeholder={
                   editingUser
-                    ? isArabic
-                      ? "اتركه فارغاً للإبقاء على كلمة المرور الحالية"
-                      : "Leave blank to keep the current password"
+                    ? getTranslation("ui.inline.leave_blank_to_keep_the_current_password", isArabic ? "ar" : "en")
                     : ""
                 }
               />
               <span className="block font-normal text-slate-500">
-                {isArabic
-                  ? "يجب أن تتكون كلمة المرور من 10 أحرف على الأقل."
-                  : "Passwords must contain at least 10 characters."}
+                {getTranslation("ui.inline.passwords_must_contain_at_least_10_characters", isArabic ? "ar" : "en")}
               </span>
             </label>
           </div>
@@ -284,7 +272,7 @@ export const UsersPage: React.FC<UsersPageProps> = ({
             ) : (
               <Check className="h-4 w-4" />
             )}
-            {isArabic ? "حفظ الحساب" : "Save account"}
+            {getTranslation("ui.inline.save_account", isArabic ? "ar" : "en")}
           </button>
         </form>
       )}
@@ -293,7 +281,7 @@ export const UsersPage: React.FC<UsersPageProps> = ({
         {isLoading ? (
           <div className="flex items-center justify-center gap-2 p-12 text-sm text-slate-500">
             <LoaderCircle className="h-4 w-4 animate-spin" />
-            {isArabic ? "جارٍ تحميل المستخدمين..." : "Loading users..."}
+            {getTranslation("ui.inline.loading_users", isArabic ? "ar" : "en")}
           </div>
         ) : (
           <div className="overflow-x-auto">
@@ -301,20 +289,20 @@ export const UsersPage: React.FC<UsersPageProps> = ({
               <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500 dark:bg-slate-950/60 dark:text-slate-400">
                 <tr>
                   <th className="px-5 py-3.5">
-                    {isArabic ? "المستخدم" : "User"}
+                    {getTranslation("ui.inline.user", isArabic ? "ar" : "en")}
                   </th>
                   <th className="px-5 py-3.5">
-                    {isArabic ? "سجل الموظف" : "Employee record"}
+                    {getTranslation("ui.inline.employee_record", isArabic ? "ar" : "en")}
                   </th>
-                  <th className="px-5 py-3.5">{isArabic ? "الدور" : "Role"}</th>
+                  <th className="px-5 py-3.5">{getTranslation("ui.inline.role", isArabic ? "ar" : "en")}</th>
                   <th className="px-5 py-3.5">
-                    {isArabic ? "آخر دخول" : "Last sign-in"}
-                  </th>
-                  <th className="px-5 py-3.5">
-                    {isArabic ? "الحالة" : "Status"}
+                    {getTranslation("ui.inline.last_sign_in", isArabic ? "ar" : "en")}
                   </th>
                   <th className="px-5 py-3.5">
-                    {isArabic ? "الإجراءات" : "Actions"}
+                    {getTranslation("ui.inline.status", isArabic ? "ar" : "en")}
+                  </th>
+                  <th className="px-5 py-3.5">
+                    {getTranslation("ui.inline.actions", isArabic ? "ar" : "en")}
                   </th>
                 </tr>
               </thead>
@@ -334,7 +322,7 @@ export const UsersPage: React.FC<UsersPageProps> = ({
                             {account.fullName}
                             {account.id === user?.id && (
                               <span className="ml-2 text-[10px] text-cyan-600">
-                                {isArabic ? "أنت" : "You"}
+                                {getTranslation("ui.inline.you", isArabic ? "ar" : "en")}
                               </span>
                             )}
                           </div>
@@ -357,14 +345,17 @@ export const UsersPage: React.FC<UsersPageProps> = ({
                         </div>
                       ) : (
                         <span className="text-slate-400">
-                          {isArabic ? "غير مرتبط" : "Not linked"}
+                          {getTranslation("ui.inline.not_linked", isArabic ? "ar" : "en")}
                         </span>
                       )}
                     </td>
                     <td className="px-5 py-4">
                       <span className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-600 dark:text-slate-300">
                         <Shield className="h-3.5 w-3.5 text-cyan-500" />
-                        {roleNames[account.role][isArabic ? "ar" : "en"]}
+                        {getTranslation(
+                          roleNameKeys[account.role],
+                          isArabic ? "ar" : "en",
+                        )}
                       </span>
                     </td>
                     <td className="px-5 py-4 text-xs text-slate-500">
@@ -372,21 +363,15 @@ export const UsersPage: React.FC<UsersPageProps> = ({
                         ? new Date(account.lastLogin).toLocaleString(
                             isArabic ? "ar" : "en",
                           )
-                        : isArabic
-                          ? "لم يسجل الدخول"
-                          : "Never"}
+                        : getTranslation("ui.inline.never", isArabic ? "ar" : "en")}
                     </td>
                     <td className="px-5 py-4">
                       <span
                         className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${account.isActive ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300" : "bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400"}`}
                       >
                         {account.isActive
-                          ? isArabic
-                            ? "نشط"
-                            : "Active"
-                          : isArabic
-                            ? "معطل"
-                            : "Inactive"}
+                          ? getTranslation("ui.inline.active", isArabic ? "ar" : "en")
+                          : getTranslation("ui.inline.inactive", isArabic ? "ar" : "en")}
                       </span>
                     </td>
                     <td className="px-5 py-4">
@@ -395,7 +380,7 @@ export const UsersPage: React.FC<UsersPageProps> = ({
                           type="button"
                           data-user-id={account.id}
                           onClick={handleEditClick}
-                          title={isArabic ? "تعديل" : "Edit"}
+                          title={getTranslation("ui.inline.edit", isArabic ? "ar" : "en")}
                           className="rounded-lg border border-slate-200 p-2 text-slate-500 hover:border-cyan-500 hover:text-cyan-600 dark:border-slate-700 dark:hover:text-cyan-400"
                         >
                           <Edit3 className="h-3.5 w-3.5" />
@@ -407,12 +392,8 @@ export const UsersPage: React.FC<UsersPageProps> = ({
                           disabled={account.id === user?.id}
                           title={
                             account.isActive
-                              ? isArabic
-                                ? "تعطيل الحساب"
-                                : "Deactivate account"
-                              : isArabic
-                                ? "تفعيل الحساب"
-                                : "Activate account"
+                              ? getTranslation("ui.inline.deactivate_account", isArabic ? "ar" : "en")
+                              : getTranslation("ui.inline.activate_account", isArabic ? "ar" : "en")
                           }
                           className="rounded-lg border border-slate-200 p-2 text-slate-500 hover:border-rose-400 hover:text-rose-600 disabled:cursor-not-allowed disabled:opacity-40 dark:border-slate-700"
                         >
@@ -432,9 +413,7 @@ export const UsersPage: React.FC<UsersPageProps> = ({
                       colSpan={6}
                       className="px-5 py-12 text-center text-sm text-slate-500"
                     >
-                      {isArabic
-                        ? "لا يوجد مستخدمون."
-                        : "No user accounts found."}
+                      {getTranslation("ui.inline.no_user_accounts_found", isArabic ? "ar" : "en")}
                     </td>
                   </tr>
                 )}

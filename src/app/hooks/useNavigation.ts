@@ -50,7 +50,7 @@ export function useNavigation({
         ? [
             {
               id: "vacations" as ActiveTab,
-              label: t("nav.vacations", "Vacations"),
+              label: t("nav.vacations"),
               icon: BriefcaseBusiness,
             },
           ]
@@ -74,7 +74,7 @@ export function useNavigation({
         ? [
             {
               id: "department-payroll" as ActiveTab,
-              label: t("nav.department_payroll", "Department payroll"),
+              label: t("nav.department_payroll"),
               icon: FileSpreadsheet,
             },
           ]
@@ -92,7 +92,7 @@ export function useNavigation({
             },
             {
               id: "users" as ActiveTab,
-              label: t("nav.users", "Users"),
+              label: t("nav.users"),
               icon: UserCog,
             },
           ]
@@ -123,7 +123,7 @@ export function useNavigation({
   return {
     navItems,
     currentPrimaryTab,
-    navigationLabel: t("nav.navigation", "Main navigation"),
+    navigationLabel: t("nav.navigation"),
     handleSelectNavItem,
   };
 }

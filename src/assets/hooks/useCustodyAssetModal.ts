@@ -136,10 +136,7 @@ export function useCustodyAssetModal(
       const finalBrand = isAddingNewBrand ? newBrandInput.trim() : brand;
       if (!name || !serialNumber || !finalCategory || !finalBrand) {
         setErrorMessage(
-          t(
-            "field.required_error",
-            "Please fill in required fields: Name, Serial Number, Category, and Brand.",
-          ),
+          t("field.required_error"),
         );
         return;
       }
@@ -182,8 +179,8 @@ export function useCustodyAssetModal(
 
         setSuccessMessage(
           editingAsset
-            ? t("action.saved", "Asset updated successfully.")
-            : t("action.saved", "Asset registered to custody successfully."),
+            ? t("asset.updated_success")
+            : t("asset.registered_success"),
         );
         resetForm();
         void fetchEmployeeAssets();

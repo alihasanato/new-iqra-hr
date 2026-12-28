@@ -1,3 +1,4 @@
+import { getTranslation } from "../../context/LanguageContext.js";
 import React from "react";
 import { X, Save, Lock, ShieldAlert, Package, ListChecks } from "lucide-react";
 import { Employee } from "../../types/index.js";
@@ -51,13 +52,11 @@ export const EmployeeFormModal: React.FC<EmployeeFormModalProps> = ({
                 ? `${t("action.edit")}: ${employee?.fullName} (${employee?.id})`
                 : t("nav.new_employee")}
               <span className="text-[10px] text-cyan-400 bg-cyan-950/60 border border-cyan-800/60 px-2 py-0.5 rounded font-mono">
-                {isRtl ? "موثق في سجل الرقابة" : "Audit Logged"}
+                {getTranslation("ui.inline.audit_logged", isRtl ? "ar" : "en")}
               </span>
             </h2>
             <p className="text-xs text-slate-400 mt-0.5">
-              {isRtl
-                ? "جميع الحقول تخضع للتحقق الأمني، وتشفر البيانات الحساسة فورياً."
-                : "All schema fields validated, sensitive records encrypted at rest."}
+              {getTranslation("ui.inline.all_schema_fields_validated_sensitive_records_en", isRtl ? "ar" : "en")}
             </p>
           </div>
 
@@ -92,9 +91,7 @@ export const EmployeeFormModal: React.FC<EmployeeFormModalProps> = ({
 
             <div>
               <label className="block text-slate-300 mb-1 font-semibold">
-                {isRtl
-                  ? "قائمة المهام الوظيفية (أدخل المهام مفصولة بفاصلة)"
-                  : "Job Duties List (comma-separated tasks)"}
+                {getTranslation("ui.inline.job_duties_list_comma_separated_tasks", isRtl ? "ar" : "en")}
               </label>
               <textarea
                 rows={3}
@@ -102,9 +99,7 @@ export const EmployeeFormModal: React.FC<EmployeeFormModalProps> = ({
                 data-field="jobDuties"
                 onChange={handleFieldChange}
                 placeholder={
-                  isRtl
-                    ? "مثال: تطوير المناهج التعليمية، مراجعة الاختبارات المعيارية، تدريب الكادر التدريسي، إعداد التقارير الشهرية..."
-                    : "e.g. Curriculum design, standardized testing review, teacher mentoring, monthly compliance reports..."
+                  getTranslation("ui.inline.e_g_curriculum_design_standardized_testing_revie", isRtl ? "ar" : "en")
                 }
                 className="w-full bg-slate-950 border border-slate-800 rounded-lg p-2.5 text-slate-200 text-xs focus:outline-none focus:border-cyan-500 leading-relaxed"
               />
@@ -136,12 +131,10 @@ export const EmployeeFormModal: React.FC<EmployeeFormModalProps> = ({
             <h3 className="text-xs font-bold text-cyan-400 uppercase tracking-wider mb-3 pb-1 border-b border-slate-800 flex items-center justify-between">
               <span>
                 1.{" "}
-                {isRtl
-                  ? "المعلومات الشخصية والاتصال"
-                  : "Personal & Contact Information"}
+                {getTranslation("ui.inline.personal_contact_information", isRtl ? "ar" : "en")}
               </span>
               <span className="text-[10px] text-slate-500 font-normal">
-                {isRtl ? "حقول مشفرة أثناء الحفظ" : "Encrypted at rest"}
+                {getTranslation("ui.inline.encrypted_at_rest", isRtl ? "ar" : "en")}
               </span>
             </h3>
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
@@ -155,7 +148,7 @@ export const EmployeeFormModal: React.FC<EmployeeFormModalProps> = ({
                   value={formData.fullName || ""}
                   data-field="fullName"
                   onChange={handleFieldChange}
-                  placeholder="e.g. د. أحمد الرشيد"
+                  placeholder={t("form.full_name_placeholder")}
                   className="w-full bg-slate-950 border border-slate-800 rounded px-3 py-1.5 text-slate-200 focus:outline-none focus:border-cyan-500 text-xs"
                 />
               </div>
@@ -215,7 +208,7 @@ export const EmployeeFormModal: React.FC<EmployeeFormModalProps> = ({
                 >
                   <option value="Male">{t("status.Male")}</option>
                   <option value="Female">{t("status.Female")}</option>
-                  <option value="Other">Other</option>
+                  <option value="Other">{t("status.Other")}</option>
                 </select>
               </div>
 
@@ -245,7 +238,7 @@ export const EmployeeFormModal: React.FC<EmployeeFormModalProps> = ({
                   value={formData.birthPlace || ""}
                   data-field="birthPlace"
                   onChange={handleFieldChange}
-                  placeholder="الرياض، عمان، القاهرة..."
+                  placeholder={t("form.birth_place_placeholder")}
                   className="w-full bg-slate-950 border border-slate-800 rounded px-3 py-1.5 text-slate-200 focus:outline-none focus:border-cyan-500 text-xs"
                 />
               </div>
@@ -272,7 +265,7 @@ export const EmployeeFormModal: React.FC<EmployeeFormModalProps> = ({
                   value={formData.currentResidence || ""}
                   data-field="currentResidence"
                   onChange={handleFieldChange}
-                  placeholder="المدينة، الحي..."
+                  placeholder={t("form.residence_placeholder")}
                   className="w-full bg-slate-950 border border-slate-800 rounded px-3 py-1.5 text-slate-200 focus:outline-none focus:border-cyan-500 text-xs"
                 />
               </div>
@@ -287,7 +280,7 @@ export const EmployeeFormModal: React.FC<EmployeeFormModalProps> = ({
                   value={formData.idNumber || ""}
                   data-field="idNumber"
                   onChange={handleFieldChange}
-                  placeholder="الهوية الوطنية / الإقامة"
+                  placeholder={t("field.idNumber")}
                   className="w-full bg-slate-950 border border-slate-800 rounded px-3 py-1.5 text-slate-200 font-mono text-xs focus:outline-none focus:border-cyan-500"
                 />
               </div>
@@ -328,9 +321,7 @@ export const EmployeeFormModal: React.FC<EmployeeFormModalProps> = ({
           <div>
             <h3 className="text-xs font-bold text-cyan-400 uppercase tracking-wider mb-3 pb-1 border-b border-slate-800">
               2.{" "}
-              {isRtl
-                ? "بيانات الوظيفة والقسم وموقع العمل"
-                : "Employment, Department & Work Hours"}
+              {getTranslation("ui.inline.employment_department_work_hours", isRtl ? "ar" : "en")}
             </h3>
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
               <div>
@@ -343,7 +334,7 @@ export const EmployeeFormModal: React.FC<EmployeeFormModalProps> = ({
                   value={formData.jobTitle || ""}
                   data-field="jobTitle"
                   onChange={handleFieldChange}
-                  placeholder="المسمى الوظيفي"
+                  placeholder={t("field.jobTitle")}
                   className="w-full bg-slate-950 border border-slate-800 rounded px-3 py-1.5 text-slate-200 focus:outline-none focus:border-cyan-500 text-xs"
                 />
               </div>
@@ -357,7 +348,7 @@ export const EmployeeFormModal: React.FC<EmployeeFormModalProps> = ({
                   value={formData.section || ""}
                   data-field="section"
                   onChange={handleFieldChange}
-                  placeholder="القسم أو الإدارة"
+                  placeholder={t("form.department_placeholder")}
                   className="w-full bg-slate-950 border border-slate-800 rounded px-3 py-1.5 text-slate-200 focus:outline-none focus:border-cyan-500 text-xs"
                 />
               </div>
@@ -371,7 +362,7 @@ export const EmployeeFormModal: React.FC<EmployeeFormModalProps> = ({
                   value={formData.officeProject || ""}
                   data-field="officeProject"
                   onChange={handleFieldChange}
-                  placeholder="المشروع أو الفرع"
+                  placeholder={t("form.project_placeholder")}
                   className="w-full bg-slate-950 border border-slate-800 rounded px-3 py-1.5 text-slate-200 focus:outline-none focus:border-cyan-500 text-xs"
                 />
               </div>
@@ -385,7 +376,7 @@ export const EmployeeFormModal: React.FC<EmployeeFormModalProps> = ({
                   value={formData.workingPlace || ""}
                   data-field="workingPlace"
                   onChange={handleFieldChange}
-                  placeholder="الرياض - العليا..."
+                  placeholder={t("form.work_location_placeholder")}
                   className="w-full bg-slate-950 border border-slate-800 rounded px-3 py-1.5 text-slate-200 focus:outline-none focus:border-cyan-500 text-xs"
                 />
               </div>
@@ -399,7 +390,7 @@ export const EmployeeFormModal: React.FC<EmployeeFormModalProps> = ({
                   value={formData.officeLocation || ""}
                   data-field="officeLocation"
                   onChange={handleFieldChange}
-                  placeholder="المبنى الرئيسي، جناح 402"
+                  placeholder={t("form.office_location_placeholder")}
                   className="w-full bg-slate-950 border border-slate-800 rounded px-3 py-1.5 text-slate-200 focus:outline-none focus:border-cyan-500 text-xs"
                 />
               </div>
@@ -479,9 +470,7 @@ export const EmployeeFormModal: React.FC<EmployeeFormModalProps> = ({
           <div>
             <h3 className="text-xs font-bold text-cyan-400 uppercase tracking-wider mb-3 pb-1 border-b border-slate-800">
               3.{" "}
-              {isRtl
-                ? "المؤهلات العلمية والمهارات"
-                : "Academic Degree, Certification & Skills"}
+              {getTranslation("ui.inline.academic_degree_certification_skills", isRtl ? "ar" : "en")}
             </h3>
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
               <div>
@@ -493,7 +482,7 @@ export const EmployeeFormModal: React.FC<EmployeeFormModalProps> = ({
                   value={formData.academicDegree || ""}
                   data-field="academicDegree"
                   onChange={handleFieldChange}
-                  placeholder="بكالوريوس، ماجستير، دكتوراه..."
+                  placeholder={t("form.academic_degree_placeholder")}
                   className="w-full bg-slate-950 border border-slate-800 rounded px-3 py-1.5 text-slate-200 text-xs focus:outline-none focus:border-cyan-500"
                 />
               </div>
@@ -507,7 +496,7 @@ export const EmployeeFormModal: React.FC<EmployeeFormModalProps> = ({
                   value={formData.certificateIssuer || ""}
                   data-field="certificateIssuer"
                   onChange={handleFieldChange}
-                  placeholder="الجامعة أو المعهد المانح"
+                  placeholder={t("form.certificate_issuer_placeholder")}
                   className="w-full bg-slate-950 border border-slate-800 rounded px-3 py-1.5 text-slate-200 text-xs focus:outline-none focus:border-cyan-500"
                 />
               </div>
@@ -521,7 +510,7 @@ export const EmployeeFormModal: React.FC<EmployeeFormModalProps> = ({
                   value={formData.collegeDepartment || ""}
                   data-field="collegeDepartment"
                   onChange={handleFieldChange}
-                  placeholder="الكلية / التخصص"
+                  placeholder={t("form.college_specialty_placeholder")}
                   className="w-full bg-slate-950 border border-slate-800 rounded px-3 py-1.5 text-slate-200 text-xs focus:outline-none focus:border-cyan-500"
                 />
               </div>
@@ -549,13 +538,11 @@ export const EmployeeFormModal: React.FC<EmployeeFormModalProps> = ({
                   onChange={handleFieldChange}
                   className="w-full bg-slate-950 border border-slate-800 rounded px-3 py-1.5 text-slate-200 text-xs focus:outline-none focus:border-cyan-500"
                 >
-                  <option value={1}>1 - مبتدئ (Beginner)</option>
-                  <option value={2}>2 - أساسي (Elementary)</option>
-                  <option value={3}>3 - متوسط (Intermediate)</option>
-                  <option value={4}>
-                    4 - فوق المتوسط (Upper Intermediate)
-                  </option>
-                  <option value={5}>5 - متقدم / طليق (Fluent / Native)</option>
+                  <option value={1}>1 - {t("form.english_beginner")}</option>
+                  <option value={2}>2 - {t("form.english_elementary")}</option>
+                  <option value={3}>3 - {t("form.english_intermediate")}</option>
+                  <option value={4}>4 - {t("form.english_upper_intermediate")}</option>
+                  <option value={5}>5 - {t("form.english_fluent")}</option>
                 </select>
               </div>
 
@@ -580,7 +567,7 @@ export const EmployeeFormModal: React.FC<EmployeeFormModalProps> = ({
                   value={formData.skills || ""}
                   data-field="skills"
                   onChange={handleFieldChange}
-                  placeholder="المهارات التقنية والعملية مفصولة بفواصل..."
+                  placeholder={t("form.skills_placeholder")}
                   className="w-full bg-slate-950 border border-slate-800 rounded px-3 py-1.5 text-slate-200 text-xs focus:outline-none focus:border-cyan-500"
                 />
               </div>
@@ -593,8 +580,7 @@ export const EmployeeFormModal: React.FC<EmployeeFormModalProps> = ({
               <span>4. {t("field.baseSalary")}</span>
               {!canEditSalary && (
                 <span className="text-[10px] text-amber-400 flex items-center gap-1 font-semibold">
-                  <ShieldAlert className="w-3 h-3" /> يتطلب تصريح مسؤول الرواتب
-                  للتعديل
+                  <ShieldAlert className="w-3 h-3" /> {t("salary.edit_permission_required")}
                 </span>
               )}
             </h3>
@@ -610,7 +596,7 @@ export const EmployeeFormModal: React.FC<EmployeeFormModalProps> = ({
                   value={formData.baseSalary || ""}
                   data-field="baseSalary"
                   onChange={handleFieldChange}
-                  placeholder="e.g. $4,500 / شهر"
+                  placeholder={t("form.salary_placeholder")}
                   className={`w-full bg-slate-950 border rounded px-3 py-1.5 text-slate-200 font-mono text-xs focus:outline-none focus:border-cyan-500 ${
                     !canEditSalary
                       ? "opacity-50 cursor-not-allowed border-slate-800"
@@ -628,14 +614,10 @@ export const EmployeeFormModal: React.FC<EmployeeFormModalProps> = ({
                 <Package className="w-5 h-5 text-cyan-400 shrink-0" />
                 <div>
                   <span className="text-slate-200 font-bold block text-xs">
-                    {isRtl
-                      ? "تسجيل العهد والأجهزة التقنية المسلمة فوراً بعد الحفظ"
-                      : "Register Custody Assets Immediately After Creation"}
+                    {getTranslation("ui.inline.register_custody_assets_immediately_after_creati", isRtl ? "ar" : "en")}
                   </span>
                   <span className="text-[11px] text-slate-400">
-                    {isRtl
-                      ? "فتح نافذة إدخال الأجهزة (الحاسوب، الشاشة، الرقم التسلسلي، والضمان) فور إتمام إضافة الموظف."
-                      : "Automatically open the custody registration modal upon creating employee."}
+                    {getTranslation("ui.inline.automatically_open_the_custody_registration_moda", isRtl ? "ar" : "en")}
                   </span>
                 </div>
               </div>

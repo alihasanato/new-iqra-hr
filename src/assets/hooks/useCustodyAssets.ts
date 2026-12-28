@@ -1,3 +1,4 @@
+import { getTranslation } from "../../context/LanguageContext.js";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { ChangeEvent, MouseEvent } from "react";
 import type { SearchableOption } from "../../shared/components/SearchableSelect.js";
@@ -144,7 +145,7 @@ export function useCustodyAssets(
     () => [
       {
         value: "ALL",
-        label: isRtl ? "جميع الموظفين" : "All Custodians",
+        label: getTranslation("ui.inline.all_custodians", isRtl ? "ar" : "en"),
       },
       ...employeeOptions,
     ],
@@ -154,7 +155,7 @@ export function useCustodyAssets(
     () => [
       {
         value: "ALL",
-        label: isRtl ? "جميع التصنيفات " : "All Categories",
+        label: getTranslation("ui.inline.all_categories", isRtl ? "ar" : "en"),
       },
       ...categories.map((category) => ({
         value: category,
@@ -167,7 +168,7 @@ export function useCustodyAssets(
     () => [
       {
         value: "ALL",
-        label: isRtl ? "جميع الشركات" : "All Brands",
+        label: getTranslation("ui.inline.all_brands", isRtl ? "ar" : "en"),
       },
       ...brands.map((brand) => ({ value: brand, label: brand })),
     ],

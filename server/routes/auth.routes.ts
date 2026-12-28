@@ -7,8 +7,18 @@ import {
   requirePermission,
   AuthenticatedRequest,
 } from "../middleware/auth.js";
+import { flattenOrganizationNodes } from "../../src/utils/organizationTree.js";
 
 const router = Router();
+
+function isOrganizationNodeId(value: unknown): value is string {
+  return (
+    typeof value === "string" &&
+    flattenOrganizationNodes(db.getOrganizationNodes()).some(
+      (option) => option.id === value,
+    )
+  );
+}
 
 const ROLE_PERMISSIONS = {
   super_admin: [
@@ -205,9 +215,7 @@ router.post(
       password.length > 128 ||
       !isUserRole(requestedRole) ||
       (requestedRole === "department_manager" &&
-        (typeof department !== "string" ||
-          !department.trim() ||
-          department.trim().length > 120)) ||
+        !isOrganizationNodeId(department)) ||
       (requestedPermissions !== undefined &&
         (!Array.isArray(requestedPermissions) ||
           requestedPermissions.some(
@@ -217,7 +225,10 @@ router.post(
           ) ||
           new Set(requestedPermissions).size !== requestedPermissions.length)) ||
       (department !== undefined &&
-        (typeof department !== "string" || department.trim().length > 120))
+        (typeof department !== "string" ||
+          department.trim().length > 120 ||
+          (requestedRole === "department_manager" &&
+            !isOrganizationNodeId(department))))
     ) {
       res.status(400).json({
         error:
@@ -316,11 +327,12 @@ router.patch(
           !employeeId ||
           !db.getRawEmployeeById(employeeId))) ||
       (department !== undefined &&
-        (typeof department !== "string" || department.trim().length > 120)) ||
+        (typeof department !== "string" ||
+          department.trim().length > 120 ||
+          (resultingRole === "department_manager" &&
+            !isOrganizationNodeId(department)))) ||
       (resultingRole === "department_manager" &&
-        typeof (department ?? user.department) !== "string") ||
-      (resultingRole === "department_manager" &&
-        !(department ?? user.department)?.trim()) ||
+        !isOrganizationNodeId(department ?? user.department)) ||
       (isActive !== undefined && typeof isActive !== "boolean") ||
       Object.keys(req.body ?? {}).some(
         (key) =>

@@ -1,3 +1,4 @@
+import { getTranslation } from "../../context/LanguageContext.js";
 import React from "react";
 import { CalendarDays, Clock3, Sparkles, Wrench } from "lucide-react";
 import changelog from "../../../CHANGELOG.md?raw";
@@ -104,12 +105,10 @@ export const WhatsNewPage: React.FC = () => {
           </span>
         </div>
         <h1 className="mt-4 text-2xl font-bold sm:text-3xl">
-          {isArabic ? "ما الجديد؟" : "What's new?"}
+          {getTranslation("ui.inline.what_s_new", isArabic ? "ar" : "en")}
         </h1>
         <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-600 dark:text-slate-300">
-          {isArabic
-            ? "اكتشف أحدث الميزات والتحسينات والإصلاحات في بوابة إقرأ للموارد البشرية."
-            : "Discover the latest features, improvements, and fixes in IQRA HR Portal."}
+          {getTranslation("ui.inline.discover_the_latest_features_improvements_and_fi", isArabic ? "ar" : "en")}
         </p>
       </header>
 
@@ -128,12 +127,12 @@ export const WhatsNewPage: React.FC = () => {
                   </h2>
                   {releaseIndex === 0 && !isUpcoming && (
                     <span className="rounded-full bg-cyan-100 px-2.5 py-1 text-[10px] font-bold text-cyan-800 dark:bg-cyan-950 dark:text-cyan-200">
-                      {isArabic ? "الأحدث" : "LATEST"}
+                      {getTranslation("ui.inline.latest", isArabic ? "ar" : "en")}
                     </span>
                   )}
                   {isUpcoming && (
                     <span className="rounded-full bg-amber-100 px-2.5 py-1 text-[10px] font-bold text-amber-800 dark:bg-amber-950 dark:text-amber-200">
-                      {isArabic ? "قريبًا" : "COMING SOON"}
+                      {getTranslation("ui.inline.coming_soon", isArabic ? "ar" : "en")}
                     </span>
                   )}
                 </div>

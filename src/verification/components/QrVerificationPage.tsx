@@ -1,3 +1,4 @@
+import { getTranslation } from "../../context/LanguageContext.js";
 import React from "react";
 import {
   ArrowLeft,
@@ -46,10 +47,10 @@ export const QrVerificationPage: React.FC<QrVerificationPageProps> = ({
           <button
             onClick={onBack}
             className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold transition-colors shadow-xs"
-            title={isRtl ? "العودة" : "Back"}
+            title={getTranslation("ui.inline.back", isRtl ? "ar" : "en")}
           >
             <ArrowIcon className="w-4 h-4 text-cyan-600 dark:text-cyan-400" />
-            <span>{isRtl ? "العودة" : "Back"}</span>
+            <span>{getTranslation("ui.inline.back", isRtl ? "ar" : "en")}</span>
           </button>
 
           <div className="flex items-center gap-3">
@@ -58,17 +59,13 @@ export const QrVerificationPage: React.FC<QrVerificationPageProps> = ({
             </div>
             <div>
               <h1 className="text-base font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
-                {isRtl
-                  ? "نظام التحقق الرقمي من بطاقات الموظفين (QR Validator)"
-                  : "Card QR Code Authenticity Validator"}
+                {getTranslation("ui.inline.card_qr_code_authenticity_validator", isRtl ? "ar" : "en")}
                 <span className="text-[10px] text-cyan-700 dark:text-cyan-400 font-mono bg-cyan-50 dark:bg-cyan-950/60 border border-cyan-200 dark:border-cyan-800/50 px-2 py-0.5 rounded-full font-semibold">
                   Live Engine
                 </span>
               </h1>
               <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                {isRtl
-                  ? "فحص ومطابقة البصمة الرقمية للرمز المشفر والتأكد من مطابقة السجل في قاعدة البيانات."
-                  : "Inspect and cryptographically verify credentials from an employee ID badge."}
+                {getTranslation("ui.inline.inspect_and_cryptographically_verify_credentials", isRtl ? "ar" : "en")}
               </p>
             </div>
           </div>
@@ -95,9 +92,7 @@ export const QrVerificationPage: React.FC<QrVerificationPageProps> = ({
 
             <div>
               <label className="block text-slate-700 dark:text-slate-300 font-bold mb-1.5">
-                {isRtl
-                  ? "رمز التوكن المشفر (QR Token)"
-                  : "Cryptographic QR Token"}
+                {getTranslation("ui.inline.cryptographic_qr_token", isRtl ? "ar" : "en")}
               </label>
               <input
                 type="text"
@@ -121,12 +116,8 @@ export const QrVerificationPage: React.FC<QrVerificationPageProps> = ({
             )}
             <span>
               {isVerifying
-                ? isRtl
-                  ? "جاري فحص التوقيع الرقمي..."
-                  : "Validating Cryptographic Signature..."
-                : isRtl
-                  ? "التحقق من صحة البطاقة"
-                  : "Verify Authenticity"}
+                ? getTranslation("ui.inline.validating_cryptographic_signature", isRtl ? "ar" : "en")
+                : getTranslation("ui.inline.verify_authenticity", isRtl ? "ar" : "en")}
             </span>
           </button>
         </div>
@@ -142,14 +133,10 @@ export const QrVerificationPage: React.FC<QrVerificationPageProps> = ({
                   </div>
                   <div>
                     <h3 className="text-sm font-bold text-emerald-800 dark:text-emerald-200">
-                      {isRtl
-                        ? "بطاقة هوية معتمدة وأصلية (VERIFIED VALID)"
-                        : "VALID & AUTHENTIC CREDENTIAL"}
+                      {getTranslation("ui.inline.valid_authentic_credential", isRtl ? "ar" : "en")}
                     </h3>
                     <p className="text-xs text-emerald-600 dark:text-emerald-400">
-                      {isRtl
-                        ? "البصمة الرقمية مطابقة تماماً لسجل الموظف في قاعدة البيانات."
-                        : "Cryptographic signature matches the active employee record stored in the database."}
+                      {getTranslation("ui.inline.cryptographic_signature_matches_the_active_emplo", isRtl ? "ar" : "en")}
                     </p>
                   </div>
                 </div>
@@ -198,15 +185,11 @@ export const QrVerificationPage: React.FC<QrVerificationPageProps> = ({
                 </div>
                 <div>
                   <h3 className="text-sm font-bold">
-                    {isRtl
-                      ? "تحذير: رمز غير صالح أو غير معتمد (INVALID BADGE)"
-                      : "INVALID OR COMPROMISED BADGE"}
+                    {getTranslation("ui.inline.invalid_or_compromised_badge", isRtl ? "ar" : "en")}
                   </h3>
                   <p className="text-xs text-rose-600 dark:text-rose-400 mt-1">
                     {verificationResult.error ||
-                      (isRtl
-                        ? "الرمز لا يطابق البصمة المشفرة المسجلة لهذا الموظف."
-                        : "Token does not match cryptographic signature recorded for this employee.")}
+                      (getTranslation("ui.inline.token_does_not_match_cryptographic_signature_rec", isRtl ? "ar" : "en"))}
                   </p>
                 </div>
               </div>
@@ -217,9 +200,7 @@ export const QrVerificationPage: React.FC<QrVerificationPageProps> = ({
         {/* Quick Sample Selector */}
         <div className="pt-4 border-t border-slate-100 dark:border-slate-800">
           <span className="text-slate-500 dark:text-slate-400 block mb-2 font-semibold">
-            {isRtl
-              ? "أو اختر موظفاً من السجل للاختبار الفوري:"
-              : "Or pick an employee from the directory to test:"}
+            {getTranslation("ui.inline.or_pick_an_employee_from_the_directory_to_test", isRtl ? "ar" : "en")}
           </span>
           <div className="flex flex-wrap gap-2">
             {employees.slice(0, 5).map((emp) => (

@@ -1,3 +1,4 @@
+import { getTranslation } from "../../context/LanguageContext.js";
 import React from "react";
 import {
   DollarSign,
@@ -94,14 +95,10 @@ export const SalaryView: React.FC<SalaryViewProps> = ({ employees }) => {
           <Lock className="w-6 h-6" />
         </div>
         <h2 className="text-base font-bold text-slate-900 dark:text-slate-100 mb-2">
-          {isRtl
-            ? "صلاحيات مسيرات الرواتب مقيدة ومحجوبة"
-            : "Restricted Payroll & Compensation Records"}
+          {getTranslation("ui.inline.restricted_payroll_compensation_records", isRtl ? "ar" : "en")}
         </h2>
         <p className="text-xs text-slate-500 dark:text-slate-400 mb-6 leading-relaxed">
-          {isRtl
-            ? "يتطلب الاطلاع على الرواتب تشفير مفاتيح الجلسة وصلاحية مسؤول الرواتب أو المدير العام وفق سياسة إدارة الوصول."
-            : "Salary oversight requires elevated permissions (Payroll Officer or Super Admin). Your current role does not have authorization."}
+          {getTranslation("ui.inline.salary_oversight_requires_elevated_permissions_p", isRtl ? "ar" : "en")}
         </p>
       </div>
     );
@@ -117,7 +114,7 @@ export const SalaryView: React.FC<SalaryViewProps> = ({ employees }) => {
             className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold transition-colors shadow-xs"
           >
             <ArrowIcon className="w-4 h-4 text-cyan-600 dark:text-cyan-400" />
-            <span>{isRtl ? "العودة لمسيرات الرواتب" : "Back to Payroll"}</span>
+            <span>{getTranslation("ui.inline.back_to_payroll", isRtl ? "ar" : "en")}</span>
           </button>
 
           <div className="flex items-center gap-2">
@@ -126,7 +123,7 @@ export const SalaryView: React.FC<SalaryViewProps> = ({ employees }) => {
               className="flex items-center gap-1.5 px-4 py-2 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 rounded-xl text-xs font-semibold border border-slate-200 dark:border-slate-700 transition-colors shadow-xs"
             >
               <Printer className="w-4 h-4 text-cyan-600 dark:text-cyan-400" />
-              <span>{isRtl ? "طباعة القسيمة" : "Print Statement"}</span>
+              <span>{getTranslation("ui.inline.print_statement", isRtl ? "ar" : "en")}</span>
             </button>
           </div>
         </div>
@@ -136,14 +133,14 @@ export const SalaryView: React.FC<SalaryViewProps> = ({ employees }) => {
           <div className="flex items-center justify-between border-b-2 border-cyan-600 pb-4">
             <div>
               <span className="text-[10px] font-bold text-cyan-700 uppercase tracking-wider block">
-                IQRA HR PAYROLL STATEMENT
+                {t("salary.statement")}
               </span>
               <h2 className="text-base font-extrabold text-slate-900 mt-0.5">
-                قسيمة الراتب والمسير المالي المعتمد
+                {t("salary.payslip_title")}
               </h2>
             </div>
             <div className="text-right font-mono text-xs">
-              <span className="text-slate-500 block">PERIOD:</span>
+              <span className="text-slate-500 block">{t("salary.period")}:</span>
               <strong className="text-slate-900">
                 {activePayslip.payPeriod}
               </strong>
@@ -169,7 +166,7 @@ export const SalaryView: React.FC<SalaryViewProps> = ({ employees }) => {
             </div>
             <div>
               <span className="text-slate-500 block text-[11px]">
-                رقم القسيمة:
+                {t("salary.voucher_number")}:
               </span>
               <strong className="font-mono text-cyan-800">
                 {activePayslip.id}
@@ -177,7 +174,7 @@ export const SalaryView: React.FC<SalaryViewProps> = ({ employees }) => {
             </div>
             <div>
               <span className="text-slate-500 block text-[11px]">
-                حالة الصرف:
+                {t("salary.payment_status")}:
               </span>
               <strong className="text-emerald-700 font-bold">
                 {slipDisplay.paymentStatus}
@@ -189,15 +186,15 @@ export const SalaryView: React.FC<SalaryViewProps> = ({ employees }) => {
             <thead>
               <tr className="border-b border-slate-300 bg-slate-100 text-slate-700">
                 <th className="py-2.5 px-3 text-right font-bold">
-                  البند المالي
+                  {t("salary.financial_item")}
                 </th>
-                <th className="py-2.5 px-3 text-left font-bold">المبلغ</th>
+                <th className="py-2.5 px-3 text-left font-bold">{t("salary.amount")}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-200">
               <tr>
                 <td className="py-2.5 px-3 text-slate-800 font-medium">
-                  الراتب الأساسي
+                  {t("field.baseSalary")}
                 </td>
                 <td className="py-2.5 px-3 text-left font-mono font-bold">
                   ${slipDisplay.base}
@@ -206,7 +203,7 @@ export const SalaryView: React.FC<SalaryViewProps> = ({ employees }) => {
               <tr>
                 <td className="py-2.5 px-3 text-emerald-800 font-medium flex items-center gap-1.5">
                   <Gift className="w-3.5 h-3.5 text-emerald-600" />
-                  <span>المكافأة المالية</span>
+                  <span>{t("salary.bonus")}</span>
                 </td>
                 <td className="py-2.5 px-3 text-left font-mono font-semibold text-emerald-600">
                   +${slipDisplay.bonus}
@@ -215,7 +212,7 @@ export const SalaryView: React.FC<SalaryViewProps> = ({ employees }) => {
               <tr>
                 <td className="py-2.5 px-3 text-sky-800 font-medium flex items-center gap-1.5">
                   <Award className="w-3.5 h-3.5 text-sky-600" />
-                  <span>بدل المسؤولية</span>
+                  <span>{t("salary.responsibility_allowance")}</span>
                 </td>
                 <td className="py-2.5 px-3 text-left font-mono font-semibold text-sky-600">
                   +${slipDisplay.responsibility}
@@ -224,7 +221,7 @@ export const SalaryView: React.FC<SalaryViewProps> = ({ employees }) => {
               <tr>
                 <td className="py-2.5 px-3 text-rose-800 font-medium flex items-center gap-1.5">
                   <MinusCircle className="w-3.5 h-3.5 text-rose-500" />
-                  <span>خصم الغياب</span>
+                  <span>{t("salary.absence_deduction")}</span>
                 </td>
                 <td className="py-2.5 px-3 text-left font-mono font-semibold text-rose-600">
                   -${slipDisplay.absence}
@@ -233,7 +230,7 @@ export const SalaryView: React.FC<SalaryViewProps> = ({ employees }) => {
               <tr>
                 <td className="py-2.5 px-3 text-amber-800 font-medium flex items-center gap-1.5">
                   <Receipt className="w-3.5 h-3.5 text-amber-500" />
-                  <span>خصم السلفة</span>
+                  <span>{t("salary.advance_deduction")}</span>
                 </td>
                 <td className="py-2.5 px-3 text-left font-mono font-semibold text-amber-600">
                   -${slipDisplay.advance}
@@ -241,7 +238,7 @@ export const SalaryView: React.FC<SalaryViewProps> = ({ employees }) => {
               </tr>
               <tr>
                 <td className="py-2.5 px-3 text-rose-800 font-medium">
-                  {isRtl ? "خصومات أخرى" : "Other deductions"}
+                  {getTranslation("ui.inline.other_deductions", isRtl ? "ar" : "en")}
                 </td>
                 <td className="py-2.5 px-3 text-left font-mono font-semibold text-rose-600">
                   -${slipDisplay.other}
@@ -249,7 +246,7 @@ export const SalaryView: React.FC<SalaryViewProps> = ({ employees }) => {
               </tr>
               <tr className="bg-cyan-50/60 font-bold border-t-2 border-cyan-600">
                 <td className="py-3.5 px-3 text-slate-900 text-sm font-extrabold">
-                  الإجمالي المستحق المصروف
+                  {t("salary.total_paid")}
                 </td>
                 <td className="py-3.5 px-3 text-left font-mono text-cyan-900 text-base font-extrabold">
                   ${slipDisplay.total} {activePayslip.currency}
@@ -259,8 +256,8 @@ export const SalaryView: React.FC<SalaryViewProps> = ({ employees }) => {
           </table>
 
           <div className="pt-4 border-t border-slate-200 text-[11px] text-slate-500 flex justify-between items-center">
-            <span>معتمد من: {activePayslip.approvedBy}</span>
-            <span>تاريخ الإصدار: {slipDisplay.createdDate}</span>
+            <span>{t("salary.approved_by")}: {activePayslip.approvedBy}</span>
+            <span>{t("salary.issue_date")}: {slipDisplay.createdDate}</span>
           </div>
         </div>
       </div>
@@ -273,7 +270,7 @@ export const SalaryView: React.FC<SalaryViewProps> = ({ employees }) => {
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
         <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 rounded-xl shadow-sm transition-colors">
           <span className="text-slate-500 dark:text-slate-400 text-xs block">
-            {isRtl ? "إجمالي الرواتب المصروفة" : "Total Net Payroll"}
+            {getTranslation("ui.inline.total_net_payroll.9fdd79", isRtl ? "ar" : "en")}
           </span>
           <div className="text-xl font-bold text-cyan-600 dark:text-cyan-400 font-mono mt-1 tabular-nums">
             ${formattedTotalPayroll} USD
@@ -282,7 +279,7 @@ export const SalaryView: React.FC<SalaryViewProps> = ({ employees }) => {
 
         <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 rounded-xl shadow-sm transition-colors">
           <span className="text-slate-500 dark:text-slate-400 text-xs block">
-            {isRtl ? "قسائم مصروفة ومعتمدة" : "Paid Vouchers"}
+            {getTranslation("ui.inline.paid_vouchers", isRtl ? "ar" : "en")}
           </span>
           <div className="text-xl font-bold text-emerald-600 dark:text-emerald-400 font-mono mt-1 tabular-nums">
             {paidCount}
@@ -291,7 +288,7 @@ export const SalaryView: React.FC<SalaryViewProps> = ({ employees }) => {
 
         <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 rounded-xl shadow-sm transition-colors">
           <span className="text-slate-500 dark:text-slate-400 text-xs block">
-            {isRtl ? "قسائم تحت المعالجة" : "Pending Authorization"}
+            {getTranslation("ui.inline.pending_authorization", isRtl ? "ar" : "en")}
           </span>
           <div className="text-xl font-bold text-amber-600 dark:text-amber-400 font-mono mt-1 tabular-nums">
             {pendingCount}
@@ -305,9 +302,7 @@ export const SalaryView: React.FC<SalaryViewProps> = ({ employees }) => {
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">
-                {isRtl
-                  ? "الحد الأقصى للسلفة كنسبة من الراتب الأساسي"
-                  : "Monthly advance limit (% of base salary)"}
+                {getTranslation("ui.inline.monthly_advance_limit_of_base_salary", isRtl ? "ar" : "en")}
               </label>
               <div className="flex items-center gap-2">
                 <input
@@ -319,7 +314,7 @@ export const SalaryView: React.FC<SalaryViewProps> = ({ employees }) => {
                   onChange={handleAdvanceLimitInputChange}
                   className="w-28 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-sm font-mono"
                   aria-label={
-                    isRtl ? "نسبة حد السلفة" : "Advance limit percentage"
+                    getTranslation("ui.inline.advance_limit_percentage", isRtl ? "ar" : "en")
                   }
                 />
                 <span className="text-sm text-slate-500">%</span>
@@ -333,9 +328,7 @@ export const SalaryView: React.FC<SalaryViewProps> = ({ employees }) => {
             >
               {isSavingSettings
                 ? t("app.saving")
-                : isRtl
-                  ? "حفظ الحد"
-                  : "Save limit"}
+                : getTranslation("ui.inline.save_limit", isRtl ? "ar" : "en")}
             </button>
           </div>
         </div>
@@ -347,7 +340,7 @@ export const SalaryView: React.FC<SalaryViewProps> = ({ employees }) => {
               className="flex items-center gap-1.5 px-3 py-2 bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold rounded-lg"
             >
               <Receipt className="w-3.5 h-3.5" />
-              <span>{isRtl ? "سجل السلف" : "Advance payments"}</span>
+              <span>{getTranslation("ui.inline.advance_payments", isRtl ? "ar" : "en")}</span>
             </button>
             <button
               onClick={handleToggleSalaryForm}
@@ -356,12 +349,8 @@ export const SalaryView: React.FC<SalaryViewProps> = ({ employees }) => {
               <Plus className="w-3.5 h-3.5" />
               <span>
                 {showAddForm
-                  ? isRtl
-                    ? "إغلاق النموذج"
-                    : "Close Form"
-                  : isRtl
-                    ? "إصدار قسيمة راتب"
-                    : "Generate Voucher"}
+                  ? getTranslation("ui.inline.close_form", isRtl ? "ar" : "en")
+                  : getTranslation("ui.inline.generate_voucher", isRtl ? "ar" : "en")}
               </span>
             </button>
           </div>
@@ -384,9 +373,7 @@ export const SalaryView: React.FC<SalaryViewProps> = ({ employees }) => {
             <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
               <DollarSign className="w-4 h-4 text-cyan-600 dark:text-cyan-400" />
               <span>
-                {isRtl
-                  ? "إصدار وتوثيق قسيمة راتب جديدة"
-                  : "Authorize Payroll Voucher"}
+                {getTranslation("ui.inline.authorize_payroll_voucher", isRtl ? "ar" : "en")}
               </span>
             </h3>
             <button
@@ -413,14 +400,10 @@ export const SalaryView: React.FC<SalaryViewProps> = ({ employees }) => {
                   options={employeeOptions}
                   searchOptions={searchEmployeeOptions}
                   placeholder={
-                    isRtl
-                      ? "ابحث واختر الموظف..."
-                      : "Search & select employee..."
+                    getTranslation("ui.inline.search_select_employee", isRtl ? "ar" : "en")
                   }
                   searchPlaceholder={
-                    isRtl
-                      ? "اكتب اسم الموظف أو الكود للبحث..."
-                      : "Type employee name or ID..."
+                    getTranslation("ui.inline.type_employee_name_or_id", isRtl ? "ar" : "en")
                   }
                   required
                 />
@@ -428,7 +411,7 @@ export const SalaryView: React.FC<SalaryViewProps> = ({ employees }) => {
 
               <div>
                 <label className="block text-slate-600 dark:text-slate-400 mb-1 font-semibold">
-                  فترة المسير *
+                  {t("salary.period")} *
                 </label>
                 <input
                   type="month"
@@ -442,7 +425,7 @@ export const SalaryView: React.FC<SalaryViewProps> = ({ employees }) => {
               {/* Base Salary */}
               <div>
                 <label className="block text-slate-600 dark:text-slate-400 mb-1 font-semibold">
-                  الراتب الأساسي *
+                  {t("field.baseSalary")} *
                 </label>
                 <div className="relative">
                   <span className="absolute left-3 top-2 text-slate-400 font-mono text-xs">
@@ -463,7 +446,7 @@ export const SalaryView: React.FC<SalaryViewProps> = ({ employees }) => {
               <div>
                 <label className="block text-slate-600 dark:text-slate-400 mb-1 font-semibold flex items-center gap-1.5">
                   <Gift className="w-3.5 h-3.5 text-emerald-500" />
-                  <span>المكافأة المالية</span>
+                  <span>{t("salary.bonus")}</span>
                 </label>
                 <div className="relative">
                   <span className="absolute left-3 top-2 text-emerald-500 font-mono text-xs">
@@ -484,7 +467,7 @@ export const SalaryView: React.FC<SalaryViewProps> = ({ employees }) => {
               <div>
                 <label className="block text-slate-600 dark:text-slate-400 mb-1 font-semibold flex items-center gap-1.5">
                   <Award className="w-3.5 h-3.5 text-sky-500" />
-                  <span>بدل المسؤولية</span>
+                  <span>{t("salary.responsibility_allowance")}</span>
                 </label>
                 <div className="relative">
                   <span className="absolute left-3 top-2 text-sky-500 font-mono text-xs">
@@ -505,7 +488,7 @@ export const SalaryView: React.FC<SalaryViewProps> = ({ employees }) => {
               <div>
                 <label className="block text-slate-600 dark:text-slate-400 mb-1 font-semibold flex items-center gap-1.5">
                   <MinusCircle className="w-3.5 h-3.5 text-rose-500" />
-                  <span>خصم الغياب</span>
+                  <span>{t("salary.absence_deduction")}</span>
                 </label>
                 <div className="relative">
                   <span className="absolute left-3 top-2 text-rose-500 font-mono text-xs">
@@ -524,7 +507,7 @@ export const SalaryView: React.FC<SalaryViewProps> = ({ employees }) => {
 
               <div>
                 <label className="block text-slate-600 dark:text-slate-400 mb-1 font-semibold">
-                  {isRtl ? "خصومات أخرى" : "Other deductions"}
+                  {getTranslation("ui.inline.other_deductions", isRtl ? "ar" : "en")}
                 </label>
                 <div className="relative">
                   <span className="absolute left-3 top-2 text-rose-500 font-mono text-xs">
@@ -546,7 +529,7 @@ export const SalaryView: React.FC<SalaryViewProps> = ({ employees }) => {
                 <label className="block text-slate-600 dark:text-slate-400 mb-1 font-semibold flex items-center gap-1.5">
                   <Receipt className="w-3.5 h-3.5 text-amber-500" />
                   <span>
-                    {isRtl ? "السلفة لهذا الشهر" : "Advances this month"}
+                    {getTranslation("ui.inline.advances_this_month", isRtl ? "ar" : "en")}
                   </span>
                 </label>
                 <div className="font-mono font-bold text-amber-700 dark:text-amber-300">
@@ -554,9 +537,10 @@ export const SalaryView: React.FC<SalaryViewProps> = ({ employees }) => {
                   {formattedMonthlyAdvanceLimit}
                 </div>
                 <p className="mt-1 text-[10px] text-slate-500">
-                  {isRtl
-                    ? `المسموح ${advanceLimitPercentage}% من الأساسي. سيُخصم إجمالي هذا الشهر تلقائياً في القسيمة.`
-                    : `Limit ${advanceLimitPercentage}% of base salary; this month's total is deducted automatically.`}
+                  {getTranslation(
+                    "ui.inline.salary_advance_limit_help",
+                    isRtl ? "ar" : "en",
+                  ).replace("{limit}", String(advanceLimitPercentage))}
                 </p>
               </div>
 
@@ -566,12 +550,10 @@ export const SalaryView: React.FC<SalaryViewProps> = ({ employees }) => {
                   <Calculator className="w-5 h-5 text-cyan-600 dark:text-cyan-400" />
                   <div>
                     <span className="text-slate-700 dark:text-slate-300 font-bold text-xs block">
-                      {isRtl ? "الإجمالي المحسوب:" : "Calculated Total:"}
+                      {getTranslation("ui.inline.calculated_total", isRtl ? "ar" : "en")}
                     </span>
                     <span className="text-[11px] text-slate-500 dark:text-slate-400">
-                      {isRtl
-                        ? "حسب بيانات المسير المعتمد، بما فيها السلف والخصومات الأخرى."
-                        : "Calculated from the approved payroll row, including advances and other deductions."}
+                      {getTranslation("ui.inline.calculated_from_the_approved_payroll_row_includi", isRtl ? "ar" : "en")}
                     </span>
                   </div>
                 </div>
@@ -595,20 +577,20 @@ export const SalaryView: React.FC<SalaryViewProps> = ({ employees }) => {
                 }`}
               >
                 {payrollRowStatus === "loading"
-                  ? isRtl
-                    ? "جارٍ تحميل بيانات مسير القسم..."
-                    : "Loading department payroll data..."
+                  ? getTranslation("ui.inline.loading_department_payroll_data", isRtl ? "ar" : "en")
                   : payrollRowStatus === "ready"
-                    ? isRtl
-                      ? `تم تحميل بيانات الموظف من المسير المعتمد${approvedPayrollRow?.notes ? ` — ${approvedPayrollRow.notes}` : ""}`
-                      : `Loaded from the approved department payroll${approvedPayrollRow?.notes ? ` — ${approvedPayrollRow.notes}` : ""}`
+                    ? getTranslation(
+                        "ui.inline.approved_payroll_loaded",
+                        isRtl ? "ar" : "en",
+                      ).replace(
+                        "{notes}",
+                        approvedPayrollRow?.notes
+                          ? ` — ${approvedPayrollRow.notes}`
+                          : "",
+                      )
                     : payrollRowStatus === "error"
-                      ? isRtl
-                        ? "تعذر تحميل بيانات المسير المعتمد."
-                        : "Could not load the approved payroll row."
-                      : isRtl
-                        ? "لا يوجد صف معتمد لهذا الموظف والشهر. اعتمد مسير القسم أولاً."
-                        : "No approved payroll row for this employee and month. Approve the department sheet first."}
+                      ? getTranslation("ui.inline.could_not_load_the_approved_payroll_row", isRtl ? "ar" : "en")
+                      : getTranslation("ui.inline.no_approved_payroll_row_for_this_employee_and_mo", isRtl ? "ar" : "en")}
               </div>
             )}
 
@@ -633,9 +615,7 @@ export const SalaryView: React.FC<SalaryViewProps> = ({ employees }) => {
               >
                 {isSubmitting
                   ? t("app.saving")
-                  : isRtl
-                    ? "اعتماد وصرف القسيمة"
-                    : "Authorize Voucher"}
+                  : getTranslation("ui.inline.authorize_voucher", isRtl ? "ar" : "en")}
               </button>
             </div>
             {voucherAlreadyExists && (
@@ -643,9 +623,7 @@ export const SalaryView: React.FC<SalaryViewProps> = ({ employees }) => {
                 role="alert"
                 className="text-right text-rose-600 dark:text-rose-400"
               >
-                {isRtl
-                  ? "تم إصدار قسيمة لهذا الموظف في الشهر المحدد بالفعل."
-                  : "A voucher already exists for this employee and month."}
+                {getTranslation("ui.inline.a_voucher_already_exists_for_this_employee_and_m", isRtl ? "ar" : "en")}
               </p>
             )}
           </form>
@@ -671,9 +649,7 @@ export const SalaryView: React.FC<SalaryViewProps> = ({ employees }) => {
             value={salarySearch}
             onChange={handleSalarySearchChange}
             placeholder={
-              isRtl
-                ? "ابحث بالاسم أو الفترة أو الرمز..."
-                : "Search by employee, voucher, or period..."
+              getTranslation("ui.inline.search_by_employee_voucher_or_period", isRtl ? "ar" : "en")
             }
             className={`w-full rounded-lg border border-slate-200 bg-slate-50 py-1.5 text-xs text-slate-900 dark:border-slate-800 dark:bg-slate-950 dark:text-slate-100 ${isRtl ? "pl-3 pr-9" : "pl-9 pr-3"}`}
           />
@@ -683,9 +659,9 @@ export const SalaryView: React.FC<SalaryViewProps> = ({ employees }) => {
           onChange={handleSalaryStatusChange}
           className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs dark:border-slate-800 dark:bg-slate-950"
         >
-          <option value="ALL">{isRtl ? "جميع الحالات" : "All statuses"}</option>
-          <option value="Paid">{isRtl ? "مدفوع" : "Paid"}</option>
-          <option value="Pending">{isRtl ? "قيد الانتظار" : "Pending"}</option>
+          <option value="ALL">{getTranslation("ui.inline.all_statuses", isRtl ? "ar" : "en")}</option>
+          <option value="Paid">{getTranslation("ui.inline.paid", isRtl ? "ar" : "en")}</option>
+          <option value="Pending">{getTranslation("ui.inline.pending", isRtl ? "ar" : "en")}</option>
         </select>
       </div>
 
@@ -695,44 +671,44 @@ export const SalaryView: React.FC<SalaryViewProps> = ({ employees }) => {
           <table className="w-full text-left text-xs border-collapse">
             <thead>
               <tr className="border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/70 text-slate-600 dark:text-slate-400 font-semibold tracking-wide">
-                <th className="py-3 px-3">رقم القسيمة</th>
-                <th className="py-3 px-3">كود الموظف</th>
-                <th className="py-3 px-4">الاسم الكامل</th>
-                <th className="py-3 px-3">فترة المسير</th>
-                <th className="py-3 px-3">الأساسي</th>
+                <th className="py-3 px-3">{t("salary.voucher_number")}</th>
+                <th className="py-3 px-3">{t("field.id")}</th>
+                <th className="py-3 px-4">{t("field.fullName")}</th>
+                <th className="py-3 px-3">{t("salary.period")}</th>
+                <th className="py-3 px-3">{t("salary.base")}</th>
                 <th className="py-3 px-3 text-emerald-600 dark:text-emerald-400">
-                  مكافأة مالية
+                  {t("salary.bonus")}
                 </th>
                 <th className="py-3 px-3 text-sky-600 dark:text-sky-400">
-                  بدل مسؤولية
+                  {t("salary.responsibility_allowance")}
                 </th>
                 <th className="py-3 px-3 text-rose-600 dark:text-rose-400">
-                  خصم غياب
+                  {t("salary.absence_deduction")}
                 </th>
                 <th className="py-3 px-3 text-amber-600 dark:text-amber-400">
-                  خصم سلفة
+                  {t("salary.advance_deduction")}
                 </th>
                 <th className="py-3 px-3 text-rose-600 dark:text-rose-400">
-                  خصومات أخرى
+                  {t("salary.other_deductions")}
                 </th>
                 <th className="py-3 px-3 font-bold text-cyan-700 dark:text-cyan-400">
-                  الإجمالي
+                  {t("salary.total")}
                 </th>
-                <th className="py-3 px-3">الحالة</th>
-                <th className="py-3 px-3 text-right">القسيمة</th>
+                <th className="py-3 px-3">{t("field.status")}</th>
+                <th className="py-3 px-3 text-right">{t("salary.voucher")}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60">
               {isLoading ? (
                 <tr>
                   <td colSpan={13} className="py-8 text-center text-slate-500">
-                    جاري فك تشفير مسيرات الرواتب...
+                    {t("salary.loading")}
                   </td>
                 </tr>
               ) : filteredSalaries.length === 0 ? (
                 <tr>
                   <td colSpan={13} className="py-8 text-center text-slate-500">
-                    لا توجد مسيرات رواتب مسجلة حتى الآن.
+                    {t("salary.no_records")}
                   </td>
                 </tr>
               ) : (
@@ -792,7 +768,7 @@ export const SalaryView: React.FC<SalaryViewProps> = ({ employees }) => {
                         className="px-2.5 py-1 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 rounded-lg text-[11px] font-semibold transition-colors inline-flex items-center gap-1 shadow-xs cursor-pointer"
                       >
                         <Eye className="w-3 h-3 text-cyan-600 dark:text-cyan-400" />
-                        <span>عرض القسيمة</span>
+                        <span>{t("salary.view_voucher")}</span>
                       </button>
                     </td>
                   </tr>

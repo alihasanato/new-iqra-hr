@@ -1,25 +1,21 @@
+import { getTranslation } from "../../context/LanguageContext.js";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { ChangeEvent, FormEvent } from "react";
-import type {
-  Employee,
-  OrganizationCountry,
-  OrganizationProject,
-} from "../../types/index.js";
+import type { Employee, OrganizationNode } from "../../types/index.js";
 import { calculateWeeklyWorkingHours } from "../../utils/workingHours.js";
-import { getEmployeeProjectManagerAssignmentKeys } from "../../utils/projectManagerAssignments.js";
+import { getManagedOrganizationNodeIds } from "../../utils/organizationTree.js";
 
 interface UseEmployeeFormOptions {
   employee?: Employee | null;
   onSave: (
     formData: Partial<Employee>,
     andOpenAssets?: boolean,
-    managedProjectAssignments?: string[],
+    managedOrganizationNodes?: string[],
   ) => Promise<boolean>;
   onSaved: () => void;
   isRtl: boolean;
   includeOrganizationFields?: boolean;
-  countries?: OrganizationCountry[];
-  projects?: OrganizationProject[];
+  organizationNodes?: OrganizationNode[];
   saveErrorFallback?: string;
 }
 
@@ -29,8 +25,7 @@ export function useEmployeeForm({
   onSaved,
   isRtl,
   includeOrganizationFields = false,
-  countries = [],
-  projects = [],
+  organizationNodes = [],
   saveErrorFallback = "Error occurred while saving.",
 }: UseEmployeeFormOptions) {
   const isEdit = Boolean(employee);
@@ -38,11 +33,7 @@ export function useEmployeeForm({
     fullName: "",
     ...(includeOrganizationFields
       ? {
-          countryId: "",
-          cityId: "",
-          officeId: "",
-          projectId: "",
-          subProjectId: "",
+          organizationNodeId: "",
           isManager: false,
           annualVacationLimitDays: 21,
         }
@@ -60,17 +51,16 @@ export function useEmployeeForm({
     workingHours: "08:00 - 16:00",
     idNumber: "",
     workingStartDate: new Date().toISOString().split("T")[0],
-    section: includeOrganizationFields
-      ? ""
-      : "التعليم وتطوير المناهج (Education & Curriculum)",
-    officeProject: includeOrganizationFields
-      ? ""
-      : "المقر الرئيسي (Central HQ)",
-    workingPlace: "الرياض - العليا (Riyadh - Al Olaya)",
-    officeLocation: "المبنى الرئيسي، جناح 402",
+    section: "",
+    officeProject: "",
+    workingPlace: "",
+    officeLocation: "",
     jobTitle: "",
     employmentType: "Permanent",
-    academicDegree: "بكالوريوس (Bachelor Degree)",
+    academicDegree: getTranslation(
+      "form.default_academic_degree",
+      isRtl ? "ar" : "en",
+    ),
     certificateIssuer: "",
     certificateFile: "",
     collegeDepartment: "",
@@ -85,7 +75,7 @@ export function useEmployeeForm({
   const [openAssetsAfterSave, setOpenAssetsAfterSave] = useState(!isEdit);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [managedProjectAssignments, setManagedProjectAssignments] = useState<
+  const [managedOrganizationNodes, setManagedOrganizationNodes] = useState<
     string[]
   >([]);
   const managerSelectionDirty = useRef(false);
@@ -97,13 +87,7 @@ export function useEmployeeForm({
       fullName: employee.fullName || "",
       ...(includeOrganizationFields
         ? {
-            countryId: employee.countryId || "",
-            country: employee.country || "",
-            cityId: employee.cityId || "",
-            city: employee.city || "",
-            officeId: employee.officeId || "",
-            projectId: employee.projectId || "",
-            subProjectId: employee.subProjectId || "",
+            organizationNodeId: employee.organizationNodeId || "",
             isManager: employee.isManager || false,
             annualVacationLimitDays: employee.annualVacationLimitDays ?? 21,
           }
@@ -154,62 +138,22 @@ export function useEmployeeForm({
       managerSelectionDirty.current = false;
     }
     if (!includeOrganizationFields || managerSelectionDirty.current) return;
-    const selectedAssignments = employee
-      ? getEmployeeProjectManagerAssignmentKeys(projects, employee.id)
+    const selected = employee
+      ? getManagedOrganizationNodeIds(organizationNodes, employee.id)
       : [];
-    setManagedProjectAssignments((current) =>
-      current.length === selectedAssignments.length &&
-      current.every((id, index) => id === selectedAssignments[index])
+    setManagedOrganizationNodes((current) =>
+      current.length === selected.length &&
+      current.every((id, index) => id === selected[index])
         ? current
-        : selectedAssignments,
+        : selected,
     );
-    const isManager = Boolean(
-      employee?.isManager || selectedAssignments.length > 0,
-    );
-    setFormData((current) =>
-      current.isManager === isManager ? current : { ...current, isManager },
-    );
-  }, [employee?.id, employee?.isManager, includeOrganizationFields, projects]);
-
-  useEffect(() => {
-    if (!employee || !includeOrganizationFields) return;
     setFormData((current) => {
-      const country = countries.find(
-        (item) =>
-          item.id === current.countryId || item.name === current.country,
-      );
-      const cityEntries = countries.flatMap((item) =>
-        item.cities.map((city) => ({ ...city, countryId: item.id })),
-      );
-      const city =
-        cityEntries.find((item) => item.id === current.cityId) ||
-        cityEntries.find(
-          (item) =>
-            (!country || item.countryId === country.id) &&
-            (item.name === current.city || item.name === current.workingPlace),
-        );
-      const office =
-        city?.offices.find((item) => item.id === current.officeId) ||
-        city?.offices.find((item) => item.name === current.officeLocation);
-      const project = projects.find(
-        (item) =>
-          item.id === current.projectId || item.name === current.officeProject,
-      );
-      const next = {
-        ...current,
-        countryId: current.countryId || country?.id || "",
-        cityId: current.cityId || city?.id || "",
-        officeId: current.officeId || office?.id || "",
-        projectId: current.projectId || project?.id || "",
-      };
-      return next.countryId === current.countryId &&
-        next.cityId === current.cityId &&
-        next.officeId === current.officeId &&
-        next.projectId === current.projectId
+      const isManager = selected.length > 0;
+      return current.isManager === isManager
         ? current
-        : next;
+        : { ...current, isManager };
     });
-  }, [employee, includeOrganizationFields, countries, projects]);
+  }, [employee?.id, includeOrganizationFields, organizationNodes]);
 
   const handleChange = (field: keyof Employee, value: unknown) => {
     setFormData((previous) => {
@@ -242,77 +186,23 @@ export function useEmployeeForm({
           : input.value;
     handleChange(field, value);
   };
-  const handleManagerChange = (isManager: boolean) => {
+  const handleManagedOrganizationNodesChange = (nodeIds: string[]) => {
     managerSelectionDirty.current = true;
-    handleChange("isManager", isManager);
-    if (!isManager) setManagedProjectAssignments([]);
+    setManagedOrganizationNodes(nodeIds);
+    handleChange("isManager", nodeIds.length > 0);
   };
-  const handleManagedProjectsChange = (assignments: string[]) => {
-    managerSelectionDirty.current = true;
-    setManagedProjectAssignments(assignments);
-    if (assignments.length > 0) handleChange("isManager", true);
+  const handleOrganizationNodeChange = (
+    event: ChangeEvent<HTMLSelectElement>,
+  ) => {
+    handleChange("organizationNodeId", event.currentTarget.value);
   };
   const valueChangeHandlers = {
     avatarUrl: (value: string) => handleChange("avatarUrl", value),
     certificateFile: (value: string) => handleChange("certificateFile", value),
     resumeFile: (value: string) => handleChange("resumeFile", value),
   };
-  const handleProjectChange = (event: ChangeEvent<HTMLSelectElement>) => {
-    const project = projects.find(
-      (item) => item.id === event.currentTarget.value,
-    );
-    handleChange("projectId", event.currentTarget.value);
-    handleChange("subProjectId", "");
-    handleChange("section", project?.name || "");
-    handleChange("officeProject", "");
-  };
-  const handleSubProjectChange = (event: ChangeEvent<HTMLSelectElement>) => {
-    const subProject = selectedProject?.subProjects?.find(
-      (item) => item.id === event.currentTarget.value,
-    );
-    handleChange("subProjectId", event.currentTarget.value);
-    handleChange("officeProject", subProject?.name || "");
-  };
-  const handleCountryChange = (event: ChangeEvent<HTMLSelectElement>) => {
-    const country = countries.find(
-      (item) => item.id === event.currentTarget.value,
-    );
-    handleChange("countryId", event.currentTarget.value);
-    handleChange("country", country?.name || "");
-    handleChange("cityId", "");
-    handleChange("city", "");
-    handleChange("workingPlace", "");
-    handleChange("officeId", "");
-    handleChange("officeLocation", "");
-  };
-  const handleCityChange = (event: ChangeEvent<HTMLSelectElement>) => {
-    const city = selectedCountry?.cities.find(
-      (item) => item.id === event.currentTarget.value,
-    );
-    handleChange("cityId", event.currentTarget.value);
-    handleChange("city", city?.name || "");
-    handleChange("officeId", "");
-    handleChange("officeLocation", "");
-    handleChange("workingPlace", city?.name || "");
-  };
-  const handleOfficeChange = (event: ChangeEvent<HTMLSelectElement>) => {
-    handleChange("officeId", event.currentTarget.value);
-    const office = selectedCity?.offices.find(
-      (item) => item.id === event.currentTarget.value,
-    );
-    handleChange("officeLocation", office?.name || "");
-  };
   const handleAssetsOptionChange = (event: ChangeEvent<HTMLInputElement>) =>
     setOpenAssetsAfterSave(event.currentTarget.checked);
-  const selectedCountry = countries.find(
-    (country) => country.id === formData.countryId,
-  );
-  const selectedCity = selectedCountry?.cities.find(
-    (city) => city.id === formData.cityId,
-  );
-  const selectedProject = projects.find(
-    (project) => project.id === formData.projectId,
-  );
   const dutiesPreview = useMemo(
     () =>
       formData.jobDuties
@@ -329,9 +219,7 @@ export function useEmployeeForm({
     setError(null);
     if (!formData.fullName || !formData.jobTitle) {
       setError(
-        isRtl
-          ? "يرجى تعبئة الحقول الإلزامية: الاسم الكامل والمسمى الوظيفي."
-          : "Please fill in required fields: Full Name and Job Title.",
+        getTranslation("ui.inline.please_fill_in_required_fields_full_name_and_job", isRtl ? "ar" : "en"),
       );
       return;
     }
@@ -340,15 +228,13 @@ export function useEmployeeForm({
       const saved = await onSave(
         formData,
         openAssetsAfterSave,
-        includeOrganizationFields ? managedProjectAssignments : undefined,
+        includeOrganizationFields ? managedOrganizationNodes : undefined,
       );
       if (saved) {
         onSaved();
       } else {
         setError(
-          isRtl
-            ? "تعذر حفظ سجل الموظف. تحقق من اتصال الخادم أو صلاحيات الدور."
-            : "Failed to save employee. Check server response or role permissions.",
+          getTranslation("ui.inline.failed_to_save_employee_check_server_response_or", isRtl ? "ar" : "en"),
         );
       }
     } catch (saveError) {
@@ -363,24 +249,16 @@ export function useEmployeeForm({
     formData,
     handleChange,
     handleFieldChange,
-    handleManagerChange,
-    handleManagedProjectsChange,
-    managedProjectAssignments,
+    handleManagedOrganizationNodesChange,
+    managedOrganizationNodes,
+    handleOrganizationNodeChange,
     valueChangeHandlers,
     handleAssetsOptionChange,
-    handleProjectChange,
-    handleSubProjectChange,
-    handleCountryChange,
-    handleCityChange,
-    handleOfficeChange,
     handleSubmit,
     openAssetsAfterSave,
     setOpenAssetsAfterSave,
     isSubmitting,
     error,
     dutiesPreview,
-    selectedCountry,
-    selectedCity,
-    selectedProject,
   };
 }

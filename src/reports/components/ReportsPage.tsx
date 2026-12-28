@@ -1,3 +1,4 @@
+import { getTranslation } from "../../context/LanguageContext.js";
 import React from "react";
 import { Download, FileSpreadsheet, FileText } from "lucide-react";
 import { useReportsPage } from "../hooks/useReportsPage.js";
@@ -12,8 +13,7 @@ export const ReportsPage: React.FC = () => {
     generalRows,
     generalScope,
     generalSelections,
-    departmentOptions,
-    cityOptions,
+    organizationOptions,
     employees,
     handleGeneralScopeChange,
     handleGeneralSelectionsChange,
@@ -42,13 +42,13 @@ export const ReportsPage: React.FC = () => {
     >
       <header className="flex items-center gap-3">
         <FileSpreadsheet className="h-6 w-6 text-cyan-600 dark:text-cyan-400" />
-        <h1 className="text-xl font-bold">{isRtl ? "التقارير" : "Reports"}</h1>
+        <h1 className="text-xl font-bold">{getTranslation("ui.inline.reports", isRtl ? "ar" : "en")}</h1>
       </header>
 
       <div className="no-print overflow-hidden rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
         <div className="border-b border-slate-100 px-4 py-3 dark:border-slate-800">
           <h2 className="text-sm font-bold">
-            {isRtl ? "خيارات التقرير والفترة" : "Report settings"}
+            {getTranslation("ui.inline.report_settings", isRtl ? "ar" : "en")}
           </h2>
         </div>
         <div className="grid gap-4 p-4 md:grid-cols-2 xl:grid-cols-4">
@@ -78,33 +78,32 @@ export const ReportsPage: React.FC = () => {
           </div>
           <div>
             <label className="mb-1.5 block text-xs font-semibold">
-              {isRtl ? "نطاق التقرير العام" : "General report scope"}
+              {getTranslation("ui.inline.general_report_scope", isRtl ? "ar" : "en")}
             </label>
             <select
               value={generalScope}
               onChange={handleGeneralScopeChange}
               className="h-10 w-full rounded-lg border border-slate-300 bg-slate-50 px-3 text-xs dark:border-slate-700 dark:bg-slate-950"
             >
-              <option value="all">{isRtl ? "جميع الموظفين" : "All employees"}</option>
-              <option value="employee">{isRtl ? "موظف/موظفون" : "Employee(s)"}</option>
-              <option value="department">{isRtl ? "قسم/أقسام" : "Department(s)"}</option>
-              <option value="city">{isRtl ? "مدينة/مدن" : "City/cities"}</option>
+              <option value="all">{getTranslation("ui.inline.all_employees", isRtl ? "ar" : "en")}</option>
+              <option value="employee">{getTranslation("ui.inline.employee_s", isRtl ? "ar" : "en")}</option>
+              <option value="organization">
+                {getTranslation("ui.inline.organization_level_s", isRtl ? "ar" : "en")}
+              </option>
             </select>
           </div>
           {generalScope !== "all" && (
             <div>
               <label className="mb-1.5 block text-xs font-semibold">
-                {isRtl ? "اختر عدة قيم" : "Select values"}
+                {getTranslation("ui.inline.select_values", isRtl ? "ar" : "en")}
               </label>
               <SearchableMultiSelect
                 values={generalSelections}
                 onChange={handleGeneralSelectionsChange}
                 placeholder={
                   generalScope === "employee"
-                    ? isRtl ? "ابحث عن موظف" : "Search employees"
-                    : generalScope === "department"
-                      ? isRtl ? "ابحث عن قسم" : "Search departments"
-                      : isRtl ? "ابحث عن مدينة" : "Search cities"
+                    ? getTranslation("ui.inline.search_employees", isRtl ? "ar" : "en")
+                    : getTranslation("ui.inline.search_organization_levels.17198f", isRtl ? "ar" : "en")
                 }
                 options={
                   generalScope === "employee"
@@ -112,15 +111,7 @@ export const ReportsPage: React.FC = () => {
                         value: employee.id,
                         label: `${employee.fullName} (${employee.id})`,
                       }))
-                    : generalScope === "department"
-                      ? departmentOptions.map((department) => ({
-                          value: department,
-                          label: department,
-                        }))
-                      : cityOptions.map((city) => ({
-                          value: city,
-                          label: city,
-                        }))
+                    : organizationOptions
                 }
               />
             </div>
@@ -228,9 +219,7 @@ export const ReportsPage: React.FC = () => {
             </p>
           ) : reportRowCount === 0 ? (
             <p className="py-8 text-center text-sm text-slate-500">
-              {isRtl
-                ? "لا توجد نتائج للفترة المحددة."
-                : "No results for this date range."}
+              {getTranslation("ui.inline.no_results_for_this_date_range", isRtl ? "ar" : "en")}
             </p>
           ) : activeReport === "general" ? (
             <div className="overflow-x-auto">
@@ -238,8 +227,8 @@ export const ReportsPage: React.FC = () => {
                 <thead>
                   <tr className="border-b border-slate-200 dark:border-slate-700">
                     <th className="p-2">{t("field.fullName")}</th>
-                    <th className="p-2">{t("field.department", "Department")}</th>
-                    <th className="p-2">{t("field.city", "City")}</th>
+                    <th className="p-2">{t("field.department")}</th>
+                    <th className="p-2">{t("employee.organization_unit")}</th>
                     <th className="p-2">{t("field.jobTitle")}</th>
                     <th className="p-2">{t("reports.scheduled_days")}</th>
                     <th className="p-2">{t("reports.present_days")}</th>
@@ -260,7 +249,7 @@ export const ReportsPage: React.FC = () => {
                     >
                       <td className="p-2 font-medium">{row.employeeName}</td>
                       <td className="p-2">{row.department || "-"}</td>
-                      <td className="p-2">{row.city || "-"}</td>
+                      <td className="p-2">{row.organizationUnit || "-"}</td>
                       <td className="p-2">{row.jobTitle || "-"}</td>
                       <td className="p-2">{row.scheduledDays}</td>
                       <td className="p-2">{row.presentDays}</td>

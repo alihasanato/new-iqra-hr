@@ -12,6 +12,7 @@ import type {
   ClearanceApproval,
   ClearanceApprovalRole,
   ClearanceForm,
+  OrganizationNode,
 } from "@/src/types/index.js";
 
 //#region Interfaces
@@ -38,6 +39,7 @@ export interface User {
 
 export interface Employee {
   id: string; // e.g. IQRA-EMP-1001
+  organizationNodeId?: string;
   fullName: string;
   personalEmail: string; // Encrypted at rest
   orgEmail: string;
@@ -205,45 +207,6 @@ export interface VacationRequest {
   updatedAt?: string;
 }
 
-export interface ProjectCityAssignment {
-  cityId: string;
-  managerId: string;
-}
-
-export interface OrganizationSubProject {
-  id: string;
-  name: string;
-  managerId: string;
-  children?: OrganizationSubProject[];
-}
-
-export interface OrganizationProject {
-  id: string;
-  name: string;
-  mainManagerId: string;
-  cityAssignments: ProjectCityAssignment[];
-  subProjects?: OrganizationSubProject[];
-  createdAt: string;
-  updatedAt: string;
-}
-
-export interface OrganizationOffice {
-  id: string;
-  name: string;
-}
-
-export interface OrganizationCity {
-  id: string;
-  name: string;
-  offices: OrganizationOffice[];
-}
-
-export interface OrganizationCountry {
-  id: string;
-  name: string;
-  cities: OrganizationCity[];
-}
-
 export interface AuditLog {
   id: string;
   timestamp: string;
@@ -288,8 +251,7 @@ interface DatabaseSchema {
   payrollSettings: PayrollSettings;
   departmentPayrollSubmissions: DepartmentPayrollSubmission[];
   vacationRequests: VacationRequest[];
-  organization: OrganizationCountry[];
-  projects: OrganizationProject[];
+  organizationNodes: OrganizationNode[];
   clearanceForms: ClearanceForm[];
   auditLogs: AuditLog[];
 }
@@ -346,8 +308,7 @@ class DatabaseEngine {
     payrollSettings: { advanceLimitPercentage: 30 },
     departmentPayrollSubmissions: [],
     vacationRequests: [],
-    organization: [],
-    projects: [],
+    organizationNodes: [],
     clearanceForms: [],
     auditLogs: [],
   };
@@ -367,6 +328,7 @@ class DatabaseEngine {
       await client.connect();
       this.mongoClient = client;
       this.mongoDatabase = client.db(api.MONGODB_DB_NAME?.trim() || undefined);
+      await this.migrateLegacyOrganization();
       await this.refreshFromMongo();
 
       const isEmpty = Object.entries(this.data).every(
@@ -419,8 +381,7 @@ class DatabaseEngine {
       departmentPayrollSubmissions,
       vacationRequests,
       departedEmployees,
-      organization,
-      projects,
+      organizationNodes,
       clearanceForms,
       auditLogs,
     ] = await Promise.all([
@@ -446,12 +407,7 @@ class DatabaseEngine {
       ),
       this.loadRecords<VacationRequest>("vacationRequests"),
       this.loadRecords<Employee>("departedEmployees"),
-      this.mongoDatabase
-        .collection<
-          MongoRecord & { countries: OrganizationCountry[] }
-        >("settings")
-        .findOne({ _id: "organization" }),
-      this.loadRecords<OrganizationProject>("projects"),
+      this.loadRecords<OrganizationNode>("organizationNodes"),
       this.loadRecords<ClearanceForm>("clearanceForms"),
       this.loadRecords<AuditLog>("auditLogs"),
     ]);
@@ -471,12 +427,62 @@ class DatabaseEngine {
       },
       departmentPayrollSubmissions,
       vacationRequests,
-      organization: organization?.countries ?? [],
-      projects,
+      organizationNodes,
       clearanceForms,
       auditLogs,
     };
     this.dirty = false;
+  }
+
+  private async migrateLegacyOrganization(): Promise<void> {
+    if (!this.mongoDatabase) throw new Error("MongoDB is not connected.");
+    const release = await this.acquireMongoLock();
+    try {
+      const settings = this.mongoDatabase.collection<MongoRecord>("settings");
+      const migration = await settings.findOne({
+        _id: "organization-hierarchy-v2",
+      });
+      if (migration) return;
+
+      const unsetFields = {
+        countryId: "",
+        country: "",
+        cityId: "",
+        city: "",
+        officeId: "",
+        projectId: "",
+        subProjectId: "",
+        organizationNodeId: "",
+      } as const;
+      const clearLegacyLabels = {
+        section: "",
+        officeProject: "",
+        workingPlace: "",
+        officeLocation: "",
+        isManager: false,
+      };
+      await Promise.all([
+        this.mongoDatabase
+          .collection<MongoRecord>("employees")
+          .updateMany({}, { $unset: unsetFields, $set: clearLegacyLabels }),
+        this.mongoDatabase
+          .collection<MongoRecord>("departedEmployees")
+          .updateMany({}, { $unset: unsetFields, $set: clearLegacyLabels }),
+        this.mongoDatabase.collection("projects").deleteMany({}),
+        settings.deleteOne({ _id: "organization" }),
+        this.mongoDatabase
+          .collection<MongoRecord>("users")
+          .updateMany({}, { $unset: { department: "" } }),
+      ]);
+      await settings.updateOne(
+        { _id: "organization-hierarchy-v2" },
+        { $set: { migratedAt: new Date().toISOString() } },
+        { upsert: true },
+      );
+
+    } finally {
+      await release();
+    }
   }
 
   private async persistRecords<T extends { id: string }>(
@@ -546,7 +552,7 @@ class DatabaseEngine {
         this.data.departmentPayrollSubmissions,
       ),
       this.persistRecords("vacationRequests", this.data.vacationRequests),
-      this.persistRecords("projects", this.data.projects),
+      this.persistRecords("organizationNodes", this.data.organizationNodes),
       this.persistRecords("clearanceForms", this.data.clearanceForms),
       this.persistRecords("auditLogs", this.data.auditLogs),
       this.persistStringRecords("categories", this.data.categories),
@@ -564,18 +570,6 @@ class DatabaseEngine {
           },
           { upsert: true },
         ),
-      this.mongoDatabase
-        .collection<
-          MongoRecord & { countries: OrganizationCountry[] }
-        >("settings")
-        .updateOne(
-          { _id: "organization" },
-          {
-            $set: { countries: this.data.organization },
-            $setOnInsert: { _id: "organization" },
-          },
-          { upsert: true },
-        ),
     ]);
     this.dirty = false;
   }
@@ -586,11 +580,21 @@ class DatabaseEngine {
     const locks = this.mongoDatabase.collection<MongoRecord>("locks");
     const owner = randomUUID();
     const leaseDurationMs = 60000;
+    const acquisitionTimeoutMs = 30000;
+    const acquisitionDeadline = Date.now() + acquisitionTimeoutMs;
+    let acquired = false;
 
-    while (true) {
+    while (Date.now() < acquisitionDeadline) {
       try {
         const result = await locks.updateOne(
-          { _id: "application-data", expiresAt: { $lte: new Date() } },
+          {
+            _id: "application-data",
+            $or: [
+              { expiresAt: { $lte: new Date() } },
+              { expiresAt: { $exists: false } },
+              { expiresAt: null },
+            ],
+          },
           {
             $set: {
               owner,
@@ -599,7 +603,10 @@ class DatabaseEngine {
           },
           { upsert: true },
         );
-        if (result.modifiedCount === 1 || result.upsertedCount === 1) break;
+        if (result.modifiedCount === 1 || result.upsertedCount === 1) {
+          acquired = true;
+          break;
+        }
       } catch (error) {
         if (
           typeof error !== "object" ||
@@ -612,6 +619,12 @@ class DatabaseEngine {
       }
 
       await new Promise((resolve) => setTimeout(resolve, 100));
+    }
+
+    if (!acquired) {
+      throw new Error(
+        "Timed out waiting for the shared MongoDB application lock.",
+      );
     }
 
     const heartbeat = setInterval(() => {
@@ -778,21 +791,12 @@ class DatabaseEngine {
     return this.data.users;
   }
 
-  public getOrganization(): OrganizationCountry[] {
-    return this.data.organization;
+  public getOrganizationNodes(): OrganizationNode[] {
+    return this.data.organizationNodes;
   }
 
-  public saveOrganization(countries: OrganizationCountry[]): void {
-    this.data.organization = countries;
-    this.save();
-  }
-
-  public getProjects(): OrganizationProject[] {
-    return this.data.projects;
-  }
-
-  public saveProjects(projects: OrganizationProject[]): void {
-    this.data.projects = projects;
+  public saveOrganizationNodes(nodes: OrganizationNode[]): void {
+    this.data.organizationNodes = nodes;
     this.save();
   }
 

@@ -38,15 +38,15 @@ export const ROLE_PERMISSIONS: Record<Role, string[]> = {
 };
 
 export const PERMISSION_OPTIONS = [
-  ["employees:read", "عرض الموظفين", "View employees"],
-  ["employees:write", "تعديل الموظفين", "Edit employees"],
-  ["employees:delete", "حذف الموظفين", "Delete employees"],
-  ["salary:read_sensitive", "عرض الرواتب", "View salaries"],
-  ["salary:write", "إدارة الرواتب", "Manage salaries"],
-  ["attendance:manage", "إدارة الحضور والإجازات", "Manage attendance and vacations"],
-  ["audit:read", "عرض سجل الرقابة", "View audit logs"],
-  ["users:manage", "إدارة المستخدمين", "Manage users"],
-  ["cards:print", "طباعة البطاقات", "Print ID cards"],
-  ["assets:manage", "إدارة الأصول", "Manage assets"],
-  ["department_payroll:manage", "مسير رواتب القسم", "Department payroll"],
+  ["employees:read", "permission.employees_read"],
+  ["employees:write", "permission.employees_write"],
+  ["employees:delete", "permission.employees_delete"],
+  ["salary:read_sensitive", "permission.salary_read"],
+  ["salary:write", "permission.salary_write"],
+  ["attendance:manage", "permission.attendance_manage"],
+  ["audit:read", "permission.audit_read"],
+  ["users:manage", "permission.users_manage"],
+  ["cards:print", "permission.cards_print"],
+  ["assets:manage", "permission.assets_manage"],
+  ["department_payroll:manage", "permission.department_payroll_manage"],
 ] as const;

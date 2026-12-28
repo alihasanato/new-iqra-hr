@@ -1,3 +1,4 @@
+import { getTranslation } from "../../context/LanguageContext.js";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ChangeEvent, KeyboardEvent, MouseEvent } from "react";
 import { useLanguage } from "../../context/LanguageContext.js";
@@ -76,7 +77,9 @@ export function useSearchableSelect({
         .catch((error: unknown) => {
           if (active) {
             setSearchError(
-              error instanceof Error ? error.message : "Unable to search.",
+              error instanceof Error
+                ? error.message
+                : getTranslation("select.search_error", isRtl ? "ar" : "en"),
             );
           }
         })
@@ -224,9 +227,9 @@ export function useSearchableSelect({
     filteredOptions,
     query,
     defaultPlaceholder:
-      placeholder || (isRtl ? "اختر خياراً..." : "Select an option..."),
+      placeholder || (getTranslation("ui.inline.select_an_option", isRtl ? "ar" : "en")),
     defaultSearchPlaceholder:
-      searchPlaceholder || (isRtl ? "ابحث في القائمة..." : "Search options..."),
+      searchPlaceholder || (getTranslation("ui.inline.search_options", isRtl ? "ar" : "en")),
     hasExactMatch: normalizedOptions.some(
       (option) =>
         option.value.toLowerCase() === query.toLowerCase() ||

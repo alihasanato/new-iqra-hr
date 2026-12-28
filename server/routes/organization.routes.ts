@@ -1,316 +1,374 @@
 import { Router } from "express";
 import { randomUUID } from "crypto";
-import {
-  db,
-  type OrganizationCity,
-  type OrganizationCountry,
-  type OrganizationOffice,
-  type OrganizationProject,
-  type OrganizationSubProject,
-} from "../db/database.js";
+import { db } from "../db/database.js";
 import {
   authenticate,
+  getAccessibleEmployeeIds,
+  hasRestrictedEmployeeScope,
   requirePermission,
   type AuthenticatedRequest,
 } from "../middleware/auth.js";
+import type {
+  OrganizationNode,
+  OrganizationNodeLevel,
+} from "../../src/types/index.js";
+import {
+  flattenOrganizationNodes,
+  getOrganizationEmployeeFields,
+  getDescendantOrganizationNodeIds,
+} from "../../src/utils/organizationTree.js";
 
 const router = Router();
+const levels: OrganizationNodeLevel[] = [
+  "portfolio",
+  "program",
+  "project",
+  "area",
+];
 const clean = (value: unknown) =>
   typeof value === "string" ? value.trim().slice(0, 120) : "";
 
-router.get("/", authenticate, (req, res) => {
-  const employeeIds = new Set(db.getEmployees().map((employee) => employee.id));
-  const employeeIdByUserId = new Map<string, string>();
-  for (const user of db.getUsers()) {
-    if (user.employeeId && employeeIds.has(user.employeeId)) {
-      employeeIdByUserId.set(user.id, user.employeeId);
+function getVisibleOrganizationNodeIds(
+  req: AuthenticatedRequest,
+  nodes: OrganizationNode[],
+  accessibleEmployeeIds: Set<string> | null,
+): Set<string> | null {
+  if (accessibleEmployeeIds === null) return null;
+
+  const employeeIdByUserId = new Map(
+    db
+      .getUsers()
+      .filter((user) => user.employeeId)
+      .map((user) => [user.id, user.employeeId!]),
+  );
+  const visibleNodeIds = new Set(
+    flattenOrganizationNodes(nodes)
+      .filter(
+        ({ node }) =>
+          node.managerId === req.user?.employeeId ||
+          employeeIdByUserId.get(node.managerId ?? "") ===
+            req.user?.employeeId,
+      )
+      .map((option) => option.id),
+  );
+  if (req.user?.department) visibleNodeIds.add(req.user.department);
+  const descendantIds = getDescendantOrganizationNodeIds(
+    nodes,
+    visibleNodeIds,
+  );
+  const nodeById = new Map(
+    flattenOrganizationNodes(nodes).map((option) => [option.id, option]),
+  );
+  for (const employee of db.getEmployees()) {
+    if (!accessibleEmployeeIds.has(employee.id) || !employee.organizationNodeId) {
+      continue;
+    }
+    for (const ancestor of nodeById.get(employee.organizationNodeId)?.path ?? []) {
+      descendantIds.add(ancestor.id);
     }
   }
-  const managerIdForEmployee = (managerId: string) =>
-    employeeIdByUserId.get(managerId) ??
-    (employeeIds.has(managerId) ? managerId : "");
-  const mapSubProjectManagers = (
-    subProjects: OrganizationSubProject[] = [],
-  ): OrganizationSubProject[] =>
-    subProjects.map((subProject) => ({
-      ...subProject,
-      managerId: managerIdForEmployee(subProject.managerId),
-      children: mapSubProjectManagers(subProject.children),
+  return descendantIds;
+}
+
+router.get("/", authenticate, (req, res) => {
+  const employees = db.getEmployees();
+  const authenticatedRequest = req as AuthenticatedRequest;
+  const accessibleEmployeeIds = getAccessibleEmployeeIds(authenticatedRequest);
+  const visibleEmployees =
+    accessibleEmployeeIds === null
+      ? employees
+      : employees.filter((employee) => accessibleEmployeeIds.has(employee.id));
+  const visibleEmployeeIds = new Set(
+    visibleEmployees.map((employee) => employee.id),
+  );
+  const allNodes = db.getOrganizationNodes();
+  const visibleNodeIds = getVisibleOrganizationNodeIds(
+    authenticatedRequest,
+    allNodes,
+    accessibleEmployeeIds,
+  );
+  let visibleNodes = allNodes;
+  if (visibleNodeIds) {
+    const filterNodes = (items: OrganizationNode[]): OrganizationNode[] =>
+      items
+        .filter((node) => visibleNodeIds.has(node.id))
+        .map((node) => ({
+          ...node,
+          children: filterNodes(node.children ?? []),
+        }));
+    visibleNodes = filterNodes(allNodes);
+  }
+  const employeeIds = new Set(employees.map((employee) => employee.id));
+  const employeeIdByUserId = new Map(
+    db
+      .getUsers()
+      .filter((user) => user.employeeId && employeeIds.has(user.employeeId))
+      .map((user) => [user.id, user.employeeId!]),
+  );
+  const normalizeManagerId = (managerId?: string) => {
+    const employeeId =
+      employeeIdByUserId.get(managerId ?? "") ??
+      (employeeIds.has(managerId ?? "") ? managerId : undefined);
+    return employeeId && visibleEmployeeIds.has(employeeId)
+      ? employeeId
+      : undefined;
+  };
+  const normalizeManager = (items: OrganizationNode[]): OrganizationNode[] =>
+    items.map((item) => ({
+      ...item,
+      managerId: normalizeManagerId(item.managerId),
+      children: normalizeManager(item.children ?? []),
     }));
-  const projects = db.getProjects().map((project) => ({
-    ...project,
-    mainManagerId: managerIdForEmployee(project.mainManagerId),
-    cityAssignments: project.cityAssignments.map((assignment) => ({
-      ...assignment,
-      managerId: managerIdForEmployee(assignment.managerId),
-    })),
-    subProjects: mapSubProjectManagers(project.subProjects),
-  }));
-  const managers = db.getEmployees().map((employee) => ({
+  const nodes = visibleNodes.map((node) => {
+    return {
+      ...node,
+      managerId: normalizeManagerId(node.managerId),
+      children: normalizeManager(node.children ?? []),
+    };
+  });
+  const managers = visibleEmployees.map((employee) => ({
     id: employee.id,
     fullName: employee.fullName,
     jobTitle: employee.jobTitle,
     department: employee.section,
   }));
-  res.json({ countries: db.getOrganization(), projects, managers });
+  res.json({ nodes, managers });
 });
 
 router.put(
-  "/structure",
+  "/tree",
   authenticate,
   requirePermission("users:manage"),
-  (req, res) => {
-    const countries = req.body?.countries;
-    if (!Array.isArray(countries) || countries.length > 300) {
-      res.status(400).json({ error: "Provide a valid country list." });
+  (req: AuthenticatedRequest, res) => {
+    if (hasRestrictedEmployeeScope(req)) {
+      res.status(403).json({
+        error: "You cannot edit the organization structure outside your scope.",
+      });
       return;
     }
-    const normalized: OrganizationCountry[] = [];
-    for (const rawCountry of countries) {
-      const name = clean(rawCountry?.name);
-      if (!name || !Array.isArray(rawCountry?.cities)) {
-        res
-          .status(400)
-          .json({ error: "Each country needs a name and city list." });
-        return;
-      }
-      const cities: OrganizationCity[] = [];
-      for (const rawCity of rawCountry.cities) {
-        const cityName = clean(rawCity?.name);
-        if (
-          !cityName ||
-          !Array.isArray(rawCity?.offices) ||
-          rawCity.offices.length === 0
-        ) {
-          res
-            .status(400)
-            .json({ error: "Each city needs a name and at least one office." });
-          return;
-        }
-        const offices: OrganizationOffice[] = [];
-        for (const rawOffice of rawCity.offices) {
-          const officeName = clean(rawOffice?.name);
-          if (!officeName) {
-            res.status(400).json({ error: "Office names are required." });
-            return;
-          }
-          offices.push({
-            id: clean(rawOffice?.id) || randomUUID(),
-            name: officeName,
-          });
-        }
-        cities.push({
-          id: clean(rawCity?.id) || randomUUID(),
-          name: cityName,
-          offices,
-        });
-      }
-      normalized.push({
-        id: clean(rawCountry?.id) || randomUUID(),
-        name,
-        cities,
-      });
+    const rawNodes = req.body?.nodes;
+    if (!Array.isArray(rawNodes) || rawNodes.length > 500) {
+      res.status(400).json({ error: "Provide a valid portfolio list." });
+      return;
     }
-    db.saveOrganization(normalized);
+
+    const employeeIds = new Set(db.getEmployees().map((employee) => employee.id));
+    const seenIds = new Set<string>();
+    let nodeCount = 0;
+    const normalizeNode = (
+      value: unknown,
+      depth: number,
+    ): OrganizationNode | null => {
+      if (typeof value !== "object" || value === null || Array.isArray(value)) {
+        res.status(400).json({ error: "Each organization level must be valid." });
+        return null;
+      }
+      const raw = value as Record<string, unknown>;
+      const invalidId =
+        raw.id !== undefined &&
+        raw.id !== null &&
+        raw.id !== "" &&
+        typeof raw.id !== "string";
+      const invalidManager =
+        raw.managerId !== undefined &&
+        raw.managerId !== null &&
+        typeof raw.managerId !== "string";
+      const id = clean(raw.id) || randomUUID();
+      const name = clean(raw.name);
+      const managerId = clean(raw.managerId);
+      const level = levels[depth - 1];
+      if (
+        !level ||
+        depth > 4 ||
+        invalidId ||
+        invalidManager ||
+        raw.level !== level ||
+        !name ||
+        seenIds.has(id) ||
+        (managerId && !employeeIds.has(managerId)) ||
+        (raw.children !== undefined && !Array.isArray(raw.children))
+      ) {
+        res.status(400).json({
+          error:
+            "Organization levels must have a name, unique ID, valid manager, and no more than four levels.",
+        });
+        return null;
+      }
+      nodeCount += 1;
+      if (nodeCount > 3000) {
+        res.status(400).json({ error: "The organization tree is too large." });
+        return null;
+      }
+      seenIds.add(id);
+      const children: OrganizationNode[] = [];
+      for (const child of (raw.children ?? []) as unknown[]) {
+        const normalized = normalizeNode(child, depth + 1);
+        if (!normalized) return null;
+        children.push(normalized);
+      }
+      return {
+        id,
+        name,
+        level,
+        ...(managerId ? { managerId } : {}),
+        ...(children.length ? { children } : {}),
+      };
+    };
+
+    const normalized: OrganizationNode[] = [];
+    for (const rawNode of rawNodes) {
+      const node = normalizeNode(rawNode, 1);
+      if (!node) return;
+      normalized.push(node);
+    }
+
+    const previousNodes = flattenOrganizationNodes(db.getOrganizationNodes());
+    const removedIds = new Set(
+      previousNodes
+        .filter((item) => !seenIds.has(item.id))
+        .map((item) => item.id),
+    );
+    const removedAssignedNode =
+      db.getEmployees().some(
+        (employee) =>
+          employee.organizationNodeId &&
+          removedIds.has(employee.organizationNodeId),
+      ) ||
+      db.getUsers().some(
+        (user) => user.department && removedIds.has(user.department),
+      );
+    if (removedAssignedNode) {
+      res.status(400).json({
+        error:
+          "Reassign employees and managers before removing their organization level.",
+        nodes: db.getOrganizationNodes(),
+      });
+      return;
+    }
+
+    db.saveOrganizationNodes(normalized);
+    const flattenedNodes = flattenOrganizationNodes(normalized);
+    const managersByEmployee = new Set(
+      flattenedNodes
+        .map((option) => option.node.managerId)
+        .filter((id): id is string => Boolean(id)),
+    );
+    const pathByNodeId = new Map(
+      flattenedNodes.map((option) => [option.id, option.path]),
+    );
+    const employeeById = new Map(
+      db.getEmployees().map((employee) => [employee.id, employee]),
+    );
+    for (const employee of employeeById.values()) {
+      const path = employee.organizationNodeId
+        ? pathByNodeId.get(employee.organizationNodeId)
+        : undefined;
+      const next = {
+        isManager: managersByEmployee.has(employee.id),
+        ...getOrganizationEmployeeFields(
+          normalized,
+          path ? employee.organizationNodeId : undefined,
+        ),
+      };
+      if (
+        employee.isManager !== next.isManager ||
+        employee.section !== next.section ||
+        employee.officeProject !== next.officeProject ||
+        employee.workingPlace !== next.workingPlace ||
+        employee.officeLocation !== next.officeLocation
+      ) {
+        db.updateEmployee(employee.id, next);
+      }
+    }
     db.logAudit({
-      actorId: (req as AuthenticatedRequest).user!.id,
-      actorName: (req as AuthenticatedRequest).user!.fullName,
-      actorRole: (req as AuthenticatedRequest).user!.role,
+      actorId: req.user!.id,
+      actorName: req.user!.fullName,
+      actorRole: req.user!.role,
       action: "UPDATE",
       entityType: "System",
-      entityId: "organization-structure",
-      details: "Updated countries, cities and offices",
+      entityId: "organization-tree",
+      details: "Updated portfolios, programs, projects and areas",
       ipAddress: req.ip || "127.0.0.1",
     });
-    res.json({ countries: normalized });
+    res.json({ nodes: normalized });
   },
 );
 
 router.put(
-  "/projects",
+  "/:nodeId/employees",
   authenticate,
   requirePermission("users:manage"),
-  (req, res) => {
-    const projects = req.body?.projects;
-    if (!Array.isArray(projects) || projects.length > 500) {
-      res.status(400).json({ error: "Provide a valid project list." });
+  (req: AuthenticatedRequest, res) => {
+    const nodeId = req.params.nodeId;
+    const nodes = db.getOrganizationNodes();
+    const node = flattenOrganizationNodes(nodes).find(
+      (option) => option.id === nodeId,
+    )?.node;
+    if (!node) {
+      res.status(404).json({ error: "Organization level not found." });
       return;
     }
-    const countries = db.getOrganization();
-    const cityIds = new Set(
-      countries.flatMap((country) => country.cities.map((city) => city.id)),
-    );
-    const employeeIds = new Set(
+
+    const employeeIds: unknown = req.body?.employeeIds;
+    if (
+      !Array.isArray(employeeIds) ||
+      !employeeIds.every((id): id is string => typeof id === "string") ||
+      new Set(employeeIds).size !== employeeIds.length
+    ) {
+      res.status(400).json({ error: "Provide a valid employee list." });
+      return;
+    }
+
+    const existingEmployeeIds = new Set(
       db.getEmployees().map((employee) => employee.id),
     );
-    const previousCityIds = new Set(
-      db
-        .getProjects()
-        .flatMap((project) =>
-          project.cityAssignments.map((assignment) => assignment.cityId),
-        ),
-    );
-    const normalized: OrganizationProject[] = [];
-    for (const raw of projects) {
-      const name = clean(raw?.name);
-      const mainManagerId = clean(raw?.mainManagerId);
-      if (
-        !name ||
-        (mainManagerId && !employeeIds.has(mainManagerId)) ||
-        !Array.isArray(raw?.cityAssignments)
-      ) {
-        res
-          .status(400)
-          .json({
-            error:
-              "Each project needs a name and a valid city assignment list; its main manager is optional.",
-          });
-        return;
-      }
-      const seenCities = new Set<string>();
-      const cityAssignments = [];
-      for (const assignment of raw.cityAssignments) {
-        const cityId = clean(assignment?.cityId);
-        const managerId = clean(assignment?.managerId);
-        if (
-          !cityIds.has(cityId) ||
-          (managerId && !employeeIds.has(managerId)) ||
-          seenCities.has(cityId) ||
-          (!previousCityIds.has(cityId) &&
-            normalized.some((project) =>
-              project.cityAssignments.some(
-                (assignment) => assignment.cityId === cityId,
-              ),
-            ))
-        ) {
-          res
-            .status(400)
-            .json({
-              error:
-                "Project city assignments must reference a valid city, once per city; manager is optional.",
-            });
-          return;
-        }
-        seenCities.add(cityId);
-        cityAssignments.push({ cityId, managerId });
-      }
-      if (raw?.subProjects !== undefined && !Array.isArray(raw.subProjects)) {
-        res.status(400).json({ error: "Project sub-projects must be a list." });
-        return;
-      }
-      const seenSubProjectIds = new Set<string>();
-      const normalizeSubProject = (
-        rawSubProject: unknown,
-        level: number,
-      ): OrganizationSubProject | null => {
-        const raw = rawSubProject as {
-          id?: unknown;
-          name?: unknown;
-          managerId?: unknown;
-          children?: unknown;
-        };
-        const subProjectId = clean(raw?.id) || randomUUID();
-        const subProjectName = clean(raw?.name);
-        const managerId = clean(raw?.managerId);
-        if (level > 3) {
-          res
-            .status(400)
-            .json({
-              error: "Offices and projects can have at most three levels.",
-            });
-          return null;
-        }
-        if (
-          !subProjectName ||
-          (managerId && !employeeIds.has(managerId)) ||
-          seenSubProjectIds.has(subProjectId)
-        ) {
-          res
-            .status(400)
-            .json({
-              error:
-                "Each project level needs a unique ID and name; its manager is optional.",
-            });
-          return null;
-        }
-        seenSubProjectIds.add(subProjectId);
-        if (raw?.children !== undefined && !Array.isArray(raw.children)) {
-          res
-            .status(400)
-            .json({ error: "Project child levels must be a list." });
-          return null;
-        }
-        const children = (raw?.children ?? [])
-          .map((child) => normalizeSubProject(child, level + 1))
-          .filter((child): child is OrganizationSubProject => child !== null);
-        return {
-          id: subProjectId,
-          name: subProjectName,
-          managerId,
-          ...(children.length ? { children } : {}),
-        };
-      };
-      const subProjects: OrganizationSubProject[] = [];
-      for (const rawSubProject of raw.subProjects ?? []) {
-        const subProject = normalizeSubProject(rawSubProject, 2);
-        if (!subProject) return;
-        subProjects.push(subProject);
-      }
-      const id = clean(raw?.id) || randomUUID();
-      const existing = db.getProjects().find((project) => project.id === id);
-      const now = new Date().toISOString();
-      normalized.push({
-        id,
-        name,
-        mainManagerId,
-        cityAssignments,
-        subProjects,
-        createdAt: existing?.createdAt || now,
-        updatedAt: now,
-      });
-    }
-    const retainedSubProjectIds = new Set(
-      normalized.flatMap((project) => {
-        const collectIds = (items: OrganizationSubProject[] = []): string[] =>
-          items.flatMap((item) => [item.id, ...collectIds(item.children)]);
-        return collectIds(project.subProjects);
-      }),
-    );
-    const removedAssignedSubProject = db.getProjects().some((project) =>
-      (() => {
-        const collect = (
-          items: OrganizationSubProject[] = [],
-        ): OrganizationSubProject[] =>
-          items.flatMap((item) => [item, ...collect(item.children)]);
-        return collect(project.subProjects).some(
-          (subProject) =>
-            !retainedSubProjectIds.has(subProject.id) &&
-            db
-              .getEmployees()
-              .some((employee) => employee.subProjectId === subProject.id),
-        );
-      })(),
-    );
-    if (removedAssignedSubProject) {
-      res
-        .status(400)
-        .json({
-          error: "Reassign employees before removing their sub-project.",
-        });
+    if (employeeIds.some((id) => !existingEmployeeIds.has(id))) {
+      res.status(400).json({ error: "One or more employees were not found." });
       return;
     }
-    db.saveProjects(normalized);
+    const accessibleEmployeeIds = getAccessibleEmployeeIds(req);
+    const accessibleNodeIds = getVisibleOrganizationNodeIds(
+      req,
+      nodes,
+      accessibleEmployeeIds,
+    );
+    if (
+      accessibleEmployeeIds &&
+      employeeIds.some((id) => !accessibleEmployeeIds.has(id))
+    ) {
+      res.status(403).json({
+        error: "One or more employees are outside your scope.",
+      });
+      return;
+    }
+    if (accessibleNodeIds && !accessibleNodeIds.has(nodeId)) {
+      res.status(403).json({
+        error: "This organization level is outside your scope.",
+      });
+      return;
+    }
+
+    const organizationFields = getOrganizationEmployeeFields(
+      nodes,
+      nodeId,
+    );
+    for (const employeeId of employeeIds) {
+      db.updateEmployee(employeeId, {
+        organizationNodeId: nodeId,
+        ...organizationFields,
+      });
+    }
     db.logAudit({
-      actorId: (req as AuthenticatedRequest).user!.id,
-      actorName: (req as AuthenticatedRequest).user!.fullName,
-      actorRole: (req as AuthenticatedRequest).user!.role,
+      actorId: req.user!.id,
+      actorName: req.user!.fullName,
+      actorRole: req.user!.role,
       action: "UPDATE",
       entityType: "System",
-      entityId: "projects",
-      details: "Updated project manager assignments",
+      entityId: nodeId,
+      details: `Assigned ${employeeIds.length} employees to organization level '${node.name}'`,
       ipAddress: req.ip || "127.0.0.1",
     });
-    res.json({ projects: normalized });
+    res.json({ updated: employeeIds.length });
   },
 );
 

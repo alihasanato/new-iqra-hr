@@ -1,3 +1,4 @@
+import { getTranslation } from "../../context/LanguageContext.js";
 import { useEffect, useState } from "react";
 import type React from "react";
 import { useAuth } from "../../context/AuthContext.js";
@@ -45,9 +46,7 @@ export function useLoginPage() {
       const authenticated = await login(username.trim(), password);
       if (!authenticated) {
         setError(
-          isArabic
-            ? "اسم المستخدم أو كلمة المرور غير صحيحة."
-            : "The username or password is incorrect.",
+          getTranslation("ui.inline.the_username_or_password_is_incorrect", isArabic ? "ar" : "en"),
         );
       } else if (rememberMe) {
         localStorage.setItem(
@@ -59,9 +58,7 @@ export function useLoginPage() {
       }
     } catch {
       setError(
-        isArabic
-          ? "تعذر الاتصال بخادم التطبيق. حاول مرة أخرى."
-          : "Unable to reach the application server. Please try again.",
+        getTranslation("ui.inline.unable_to_reach_the_application_server_please_tr", isArabic ? "ar" : "en"),
       );
     } finally {
       setIsSubmitting(false);

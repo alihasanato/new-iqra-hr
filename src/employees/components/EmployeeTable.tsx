@@ -1,3 +1,4 @@
+import { getTranslation } from "../../context/LanguageContext.js";
 import React from "react";
 import {
   Search,
@@ -43,22 +44,16 @@ export const EmployeeTable: React.FC<EmployeeTableProps> = ({
   onCreateClearance,
   onExportCsv,
   onRefresh,
-  countries = [],
-  projects = [],
+  organizationNodes = [],
   managers = [],
 }) => {
   const { can, canViewSalary, canEditEmployees } = useAuth();
   const { t, isRtl } = useLanguage();
   const {
     searchTerm,
-    selectedSection,
-    selectedOfficeProject,
+    selectedOrganizationNodes,
     selectedType,
     selectedStatus,
-    selectedCountry,
-    selectedCity,
-    selectedOffice,
-    selectedProject,
     selectedManager,
     managerFilter,
     departureTarget,
@@ -69,12 +64,7 @@ export const EmployeeTable: React.FC<EmployeeTableProps> = ({
     sort,
     displayedColumns,
     managerOptions,
-    countryOptions,
-    cityOptions,
-    officeOptions,
-    sectionOptions,
-    officeProjectFilterOptions,
-    projectOptions,
+    organizationOptions,
     filteredEmployees,
     totalMonthlySalary,
     maleCount,
@@ -100,8 +90,7 @@ export const EmployeeTable: React.FC<EmployeeTableProps> = ({
   } = useEmployeeTable({
     employees,
     isLoading,
-    countries,
-    projects,
+    organizationNodes,
     managers,
     onRefresh,
     onViewEmployee,
@@ -152,42 +141,18 @@ export const EmployeeTable: React.FC<EmployeeTableProps> = ({
                 <h3 className="mb-3 text-xs font-semibold text-slate-700 dark:text-slate-200">
                   {t("employee.location_filters")}
                 </h3>
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                  <div className="grid grid-cols-1 gap-3">
                   <MultiSelectFilter
-                    label={t("org.country")}
-                    placeholder={t("employee.all_countries")}
+                      label={t("employee.organization_unit")}
+                      placeholder={t("employee.select_organization_unit")}
                     searchPlaceholder={t("employee.search_options")}
                     selectedLabel={t("employee.selected_count_label")}
                     selectAllLabel={t("employee.select_all_options")}
                     clearLabel={t("action.clear")}
                     noOptionsLabel={t("employee.no_filter_options")}
-                    options={countryOptions}
-                    selectedValues={selectedCountry}
-                    onChange={filterChangeHandlers.country}
-                  />
-                  <MultiSelectFilter
-                    label={t("org.city")}
-                    placeholder={t("employee.all_cities")}
-                    searchPlaceholder={t("employee.search_options")}
-                    selectedLabel={t("employee.selected_count_label")}
-                    selectAllLabel={t("employee.select_all_options")}
-                    clearLabel={t("action.clear")}
-                    noOptionsLabel={t("employee.no_filter_options")}
-                    options={cityOptions}
-                    selectedValues={selectedCity}
-                    onChange={filterChangeHandlers.city}
-                  />
-                  <MultiSelectFilter
-                    label={t("org.office")}
-                    placeholder={t("employee.all_offices")}
-                    searchPlaceholder={t("employee.search_options")}
-                    selectedLabel={t("employee.selected_count_label")}
-                    selectAllLabel={t("employee.select_all_options")}
-                    clearLabel={t("action.clear")}
-                    noOptionsLabel={t("employee.no_filter_options")}
-                    options={officeOptions}
-                    selectedValues={selectedOffice}
-                    onChange={filterChangeHandlers.office}
+                      options={organizationOptions}
+                      selectedValues={selectedOrganizationNodes}
+                      onChange={filterChangeHandlers.organization}
                   />
                 </div>
               </div>
@@ -208,42 +173,6 @@ export const EmployeeTable: React.FC<EmployeeTableProps> = ({
                   )}
                 </div>
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                  <MultiSelectFilter
-                    label={t("field.officeProject")}
-                    placeholder={t("employee.all_office_projects")}
-                    searchPlaceholder={t("employee.search_options")}
-                    selectedLabel={t("employee.selected_count_label")}
-                    selectAllLabel={t("employee.select_all_options")}
-                    clearLabel={t("action.clear")}
-                    noOptionsLabel={t("employee.no_filter_options")}
-                    options={officeProjectFilterOptions}
-                    selectedValues={selectedOfficeProject}
-                    onChange={filterChangeHandlers.officeProject}
-                  />
-                  <MultiSelectFilter
-                    label={t("org.project")}
-                    placeholder={t("employee.all_projects")}
-                    searchPlaceholder={t("employee.search_options")}
-                    selectedLabel={t("employee.selected_count_label")}
-                    selectAllLabel={t("employee.select_all_options")}
-                    clearLabel={t("action.clear")}
-                    noOptionsLabel={t("employee.no_filter_options")}
-                    options={projectOptions}
-                    selectedValues={selectedProject}
-                    onChange={filterChangeHandlers.project}
-                  />
-                  <MultiSelectFilter
-                    label={t("field.section")}
-                    placeholder={t("employee.all_sections")}
-                    searchPlaceholder={t("employee.search_options")}
-                    selectedLabel={t("employee.selected_count_label")}
-                    selectAllLabel={t("employee.select_all_options")}
-                    clearLabel={t("action.clear")}
-                    noOptionsLabel={t("employee.no_filter_options")}
-                    options={sectionOptions}
-                    selectedValues={selectedSection}
-                    onChange={filterChangeHandlers.section}
-                  />
                   <div className="min-w-0">
                     <label className="mb-1.5 block text-[11px] font-semibold text-slate-600 dark:text-slate-300">
                       {t("employee.all_managers")}
@@ -285,7 +214,7 @@ export const EmployeeTable: React.FC<EmployeeTableProps> = ({
                   </div>
                   <div className="min-w-0">
                     <label className="mb-1.5 block text-[11px] font-semibold text-slate-600 dark:text-slate-300">
-                      {isRtl ? "نوع التوظيف" : "Employment type"}
+                      {getTranslation("ui.inline.employment_type", isRtl ? "ar" : "en")}
                     </label>
                     <select
                       value={selectedType}
@@ -294,7 +223,7 @@ export const EmployeeTable: React.FC<EmployeeTableProps> = ({
                       className="w-full rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-2 text-xs text-slate-700 focus:border-cyan-500 focus:outline-none dark:border-slate-800 dark:bg-slate-950 dark:text-slate-300"
                     >
                       <option value="ALL">
-                        {isRtl ? "جميع أنواع العقود" : "All Types"}
+                        {getTranslation("ui.inline.all_types", isRtl ? "ar" : "en")}
                       </option>
                       <option value="Permanent">{t("status.Permanent")}</option>
                       <option value="Volunteer">{t("status.Volunteer")}</option>
@@ -303,7 +232,7 @@ export const EmployeeTable: React.FC<EmployeeTableProps> = ({
                   </div>
                   <div className="min-w-0">
                     <label className="mb-1.5 block text-[11px] font-semibold text-slate-600 dark:text-slate-300">
-                      {isRtl ? "حالة الموظف" : "Employee status"}
+                      {getTranslation("ui.inline.employee_status", isRtl ? "ar" : "en")}
                     </label>
                     <select
                       value={selectedStatus}
@@ -312,7 +241,7 @@ export const EmployeeTable: React.FC<EmployeeTableProps> = ({
                       className="w-full rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-2 text-xs text-slate-700 focus:border-cyan-500 focus:outline-none dark:border-slate-800 dark:bg-slate-950 dark:text-slate-300"
                     >
                       <option value="ALL">
-                        {isRtl ? "جميع الحالات" : "All Statuses"}
+                        {getTranslation("ui.inline.all_statuses.802f9e", isRtl ? "ar" : "en")}
                       </option>
                       <option value="Active">{t("status.Active")}</option>
                       <option value="On Leave">{t("status.On Leave")}</option>
@@ -539,10 +468,10 @@ export const EmployeeTable: React.FC<EmployeeTableProps> = ({
                     className="py-12 text-center text-slate-500"
                   >
                     <p className="text-sm font-medium text-slate-700 dark:text-slate-300">
-                      لا توجد نتائج مطابقة
+                      {t("employee.no_matching_results")}
                     </p>
                     <p className="text-xs text-slate-500 dark:text-slate-500 mt-1">
-                      يرجى تعديل معايير البحث أو التصفية.
+                      {t("employee.adjust_search_filters")}
                     </p>
                   </td>
                 </tr>
@@ -576,10 +505,7 @@ export const EmployeeTable: React.FC<EmployeeTableProps> = ({
                                     : "text-indigo-700 dark:text-indigo-400"
                               }`}
                             >
-                              {t(
-                                `status.${emp.employmentType}`,
-                                emp.employmentType,
-                              )}
+                              {t(`status.${emp.employmentType}`)}
                             </span>
                           );
                         } else if (
@@ -612,7 +538,7 @@ export const EmployeeTable: React.FC<EmployeeTableProps> = ({
                               {emp.status === "Suspended" && (
                                 <AlertCircle className="h-3 w-3" />
                               )}
-                              {t(`status.${emp.status}`, emp.status)}
+                              {t(`status.${emp.status}`)}
                             </span>
                           );
                         } else if (column === "fullName") {
@@ -657,10 +583,7 @@ export const EmployeeTable: React.FC<EmployeeTableProps> = ({
                             data-employee-id={emp.id}
                             onClick={handleEmployeeAction}
                             className="p-1.5 text-cyan-700 dark:text-cyan-400 hover:text-cyan-900 dark:hover:text-cyan-300 bg-cyan-50 dark:bg-cyan-950/60 hover:bg-cyan-100 dark:hover:bg-cyan-900/60 rounded-lg border border-cyan-200 dark:border-cyan-800/60 transition-colors flex items-center gap-1 text-[11px] font-semibold"
-                            title={t(
-                              "action.view_assets",
-                              "Manage & Assign Custody Assets",
-                            )}
+                            title={t("action.view_assets")}
                           >
                             <Package className="w-3.5 h-3.5" />
                           </button>
@@ -750,15 +673,15 @@ export const EmployeeTable: React.FC<EmployeeTableProps> = ({
         <div className="py-3 px-4 bg-slate-50 dark:bg-slate-950/80 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between text-[11px] text-slate-500">
           <div className="flex items-center gap-3">
             <span>
-              عرض{" "}
+              {t("employee.list_count_prefix")}{" "}
               <strong className="text-slate-800 dark:text-slate-200 font-mono tabular-nums">
                 {filteredEmployees.length}
               </strong>{" "}
-              من إجمالي{" "}
+              {t("employee.list_count_between")}{" "}
               <strong className="text-slate-800 dark:text-slate-200 font-mono tabular-nums">
                 {employees.length}
               </strong>{" "}
-              موظف
+              {t("employee.list_count_suffix")}
             </span>
           </div>
         </div>

@@ -1,3 +1,4 @@
+import { getTranslation } from "../../context/LanguageContext.js";
 import React from "react";
 import {
   Upload,
@@ -42,10 +43,10 @@ export const ImportExportPage: React.FC<ImportExportPageProps> = ({
           <button
             onClick={onBack}
             className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold transition-colors shadow-xs"
-            title={isRtl ? "العودة للسجل" : "Back to Directory"}
+            title={getTranslation("ui.inline.back_to_directory", isRtl ? "ar" : "en")}
           >
             <ArrowIcon className="w-4 h-4 text-cyan-600 dark:text-cyan-400" />
-            <span>{isRtl ? "العودة للسجل" : "Back to Directory"}</span>
+            <span>{getTranslation("ui.inline.back_to_directory", isRtl ? "ar" : "en")}</span>
           </button>
 
           <div className="flex items-center gap-3">
@@ -54,14 +55,10 @@ export const ImportExportPage: React.FC<ImportExportPageProps> = ({
             </div>
             <div>
               <h1 className="text-base font-bold text-slate-900 dark:text-slate-100">
-                {isRtl
-                  ? "استيراد الكوادر من ملف CSV"
-                  : "Bulk CSV Employee Data Import"}
+                {getTranslation("ui.inline.bulk_csv_employee_data_import", isRtl ? "ar" : "en")}
               </h1>
               <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                {isRtl
-                  ? "استيراد جماعي لكافة سجلات الموظفين."
-                  : "Batch import employee records."}
+                {getTranslation("ui.inline.batch_import_employee_records", isRtl ? "ar" : "en")}
               </p>
             </div>
           </div>
@@ -76,12 +73,8 @@ export const ImportExportPage: React.FC<ImportExportPageProps> = ({
           <Download className="w-4 h-4" />
           <span>
             {isDownloadingTemplate
-              ? isRtl
-                ? "جاري التحميل..."
-                : "Downloading..."
-              : isRtl
-                ? "تحميل القالب"
-                : "Download Template"}
+              ? getTranslation("ui.inline.downloading", isRtl ? "ar" : "en")
+              : getTranslation("ui.inline.download_template", isRtl ? "ar" : "en")}
           </span>
         </button>
       </div>
@@ -105,12 +98,11 @@ export const ImportExportPage: React.FC<ImportExportPageProps> = ({
               )}
               <span>
                 {result.success
-                  ? isRtl
-                    ? `تم استيراد وتشفير ${result.importedCount} سجلاً بنجاح!`
-                    : `Successfully imported and encrypted ${result.importedCount} employee records!`
-                  : isRtl
-                    ? "فشل استيراد الملف. راجع الأخطاء الموضحة أدناه:"
-                    : "Import failed. See detailed errors below:"}
+                  ? getTranslation(
+                      "ui.inline.import_success",
+                      isRtl ? "ar" : "en",
+                    ).replace("{count}", String(result.importedCount))
+                  : getTranslation("ui.inline.import_failed_see_detailed_errors_below", isRtl ? "ar" : "en")}
               </span>
             </div>
             {result.errors && result.errors.length > 0 && (
@@ -137,12 +129,10 @@ export const ImportExportPage: React.FC<ImportExportPageProps> = ({
             <span className="font-bold text-sm text-slate-900 dark:text-slate-100 block mb-1">
               {selectedFileName
                 ? selectedFileName
-                : isRtl
-                  ? "انقر هنا لاختيار ملف CSV أو قم بسحبه وإفلاته"
-                  : "Click to select CSV file or drag and drop"}
+                : getTranslation("ui.inline.click_to_select_csv_file_or_drag_and_drop", isRtl ? "ar" : "en")}
             </span>
             <span className="text-xs text-slate-500 dark:text-slate-400 block">
-              {isRtl ? "يدعم ملفات CSV بترميز UTF-8." : "Supports UTF-8 CSV."}
+              {getTranslation("ui.inline.supports_utf_8_csv", isRtl ? "ar" : "en")}
             </span>
           </label>
         </div>
@@ -150,9 +140,7 @@ export const ImportExportPage: React.FC<ImportExportPageProps> = ({
         {/* Text Area for Direct CSV Paste */}
         <div>
           <label className="block text-slate-800 dark:text-slate-200 font-bold mb-1.5">
-            {isRtl
-              ? "أو الصق محتوى CSV مباشرة هنا:"
-              : "Or paste raw CSV text directly:"}
+            {getTranslation("ui.inline.or_paste_raw_csv_text_directly", isRtl ? "ar" : "en")}
           </label>
           <textarea
             rows={8}
@@ -168,9 +156,7 @@ export const ImportExportPage: React.FC<ImportExportPageProps> = ({
           <div className="flex items-center gap-2 text-xs text-slate-500">
             <ShieldCheck className="w-4 h-4 text-cyan-600 dark:text-cyan-400" />
             <span>
-              {isRtl
-                ? "تشفير فوري لكافة الرواتب والأرقام الوطنية."
-                : "Instant encryption applied to all incoming salary & ID records."}
+              {getTranslation("ui.inline.instant_encryption_applied_to_all_incoming_salar", isRtl ? "ar" : "en")}
             </span>
           </div>
 
@@ -195,12 +181,8 @@ export const ImportExportPage: React.FC<ImportExportPageProps> = ({
               )}
               <span>
                 {isProcessing
-                  ? isRtl
-                    ? "جاري التحقق والاستيراد..."
-                    : "Processing..."
-                  : isRtl
-                    ? "بدء استيراد البيانات"
-                    : "Import Records"}
+                  ? getTranslation("ui.inline.processing", isRtl ? "ar" : "en")
+                  : getTranslation("ui.inline.import_records", isRtl ? "ar" : "en")}
               </span>
             </button>
           </div>

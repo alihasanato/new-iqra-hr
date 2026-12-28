@@ -1,3 +1,4 @@
+import { getTranslation } from "../../context/LanguageContext.js";
 import React from "react";
 import { CalendarDays, Check, Clock, Plus, Search, X } from "lucide-react";
 import { Employee } from "../../types/index.js";
@@ -64,20 +65,16 @@ export const VacationView: React.FC<VacationViewProps> = ({
           <CalendarDays className="w-5 h-5 text-cyan-600 dark:text-cyan-400" />
           <div>
             <h2 className="font-bold text-slate-900 dark:text-slate-100">
-              {isRtl
-                ? "طلبات الإجازة والحد السنوي"
-                : "Vacation Requests & Annual Allowance"}
+              {getTranslation("ui.inline.vacation_requests_annual_allowance", isRtl ? "ar" : "en")}
             </h2>
             <p className="text-xs text-slate-500">
-              {isRtl
-                ? "الطلبات المعلقة محجوزة من الرصيد حتى مراجعتها."
-                : "Pending requests reserve days until reviewed."}
+              {getTranslation("ui.inline.pending_requests_reserve_days_until_reviewed", isRtl ? "ar" : "en")}
             </p>
           </div>
         </div>
         <div className="flex items-center gap-2">
           <label className="text-xs text-slate-500">
-            {isRtl ? "السنة" : "Year"}
+            {getTranslation("ui.inline.year", isRtl ? "ar" : "en")}
           </label>
           <input
             type="number"
@@ -98,9 +95,7 @@ export const VacationView: React.FC<VacationViewProps> = ({
             )}
             {showRequestForm
               ? t("action.cancel")
-              : isRtl
-                ? "طلب إجازة"
-                : "New request"}
+              : getTranslation("ui.inline.new_request", isRtl ? "ar" : "en")}
           </button>
         </div>
       </div>
@@ -124,7 +119,7 @@ export const VacationView: React.FC<VacationViewProps> = ({
             onChange={handleEmployeeChange}
             options={employeeOptions}
             searchOptions={searchEmployeeOptions}
-            placeholder={isRtl ? "اختر الموظف" : "Select employee"}
+            placeholder={getTranslation("ui.inline.select_employee", isRtl ? "ar" : "en")}
             required
           />
           <input
@@ -148,23 +143,24 @@ export const VacationView: React.FC<VacationViewProps> = ({
             maxLength={500}
             value={reason}
             onChange={handleReasonChange}
-            placeholder={isRtl ? "سبب الإجازة" : "Reason"}
+            placeholder={getTranslation("ui.inline.reason", isRtl ? "ar" : "en")}
             className="rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-2 text-xs"
           />
           <button
             type="submit"
             className="px-4 py-2 bg-cyan-500 hover:bg-cyan-400 text-slate-950 rounded-lg text-xs font-bold"
           >
-            {isRtl ? "إرسال للمراجعة" : "Submit for review"}
+            {getTranslation("ui.inline.submit_for_review", isRtl ? "ar" : "en")}
           </button>
         </form>
       )}
 
       <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden shadow-sm">
         <div className="px-4 py-3 border-b border-slate-200 dark:border-slate-800 font-bold text-sm">
-          {isRtl
-            ? `الرصيد السنوي لعام ${selectedYear}`
-            : `Annual vacation allowance — ${selectedYear}`}
+          {getTranslation(
+            "ui.inline.annual_vacation_balance",
+            isRtl ? "ar" : "en",
+          ).replace("{year}", String(selectedYear))}
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
@@ -172,12 +168,12 @@ export const VacationView: React.FC<VacationViewProps> = ({
               <tr>
                 <th className="px-4 py-3">{t("field.fullName")}</th>
                 <th className="px-4 py-3">
-                  {isRtl ? "الحد السنوي (أيام)" : "Annual limit (days)"}
+                  {getTranslation("ui.inline.annual_limit_days", isRtl ? "ar" : "en")}
                 </th>
                 <th className="px-4 py-3">
-                  {isRtl ? "مستخدم / محجوز" : "Used / reserved"}
+                  {getTranslation("ui.inline.used_reserved", isRtl ? "ar" : "en")}
                 </th>
-                <th className="px-4 py-3">{isRtl ? "المتبقي" : "Remaining"}</th>
+                <th className="px-4 py-3">{getTranslation("ui.inline.remaining", isRtl ? "ar" : "en")}</th>
                 <th className="px-4 py-3">{t("field.actions")}</th>
               </tr>
             </thead>
@@ -214,9 +210,7 @@ export const VacationView: React.FC<VacationViewProps> = ({
                       >
                         {busyEmployee === employee.id
                           ? "..."
-                          : isRtl
-                            ? "حفظ"
-                            : "Save"}
+                          : getTranslation("ui.inline.save", isRtl ? "ar" : "en")}
                       </button>
                     </td>
                   </tr>
@@ -228,7 +222,7 @@ export const VacationView: React.FC<VacationViewProps> = ({
                     colSpan={5}
                     className="px-4 py-6 text-center text-slate-500"
                   >
-                    {isRtl ? "لا يوجد موظفون." : "No employees found."}
+                    {getTranslation("ui.inline.no_employees_found", isRtl ? "ar" : "en")}
                   </td>
                 </tr>
               )}
@@ -247,7 +241,7 @@ export const VacationView: React.FC<VacationViewProps> = ({
 
       <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden shadow-sm">
         <div className="px-4 py-3 border-b border-slate-200 dark:border-slate-800 font-bold text-sm">
-          {isRtl ? "طلبات الإجازة" : "Vacation requests"}
+          {getTranslation("ui.inline.vacation_requests", isRtl ? "ar" : "en")}
         </div>
         <div className="flex flex-wrap items-center gap-2 border-b border-slate-200 p-3 dark:border-slate-800">
           <div className="relative min-w-[220px] flex-1">
@@ -259,9 +253,7 @@ export const VacationView: React.FC<VacationViewProps> = ({
               value={requestSearch}
               onChange={handleRequestSearchChange}
               placeholder={
-                isRtl
-                  ? "ابحث بالاسم أو السبب..."
-                  : "Search employee or reason..."
+                getTranslation("ui.inline.search_employee_or_reason", isRtl ? "ar" : "en")
               }
               className={`w-full rounded-lg border border-slate-200 bg-slate-50 py-1.5 text-xs dark:border-slate-700 dark:bg-slate-950 ${isRtl ? "pl-3 pr-9" : "pl-9 pr-3"}`}
             />
@@ -272,13 +264,13 @@ export const VacationView: React.FC<VacationViewProps> = ({
             className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs dark:border-slate-700 dark:bg-slate-950"
           >
             <option value="ALL">
-              {isRtl ? "جميع الحالات" : "All statuses"}
+              {getTranslation("ui.inline.all_statuses", isRtl ? "ar" : "en")}
             </option>
             <option value="Pending">
-              {isRtl ? "قيد الانتظار" : "Pending"}
+              {getTranslation("ui.inline.pending", isRtl ? "ar" : "en")}
             </option>
-            <option value="Approved">{isRtl ? "مقبول" : "Approved"}</option>
-            <option value="Rejected">{isRtl ? "مرفوض" : "Rejected"}</option>
+            <option value="Approved">{getTranslation("ui.inline.approved", isRtl ? "ar" : "en")}</option>
+            <option value="Rejected">{getTranslation("ui.inline.rejected", isRtl ? "ar" : "en")}</option>
           </select>
         </div>
         <div className="overflow-x-auto">
@@ -286,9 +278,9 @@ export const VacationView: React.FC<VacationViewProps> = ({
             <thead className="bg-slate-50 dark:bg-slate-950 text-slate-500">
               <tr>
                 <th className="px-4 py-3">{t("field.fullName")}</th>
-                <th className="px-4 py-3">{isRtl ? "الفترة" : "Dates"}</th>
-                <th className="px-4 py-3">{isRtl ? "الأيام" : "Days"}</th>
-                <th className="px-4 py-3">{isRtl ? "السبب" : "Reason"}</th>
+                <th className="px-4 py-3">{getTranslation("ui.inline.dates", isRtl ? "ar" : "en")}</th>
+                <th className="px-4 py-3">{getTranslation("ui.inline.days", isRtl ? "ar" : "en")}</th>
+                <th className="px-4 py-3">{getTranslation("ui.inline.reason.22e4b4", isRtl ? "ar" : "en")}</th>
                 <th className="px-4 py-3">{t("field.status")}</th>
                 <th className="px-4 py-3">{t("field.actions")}</th>
               </tr>
@@ -301,7 +293,7 @@ export const VacationView: React.FC<VacationViewProps> = ({
                     className="px-4 py-8 text-center text-slate-500"
                   >
                     <Clock className="inline w-4 h-4 mr-1" />
-                    {isRtl ? "جاري التحميل..." : "Loading..."}
+                    {getTranslation("ui.inline.loading", isRtl ? "ar" : "en")}
                   </td>
                 </tr>
               ) : filteredYearRequests.length ? (
@@ -324,7 +316,7 @@ export const VacationView: React.FC<VacationViewProps> = ({
                             data-status="Approved"
                             onClick={handleRequestReview}
                             disabled={busyRequest === request.id}
-                            title={isRtl ? "موافقة" : "Approve"}
+                            title={getTranslation("ui.inline.approve", isRtl ? "ar" : "en")}
                             className="rounded-md bg-emerald-600 p-1.5 text-white disabled:opacity-50"
                           >
                             <Check className="w-3.5 h-3.5" />
@@ -334,7 +326,7 @@ export const VacationView: React.FC<VacationViewProps> = ({
                             data-status="Rejected"
                             onClick={handleRequestReview}
                             disabled={busyRequest === request.id}
-                            title={isRtl ? "رفض" : "Reject"}
+                            title={getTranslation("ui.inline.reject", isRtl ? "ar" : "en")}
                             className="rounded-md bg-rose-600 p-1.5 text-white disabled:opacity-50"
                           >
                             <X className="w-3.5 h-3.5" />
@@ -356,9 +348,7 @@ export const VacationView: React.FC<VacationViewProps> = ({
                     colSpan={6}
                     className="px-4 py-8 text-center text-slate-500"
                   >
-                    {isRtl
-                      ? "لا توجد طلبات لهذه السنة."
-                      : "No requests for this year."}
+                    {getTranslation("ui.inline.no_requests_for_this_year", isRtl ? "ar" : "en")}
                   </td>
                 </tr>
               )}

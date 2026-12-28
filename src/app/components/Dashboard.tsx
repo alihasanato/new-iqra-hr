@@ -1,3 +1,4 @@
+import { getTranslation } from "../../context/LanguageContext.js";
 import React from "react";
 import { DesktopTitleBar } from "./DesktopTitleBar.js";
 import { Navigation } from "./Navigation.js";
@@ -32,8 +33,7 @@ export const Dashboard: React.FC = () => {
     computedActiveTab,
     mainContentRef,
     employees,
-    organizationCountries,
-    organizationProjects,
+    organizationNodes,
     organizationManagers,
     isLoading,
     detailEmployee,
@@ -125,8 +125,7 @@ export const Dashboard: React.FC = () => {
               employee={editingEmployee}
               onBack={backFromEmployeeForm}
               onSave={handleSaveEmployee}
-              countries={organizationCountries}
-              projects={organizationProjects}
+              organizationNodes={organizationNodes}
             />
           ) : custodyEmployee ? (
             /* 3. Full Custody Assets Management Page for Employee */
@@ -156,8 +155,7 @@ export const Dashboard: React.FC = () => {
               {activeTab === "employees" && (
                 <EmployeeTable
                   employees={employees}
-                  countries={organizationCountries}
-                  projects={organizationProjects}
+                  organizationNodes={organizationNodes}
                   managers={organizationManagers}
                   isLoading={isLoading}
                   onViewEmployee={setDetailEmployee}
@@ -207,7 +205,7 @@ export const Dashboard: React.FC = () => {
               {activeTab === "users" && (
                 <UsersPage
                   employees={employees}
-                  projects={organizationProjects}
+                  organizationNodes={organizationNodes}
                 />
               )}
 
@@ -245,14 +243,15 @@ export const Dashboard: React.FC = () => {
       <ConfirmDialog
         isOpen={Boolean(employeeToDelete)}
         variant="danger"
-        title={isRtl ? "تأكيد حذف سجل الموظف" : "Confirm Employee Deletion"}
-        message={
-          isRtl
-            ? `هل أنت متأكد تماماً من رغبتك في حذف ملف الموظف "${employeeToDelete?.fullName}" (${employeeToDelete?.id})؟ سيتم توثيق عملية الحذف هذه والتوقيع عليها رقمياً في سجل الرقابة المشفر.`
-            : `Are you sure you want to permanently delete record for "${employeeToDelete?.fullName}" (${employeeToDelete?.id})? This operation will be signed and recorded in the audit trail.`
-        }
-        confirmLabel={isRtl ? "تأكيد الحذف" : "Delete Record"}
-        cancelLabel={isRtl ? "إلغاء" : "Cancel"}
+        title={getTranslation("ui.inline.confirm_employee_deletion", isRtl ? "ar" : "en")}
+        message={getTranslation(
+          "ui.inline.confirm_delete_employee",
+          isRtl ? "ar" : "en",
+        )
+          .replace("{name}", employeeToDelete?.fullName ?? "")
+          .replace("{id}", employeeToDelete?.id ?? "")}
+        confirmLabel={getTranslation("ui.inline.delete_record", isRtl ? "ar" : "en")}
+        cancelLabel={getTranslation("ui.inline.cancel", isRtl ? "ar" : "en")}
         onConfirm={executeDeleteEmployee}
         onCancel={cancelDeleteEmployee}
       />

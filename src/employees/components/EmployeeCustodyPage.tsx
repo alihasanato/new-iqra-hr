@@ -1,3 +1,4 @@
+import { getTranslation } from "../../context/LanguageContext.js";
 import React from "react";
 import {
   ArrowLeft,
@@ -76,10 +77,10 @@ export const EmployeeCustodyPage: React.FC<EmployeeCustodyPageProps> = ({
           <button
             onClick={onBack}
             className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold transition-colors shadow-xs"
-            title={isRtl ? "العودة" : "Back"}
+            title={getTranslation("ui.inline.back", isRtl ? "ar" : "en")}
           >
             <ArrowIcon className="w-4 h-4 text-cyan-600 dark:text-cyan-400" />
-            <span>{isRtl ? "العودة للسجل" : "Back to Directory"}</span>
+            <span>{getTranslation("ui.inline.back_to_directory", isRtl ? "ar" : "en")}</span>
           </button>
 
           <div>
@@ -151,9 +152,7 @@ export const EmployeeCustodyPage: React.FC<EmployeeCustodyPageProps> = ({
                   {t("asset.no_assets")}
                 </h2>
                 <p className="text-xs text-slate-500 dark:text-slate-400 max-w-md mx-auto mb-5">
-                  {isRtl
-                    ? "لم يتم تسجيل أي أجهزة أو معدات تقنية في عهدة هذا الموظف حتى الآن. انقر على الزر أدناه لتسليم عهدة جديدة."
-                    : "No technical assets assigned to this employee. Click below to register new hardware."}
+                  {getTranslation("ui.inline.no_technical_assets_assigned_to_this_employee_cl", isRtl ? "ar" : "en")}
                 </p>
                 <button
                   onClick={handleAddAsset}
@@ -187,10 +186,7 @@ export const EmployeeCustodyPage: React.FC<EmployeeCustodyPageProps> = ({
                               : "bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-400 border border-amber-200 dark:border-amber-800/60"
                           }`}
                         >
-                          {t(
-                            `asset.${asset.status.toLowerCase()}`,
-                            asset.status,
-                          )}
+                          {t(`asset.${asset.status.toLowerCase()}`)}
                         </span>
                       </div>
 
@@ -237,7 +233,7 @@ export const EmployeeCustodyPage: React.FC<EmployeeCustodyPageProps> = ({
 
                       {asset.specs && (
                         <p className="text-[11px] text-slate-600 dark:text-slate-400 line-clamp-2 mb-3">
-                          <strong>المواصفات:</strong> {asset.specs}
+                          <strong>{t("asset.specs")}:</strong> {asset.specs}
                         </p>
                       )}
                     </div>
@@ -308,7 +304,7 @@ export const EmployeeCustodyPage: React.FC<EmployeeCustodyPageProps> = ({
                   value={name}
                   data-field="name"
                   onChange={handleFieldChange}
-                  placeholder="مثال: MacBook Pro 16 M3 Max"
+                  placeholder={t("asset.example_device_name")}
                   className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-slate-900 dark:text-slate-100 focus:outline-none focus:border-cyan-500 shadow-xs"
                 />
               </div>
@@ -324,14 +320,10 @@ export const EmployeeCustodyPage: React.FC<EmployeeCustodyPageProps> = ({
                   options={categories}
                   allowCustom={true}
                   placeholder={
-                    isRtl
-                      ? "اختر أو اكتب تصنيفاً..."
-                      : "Select or type category..."
+                    getTranslation("ui.inline.select_or_type_category", isRtl ? "ar" : "en")
                   }
                   searchPlaceholder={
-                    isRtl
-                      ? "ابحث أو أضف تصنيفاً جديداً..."
-                      : "Search or type new category..."
+                    getTranslation("ui.inline.search_or_type_new_category", isRtl ? "ar" : "en")
                   }
                   required
                 />
@@ -348,14 +340,10 @@ export const EmployeeCustodyPage: React.FC<EmployeeCustodyPageProps> = ({
                   options={brands}
                   allowCustom={true}
                   placeholder={
-                    isRtl
-                      ? "اختر أو اكتب علامة تجارية..."
-                      : "Select or type brand..."
+                    getTranslation("ui.inline.select_or_type_brand", isRtl ? "ar" : "en")
                   }
                   searchPlaceholder={
-                    isRtl
-                      ? "ابحث أو أضف علامة تجارية جديدة..."
-                      : "Search or type new brand..."
+                    getTranslation("ui.inline.search_or_type_new_brand", isRtl ? "ar" : "en")
                   }
                   required
                 />
@@ -364,7 +352,7 @@ export const EmployeeCustodyPage: React.FC<EmployeeCustodyPageProps> = ({
               {/* Unique Serial Number */}
               <div>
                 <label className="block text-slate-600 dark:text-slate-400 mb-1 font-semibold">
-                  {t("asset.serialNumber")} * (فريد)
+                  {t("asset.serialNumber")} * ({t("common.unique")})
                 </label>
                 <input
                   type="text"
@@ -482,7 +470,7 @@ export const EmployeeCustodyPage: React.FC<EmployeeCustodyPageProps> = ({
                   value={specs}
                   data-field="specs"
                   onChange={handleFieldChange}
-                  placeholder="المعالج، الذاكرة العشوائية، السعة التخزينية، حجم الشاشة..."
+                  placeholder={t("asset.specs_placeholder")}
                   className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-slate-900 dark:text-slate-100 focus:outline-none focus:border-cyan-500 shadow-xs"
                 />
               </div>
@@ -497,7 +485,7 @@ export const EmployeeCustodyPage: React.FC<EmployeeCustodyPageProps> = ({
                   value={notes}
                   data-field="notes"
                   onChange={handleFieldChange}
-                  placeholder="ملاحظات حول حالة الجهاز وملحقاته (الشاحن، الحقيبة، المحول)..."
+                  placeholder={t("asset.notes_placeholder")}
                   className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-lg p-3 text-slate-900 dark:text-slate-100 focus:outline-none focus:border-cyan-500 shadow-xs"
                 />
               </div>
@@ -535,8 +523,7 @@ export const EmployeeCustodyPage: React.FC<EmployeeCustodyPageProps> = ({
                   {t("asset.handover_receipt")}
                 </h2>
                 <p className="text-xs text-slate-500 dark:text-slate-400">
-                  إقرار رسمي بتسليم واستلام العهد والأصول التقنية، معد للطباعة
-                  الفورية وتوقيع الموظف وإدارة الموارد البشرية.
+                  {t("asset.receipt_description")}
                 </p>
               </div>
               <button
@@ -544,7 +531,7 @@ export const EmployeeCustodyPage: React.FC<EmployeeCustodyPageProps> = ({
                 className="flex items-center gap-2 px-4 py-2 bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold rounded-xl shadow-md transition-colors text-xs"
               >
                 <Printer className="w-4 h-4" />
-                <span>طباعة الإقرار (A4)</span>
+                <span>{t("asset.print_receipt_a4")}</span>
               </button>
             </div>
 
@@ -557,7 +544,7 @@ export const EmployeeCustodyPage: React.FC<EmployeeCustodyPageProps> = ({
                 <IqraLogo size="md" showWordmark={true} />
                 <div className="text-right">
                   <h3 className="text-base font-extrabold text-slate-900">
-                    نموذج إقرار استلام عهدة تقنية
+                    {t("asset.receipt_title")}
                   </h3>
                   <span className="text-xs text-slate-500 font-mono">
                     DOCUMENT REF: IQRA-ASSET-{employee.id}-
@@ -569,47 +556,47 @@ export const EmployeeCustodyPage: React.FC<EmployeeCustodyPageProps> = ({
               <div className="grid grid-cols-2 gap-4 text-xs bg-slate-50 p-4 rounded-lg border border-slate-200">
                 <div>
                   <span className="text-slate-500 block">
-                    اسم الموظف المستلم:
+                    {t("asset.recipient_name")}:
                   </span>
                   <strong className="text-slate-900 text-sm">
                     {employee.fullName}
                   </strong>
                 </div>
                 <div>
-                  <span className="text-slate-500 block">الرقم الوظيفي:</span>
+                  <span className="text-slate-500 block">{t("field.id")}:</span>
                   <strong className="font-mono text-slate-900">
                     {employee.id}
                   </strong>
                 </div>
                 <div>
-                  <span className="text-slate-500 block">المسمى الوظيفي:</span>
+                  <span className="text-slate-500 block">{t("field.jobTitle")}:</span>
                   <strong className="text-slate-900">
                     {employee.jobTitle}
                   </strong>
                 </div>
                 <div>
-                  <span className="text-slate-500 block">القسم / الإدارة:</span>
+                  <span className="text-slate-500 block">{t("field.section")}:</span>
                   <strong className="text-slate-900">{employee.section}</strong>
                 </div>
               </div>
 
               <div>
                 <h4 className="text-xs font-bold text-slate-800 uppercase tracking-wider mb-2">
-                  الأصول والأجهزة المسلمة:
+                  {t("asset.receipt_assets")}:
                 </h4>
                 <table className="w-full text-xs text-right border-collapse border border-slate-300">
                   <thead className="bg-slate-100 text-slate-700">
                     <tr>
                       <th className="p-2 border border-slate-300">#</th>
                       <th className="p-2 border border-slate-300">
-                        اسم العهدة / الجهاز
+                        {t("asset.name")}
                       </th>
-                      <th className="p-2 border border-slate-300">التصنيف</th>
-                      <th className="p-2 border border-slate-300">العلامة</th>
+                      <th className="p-2 border border-slate-300">{t("asset.category")}</th>
+                      <th className="p-2 border border-slate-300">{t("asset.brand")}</th>
                       <th className="p-2 border border-slate-300">
-                        الرقم التسلسلي
+                        {t("asset.serialNumber")}
                       </th>
-                      <th className="p-2 border border-slate-300">الحالة</th>
+                      <th className="p-2 border border-slate-300">{t("field.status")}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -640,32 +627,31 @@ export const EmployeeCustodyPage: React.FC<EmployeeCustodyPageProps> = ({
               </div>
 
               <div className="text-[11px] text-slate-600 space-y-1 bg-slate-50 p-4 rounded-lg border border-slate-200 leading-relaxed">
-                <p className="font-bold text-slate-900">إقرار وتعهد المستلم:</p>
+                <p className="font-bold text-slate-900">{t("asset.receipt_acknowledgment_title")}</p>
                 <p>
-                  أقر أنا الموظف المذكور أعلاه بأنني قد استلمت الأجهزة والمعدات
-                  التقنية الموضحة في هذا الإقرار بحالة سليمة وجاهزة للاستخدام،
-                  وأتعهد بالمحافظة عليها واستخدامها في مهام العمل المؤسسي المكلف
-                  بها، وإعادتها فور طلب الإدارة أو عند انتهاء علاقة العمل.
+                  {t("asset.receipt_acknowledgment")}
                 </p>
               </div>
 
               <div className="grid grid-cols-2 gap-8 pt-8 border-t border-slate-300 text-xs text-center">
                 <div>
                   <span className="block text-slate-500 mb-6">
-                    توقيع الموظف المستلم:
+                    {t("asset.employee_signature")}:
                   </span>
                   <div className="w-48 h-0.5 bg-slate-400 mx-auto" />
                   <span className="block text-slate-400 text-[10px] mt-1">
-                    التاريخ: {new Date().toLocaleDateString("ar-SA")}
+                    {t("common.date")}:{" "}
+                    {new Date().toLocaleDateString(isRtl ? "ar-SA" : "en-US")}
                   </span>
                 </div>
                 <div>
                   <span className="block text-slate-500 mb-6">
-                    توقيع مسؤول الموارد البشرية والعهد:
+                    {t("asset.hr_signature")}:
                   </span>
                   <div className="w-48 h-0.5 bg-slate-400 mx-auto" />
                   <span className="block text-slate-400 text-[10px] mt-1">
-                    التاريخ: {new Date().toLocaleDateString("ar-SA")}
+                    {t("common.date")}:{" "}
+                    {new Date().toLocaleDateString(isRtl ? "ar-SA" : "en-US")}
                   </span>
                 </div>
               </div>
@@ -678,14 +664,14 @@ export const EmployeeCustodyPage: React.FC<EmployeeCustodyPageProps> = ({
       <ConfirmDialog
         isOpen={Boolean(assetToDelete)}
         variant="danger"
-        title={isRtl ? "حذف العهدة التقنية" : "Delete Custody Asset"}
+        title={getTranslation("ui.inline.delete_custody_asset", isRtl ? "ar" : "en")}
         message={
-          isRtl
-            ? `هل أنت متأكد من رغبتك في حذف العهدة "${assetToDelete?.name}" ذات الرقم التسلسلي (${assetToDelete?.serialNumber})؟ سيتم تسجيل هذه العملية بسجل الرقابة.`
-            : `Are you sure you want to delete asset "${assetToDelete?.name}" with serial number (${assetToDelete?.serialNumber})? This operation will be audit-logged.`
+          t("asset.confirm_delete")
+            .replace("{name}", assetToDelete?.name ?? "")
+            .replace("{serialNumber}", assetToDelete?.serialNumber ?? "")
         }
-        confirmLabel={isRtl ? "حذف العهدة" : "Delete Asset"}
-        cancelLabel={isRtl ? "إلغاء" : "Cancel"}
+        confirmLabel={getTranslation("ui.inline.delete_asset", isRtl ? "ar" : "en")}
+        cancelLabel={getTranslation("ui.inline.cancel", isRtl ? "ar" : "en")}
         onConfirm={handleConfirmDeleteAsset}
         onCancel={handleCancelDelete}
       />

@@ -1,3 +1,4 @@
+import { getTranslation } from "../../context/LanguageContext.js";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { ChangeEvent, MouseEvent } from "react";
 import { useAuth } from "../../context/AuthContext.js";
@@ -184,35 +185,20 @@ export const useDepartmentPayrollView = () => {
       ),
     [rows],
   );
-  const headers = isArabic
-    ? [
-        "م",
-        "المكتب / المشروع",
-        "اسم الموظف",
-        "المسمى الوظيفي",
-        "الراتب الأساسي",
-        "المكافأة",
-        "بدل المسؤولية",
-        "خصم الغياب",
-        "السلفة",
-        "خصومات أخرى",
-        "صافي الراتب",
-        "ملاحظات",
-      ]
-    : [
-        "#",
-        "Office / Project",
-        "Employee name",
-        "Job title",
-        "Base salary",
-        "Bonus",
-        "Responsibility allowance",
-        "Absence deduction",
-        "Advance",
-        "Other deductions",
-        "Net salary",
-        "Notes",
-      ];
+  const headers = [
+    getTranslation("departmentPayroll.row_number", language),
+    getTranslation("field.officeProject", language),
+    getTranslation("field.fullName", language),
+    getTranslation("field.jobTitle", language),
+    getTranslation("field.baseSalary", language),
+    getTranslation("salary.bonus", language),
+    getTranslation("salary.responsibility_allowance", language),
+    getTranslation("salary.absence_deduction", language),
+    getTranslation("salary.advance_deduction", language),
+    getTranslation("salary.other_deductions", language),
+    getTranslation("salary.net", language),
+    getTranslation("field.notes", language),
+  ];
 
   const updateRow = (index: number, field: keyof PayrollRow, value: string) => {
     setRows((current) =>
@@ -351,12 +337,8 @@ export const useDepartmentPayrollView = () => {
       const submission = data.submission as PayrollSubmission;
       setNotice(
         action === "submit"
-          ? isArabic
-            ? "تم إرسال المسير إلى الإدارة المالية للمراجعة."
-            : "Payroll submitted to Finance for review."
-          : isArabic
-            ? "تم حفظ المسودة."
-            : "Draft saved.",
+          ? getTranslation("ui.inline.payroll_submitted_to_finance_for_review", isArabic ? "ar" : "en")
+          : getTranslation("ui.inline.draft_saved", isArabic ? "ar" : "en"),
       );
       setSubmissions((current) => [
         submission,
@@ -394,12 +376,8 @@ export const useDepartmentPayrollView = () => {
         throw new Error(data.error || "Unable to review payroll.");
       setNotice(
         status === "Approved"
-          ? isArabic
-            ? "تم اعتماد المسير."
-            : "Payroll approved."
-          : isArabic
-            ? "تم رفض المسير وإعادته للقسم."
-            : "Payroll rejected and returned to the department.",
+          ? getTranslation("ui.inline.payroll_approved", isArabic ? "ar" : "en")
+          : getTranslation("ui.inline.payroll_rejected_and_returned_to_the_department", isArabic ? "ar" : "en"),
       );
       await load();
     } catch (reviewError) {
@@ -414,20 +392,10 @@ export const useDepartmentPayrollView = () => {
   };
 
   const statusLabel = (status: PayrollSubmission["status"]) => {
-    const labels: Record<PayrollSubmission["status"], string> = isArabic
-      ? {
-          Draft: "مسودة",
-          Submitted: "مرسل للمراجعة",
-          Approved: "معتمد",
-          Rejected: "مرفوض",
-        }
-      : {
-          Draft: "Draft",
-          Submitted: "Submitted",
-          Approved: "Approved",
-          Rejected: "Rejected",
-        };
-    return labels[status];
+    return getTranslation(
+      `departmentPayroll.status.${status.toLowerCase()}`,
+      language,
+    );
   };
 
   return {

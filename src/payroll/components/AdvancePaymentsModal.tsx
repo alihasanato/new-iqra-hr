@@ -1,3 +1,4 @@
+import { getTranslation } from "../../context/LanguageContext.js";
 import React from "react";
 import { Receipt, X } from "lucide-react";
 import { Employee } from "../../types/index.js";
@@ -58,13 +59,13 @@ export const AdvancePaymentsModal: React.FC<AdvancePaymentsModalProps> = ({
               id="advance-modal-title"
               className="font-bold text-slate-900 dark:text-slate-100"
             >
-              {isRtl ? "سجل السلف الشهرية للموظف" : "Employee Advance Payments"}
+              {getTranslation("ui.inline.employee_advance_payments", isRtl ? "ar" : "en")}
             </h2>
           </div>
           <button
             type="button"
             onClick={handleClose}
-            aria-label={isRtl ? "إغلاق" : "Close"}
+            aria-label={getTranslation("ui.inline.close", isRtl ? "ar" : "en")}
             className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800"
           >
             <X className="w-4 h-4" />
@@ -78,7 +79,7 @@ export const AdvancePaymentsModal: React.FC<AdvancePaymentsModalProps> = ({
               onChange={handleEmployeeChange}
               options={employeeOptions}
               searchOptions={searchEmployeeOptions}
-              placeholder={isRtl ? "اختر الموظف" : "Select employee"}
+              placeholder={getTranslation("ui.inline.select_employee", isRtl ? "ar" : "en")}
             />
             <input
               type="month"
@@ -102,9 +103,10 @@ export const AdvancePaymentsModal: React.FC<AdvancePaymentsModalProps> = ({
                 </div>
               </div>
               <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">
-                {isRtl
-                  ? `الحد ${limitPercentage}% من الراتب الأساسي لهذا الشهر. سيخصم مجموع السلف تلقائياً عند إنشاء قسيمة الراتب.`
-                  : `${limitPercentage}% of base salary for this month. The total is automatically deducted when creating the salary voucher.`}
+                {getTranslation(
+                  "ui.inline.advance_limit_help",
+                  isRtl ? "ar" : "en",
+                ).replace("{limit}", String(limitPercentage))}
               </p>
             </div>
           )}
@@ -130,7 +132,7 @@ export const AdvancePaymentsModal: React.FC<AdvancePaymentsModalProps> = ({
               disabled={!employeeId}
               value={amount}
               onChange={handleAmountChange}
-              placeholder={isRtl ? "مبلغ السلفة" : "Advance amount"}
+              placeholder={getTranslation("ui.inline.advance_amount", isRtl ? "ar" : "en")}
               className="rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-2 text-sm font-mono disabled:opacity-50"
             />
             <input
@@ -139,7 +141,7 @@ export const AdvancePaymentsModal: React.FC<AdvancePaymentsModalProps> = ({
               disabled={!employeeId}
               value={notes}
               onChange={handleNotesChange}
-              placeholder={isRtl ? "ملاحظة (اختياري)" : "Note (optional)"}
+              placeholder={getTranslation("ui.inline.note_optional", isRtl ? "ar" : "en")}
               className="rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-2 text-sm disabled:opacity-50"
             />
             <button
@@ -147,7 +149,7 @@ export const AdvancePaymentsModal: React.FC<AdvancePaymentsModalProps> = ({
               disabled={isSaving || isLoading || !employeeId}
               className="rounded-lg bg-amber-500 px-4 py-2 text-xs font-bold text-slate-950 hover:bg-amber-400 disabled:opacity-50"
             >
-              {isSaving ? "..." : isRtl ? "تسجيل السلفة" : "Record advance"}
+              {isSaving ? "..." : getTranslation("ui.inline.record_advance", isRtl ? "ar" : "en")}
             </button>
           </form>
 
@@ -156,12 +158,12 @@ export const AdvancePaymentsModal: React.FC<AdvancePaymentsModalProps> = ({
               <thead className="sticky top-0 bg-slate-50 dark:bg-slate-950 text-slate-500">
                 <tr>
                   <th className="px-3 py-2">
-                    {isRtl ? "التاريخ" : "Recorded"}
+                    {getTranslation("ui.inline.recorded", isRtl ? "ar" : "en")}
                   </th>
-                  <th className="px-3 py-2">{isRtl ? "المبلغ" : "Amount"}</th>
-                  <th className="px-3 py-2">{isRtl ? "الملاحظة" : "Note"}</th>
+                  <th className="px-3 py-2">{getTranslation("ui.inline.amount", isRtl ? "ar" : "en")}</th>
+                  <th className="px-3 py-2">{getTranslation("ui.inline.note", isRtl ? "ar" : "en")}</th>
                   <th className="px-3 py-2">
-                    {isRtl ? "بواسطة" : "Recorded by"}
+                    {getTranslation("ui.inline.recorded_by", isRtl ? "ar" : "en")}
                   </th>
                 </tr>
               </thead>
@@ -172,7 +174,7 @@ export const AdvancePaymentsModal: React.FC<AdvancePaymentsModalProps> = ({
                       colSpan={4}
                       className="px-3 py-5 text-center text-slate-500"
                     >
-                      {isRtl ? "جاري التحميل..." : "Loading..."}
+                      {getTranslation("ui.inline.loading", isRtl ? "ar" : "en")}
                     </td>
                   </tr>
                 ) : advanceRows.length ? (
@@ -194,9 +196,7 @@ export const AdvancePaymentsModal: React.FC<AdvancePaymentsModalProps> = ({
                       colSpan={4}
                       className="px-3 py-5 text-center text-slate-500"
                     >
-                      {isRtl
-                        ? "لا توجد سلف لهذا الموظف في الشهر."
-                        : "No advances for this employee in this month."}
+                      {getTranslation("ui.inline.no_advances_for_this_employee_in_this_month", isRtl ? "ar" : "en")}
                     </td>
                   </tr>
                 )}

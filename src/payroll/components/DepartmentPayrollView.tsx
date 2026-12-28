@@ -1,3 +1,4 @@
+import { getTranslation } from "../../context/LanguageContext.js";
 import React from "react";
 import {
   Check,
@@ -67,18 +68,14 @@ export const DepartmentPayrollView: React.FC = () => {
             </span>
           </div>
           <h1 className="mt-2 text-2xl font-bold">
-            {isArabic
-              ? "كشوف الرواتب الشهرية للقسم"
-              : "Monthly department payroll"}
+            {getTranslation("ui.inline.monthly_department_payroll", isArabic ? "ar" : "en")}
           </h1>
           <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-            {isArabic
-              ? "أدخل بيانات الشهر، ثم احفظ كمسودة أو أرسلها إلى الإدارة المالية للاعتماد."
-              : "Prepare the monthly sheet, save a draft, or submit it to Finance for approval."}
+            {getTranslation("ui.inline.prepare_the_monthly_sheet_save_a_draft_or_submit", isArabic ? "ar" : "en")}
           </p>
         </div>
         <label className="space-y-1 text-xs font-semibold">
-          {isArabic ? "الشهر" : "Payroll month"}
+          {getTranslation("ui.inline.payroll_month", isArabic ? "ar" : "en")}
           <input
             type="month"
             value={payPeriod}
@@ -100,7 +97,7 @@ export const DepartmentPayrollView: React.FC = () => {
       {isFinance && submissions.length > 0 && (
         <div className="flex flex-wrap items-center gap-3 rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
           <label className="text-sm font-semibold">
-            {isArabic ? "كشوفات القسم" : "Department submission"}
+            {getTranslation("ui.inline.department_submission", isArabic ? "ar" : "en")}
           </label>
           <select
             value={selectedId}
@@ -119,7 +116,7 @@ export const DepartmentPayrollView: React.FC = () => {
       {loading ? (
         <div className="flex items-center justify-center gap-2 py-16 text-slate-500">
           <LoaderCircle className="h-5 w-5 animate-spin" />
-          {isArabic ? "جارٍ تحميل البيانات..." : "Loading payroll..."}
+          {getTranslation("ui.inline.loading_payroll", isArabic ? "ar" : "en")}
         </div>
       ) : isManager || selected ? (
         <>
@@ -137,7 +134,7 @@ export const DepartmentPayrollView: React.FC = () => {
               )}
             </div>
             <div className="text-slate-500">
-              {isArabic ? "إجمالي الرواتب الصافية" : "Total net payroll"}:{" "}
+              {getTranslation("ui.inline.total_net_payroll", isArabic ? "ar" : "en")}:{" "}
               <strong className="font-mono text-slate-900 dark:text-white">
                 {formattedTotals.netSalary}
               </strong>
@@ -145,9 +142,9 @@ export const DepartmentPayrollView: React.FC = () => {
           </div>
           {isFinance && selected && (
             <div className="text-sm text-slate-500">
-              {isArabic ? "أعدّ بواسطة" : "Prepared by"}: {selected.createdBy}
+              {getTranslation("ui.inline.prepared_by", isArabic ? "ar" : "en")}: {selected.createdBy}
               {selected.submittedBy
-                ? ` · ${isArabic ? "أرسل بواسطة" : "Submitted by"}: ${selected.submittedBy}`
+                ? ` · ${getTranslation("ui.inline.submitted_by", isArabic ? "ar" : "en")}: ${selected.submittedBy}`
                 : ""}
             </div>
           )}
@@ -160,9 +157,7 @@ export const DepartmentPayrollView: React.FC = () => {
                 value={searchTerm}
                 onChange={handleSearchChange}
                 placeholder={
-                  isArabic
-                    ? "ابحث بالاسم أو الرمز أو المسمى..."
-                    : "Search employees, IDs, job titles..."
+                  getTranslation("ui.inline.search_employees_ids_job_titles", isArabic ? "ar" : "en")
                 }
                 className="w-full max-w-md rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs dark:border-slate-700 dark:bg-slate-950"
               />
@@ -253,9 +248,7 @@ export const DepartmentPayrollView: React.FC = () => {
                       colSpan={12}
                       className="px-4 py-10 text-center text-slate-500"
                     >
-                      {isArabic
-                        ? "لا يوجد موظفون في هذا القسم."
-                        : "No employees found for this department."}
+                      {getTranslation("ui.inline.no_employees_found_for_this_department", isArabic ? "ar" : "en")}
                     </td>
                   </tr>
                 )}
@@ -264,7 +257,7 @@ export const DepartmentPayrollView: React.FC = () => {
                 <tfoot className="bg-slate-50 font-bold dark:bg-slate-800/70">
                   <tr>
                     <td colSpan={4} className="px-3 py-3">
-                      {isArabic ? "الإجمالي" : "Totals"}
+                      {getTranslation("ui.inline.totals", isArabic ? "ar" : "en")}
                     </td>
                     <td className="px-3 py-3 font-mono">
                       {formattedTotals.baseSalary}
@@ -298,7 +291,7 @@ export const DepartmentPayrollView: React.FC = () => {
                 className="inline-flex items-center gap-2 rounded-xl border border-slate-300 px-4 py-2.5 text-sm font-bold hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:hover:bg-slate-800"
               >
                 <Save className="h-4 w-4" />
-                {isArabic ? "حفظ كمسودة" : "Save draft"}
+                {getTranslation("ui.inline.save_draft", isArabic ? "ar" : "en")}
               </button>
               <button
                 type="button"
@@ -308,7 +301,7 @@ export const DepartmentPayrollView: React.FC = () => {
                 className="inline-flex items-center gap-2 rounded-xl bg-cyan-500 px-4 py-2.5 text-sm font-bold text-slate-950 hover:bg-cyan-400 disabled:opacity-50"
               >
                 <Send className="h-4 w-4" />
-                {isArabic ? "إرسال إلى المالية" : "Submit to Finance"}
+                {getTranslation("ui.inline.submit_to_finance", isArabic ? "ar" : "en")}
               </button>
             </div>
           )}
@@ -316,7 +309,7 @@ export const DepartmentPayrollView: React.FC = () => {
           {isFinance && selected?.status === "Submitted" && (
             <div className="space-y-3 rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
               <label className="block space-y-1.5 text-sm font-semibold">
-                {isArabic ? "ملاحظات المراجعة" : "Review notes"}
+                {getTranslation("ui.inline.review_notes", isArabic ? "ar" : "en")}
                 <textarea
                   value={reviewNotes}
                   maxLength={500}
@@ -334,7 +327,7 @@ export const DepartmentPayrollView: React.FC = () => {
                   className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-bold text-white hover:bg-emerald-500 disabled:opacity-50"
                 >
                   <Check className="h-4 w-4" />
-                  {isArabic ? "اعتماد الكشف" : "Approve payroll"}
+                  {getTranslation("ui.inline.approve_payroll", isArabic ? "ar" : "en")}
                 </button>
                 <button
                   type="button"
@@ -344,14 +337,14 @@ export const DepartmentPayrollView: React.FC = () => {
                   className="inline-flex items-center gap-2 rounded-xl bg-rose-600 px-4 py-2.5 text-sm font-bold text-white hover:bg-rose-500 disabled:opacity-50"
                 >
                   <X className="h-4 w-4" />
-                  {isArabic ? "إرجاع للقسم" : "Reject and return"}
+                  {getTranslation("ui.inline.reject_and_return", isArabic ? "ar" : "en")}
                 </button>
               </div>
             </div>
           )}
           {selected?.reviewNotes && selected.status !== "Submitted" && (
             <p className="text-sm text-slate-500">
-              {isArabic ? "ملاحظات المالية" : "Finance notes"}:{" "}
+              {getTranslation("ui.inline.finance_notes", isArabic ? "ar" : "en")}:{" "}
               {selected.reviewNotes}
             </p>
           )}
@@ -359,12 +352,8 @@ export const DepartmentPayrollView: React.FC = () => {
       ) : (
         <div className="rounded-xl border border-dashed border-slate-300 p-10 text-center text-slate-500 dark:border-slate-700">
           {isFinance
-            ? isArabic
-              ? "لا توجد كشوفات لهذا الشهر."
-              : "No department submissions for this month."
-            : isArabic
-              ? "هذه الصفحة متاحة لمديري الأقسام والإدارة المالية."
-              : "This page is available to department managers and Finance."}
+            ? getTranslation("ui.inline.no_department_submissions_for_this_month", isArabic ? "ar" : "en")
+            : getTranslation("ui.inline.this_page_is_available_to_department_managers_an", isArabic ? "ar" : "en")}
         </div>
       )}
     </section>

@@ -1,7 +1,7 @@
 import { Router } from "express";
 import QRCode from "qrcode";
 import crypto from "crypto";
-import { db, OrganizationSubProject } from "../db/database.js";
+import { db } from "../db/database.js";
 import {
   authenticate,
   requirePermission,
@@ -11,9 +11,11 @@ import {
 } from "../middleware/auth.js";
 import { calculateWeeklyWorkingHours } from "../../src/utils/workingHours.js";
 import {
-  parseProjectManagerAssignmentKey,
-  projectManagerAssignmentKey,
-} from "../../src/utils/projectManagerAssignments.js";
+  flattenOrganizationNodes,
+  getDescendantOrganizationNodeIds,
+  getOrganizationEmployeeFields,
+} from "../../src/utils/organizationTree.js";
+import type { OrganizationNode } from "../../src/types/index.js";
 
 const router = Router();
 
@@ -27,55 +29,25 @@ function canViewSensitive(req: AuthenticatedRequest): boolean {
   );
 }
 
-function validateManagedProjectAssignments(value: unknown): string[] | null {
+function validateManagedOrganizationNodes(value: unknown): string[] | null {
   if (!Array.isArray(value)) {
     return null;
   }
-  const assignmentKeys = value.filter(
-    (key): key is string => typeof key === "string",
-  );
-  if (assignmentKeys.length !== value.length) return null;
-  const assignments = assignmentKeys.map(parseProjectManagerAssignmentKey);
-  if (
-    assignments.some(
-      (assignment, index) =>
-        !assignment ||
-        projectManagerAssignmentKey(assignment) !== assignmentKeys[index],
-    )
-  ) {
+  const nodeIds = value.filter((id): id is string => typeof id === "string");
+  if (nodeIds.length !== value.length || new Set(nodeIds).size !== nodeIds.length) {
     return null;
   }
-  if (new Set(assignmentKeys).size !== assignmentKeys.length) return null;
-  const projects = db.getProjects();
-  const isSubProjectId = (
-    subProjectId: string,
-    items: OrganizationSubProject[] = [],
-  ): boolean =>
-    items.some(
-      (item) =>
-        item.id === subProjectId ||
-        isSubProjectId(subProjectId, item.children ?? []),
-    );
-  return assignments.every((assignment) => {
-    if (!assignment) return false;
-    const project = projects.find(
-      (item) => item.id === assignment.projectId,
-    );
-    if (!project) return false;
-    return (
-      assignment.type === "project" ||
-      isSubProjectId(assignment.subProjectId, project.subProjects)
-    );
-  })
-    ? assignmentKeys
-    : null;
+  const existingNodeIds = new Set(
+    flattenOrganizationNodes(db.getOrganizationNodes()).map((option) => option.id),
+  );
+  return nodeIds.every((id) => existingNodeIds.has(id)) ? nodeIds : null;
 }
 
-function saveManagedProjectAssignments(
+function saveManagedOrganizationNodes(
   employeeId: string,
-  managedProjectAssignments: string[],
+  managedOrganizationNodes: string[],
 ): void {
-  const selectedAssignments = new Set(managedProjectAssignments);
+  const selectedNodes = new Set(managedOrganizationNodes);
   const linkedEmployeeIds = new Map(
     db
       .getUsers()
@@ -84,60 +56,36 @@ function saveManagedProjectAssignments(
   );
   const employeeIdForManager = (managerId: string) =>
     linkedEmployeeIds.get(managerId) || managerId;
-  const updateSubProjectAssignments = (
-    projectId: string,
-    items: OrganizationSubProject[] = [],
-  ): { items: OrganizationSubProject[]; changed: boolean } => {
-    let changed = false;
-    const updatedItems = items.map((item) => {
-      const assignmentKey = projectManagerAssignmentKey({
-        type: "subproject",
-        projectId,
-        subProjectId: item.id,
-      });
-      const managerId = selectedAssignments.has(assignmentKey)
+  const updateNodes = (items: OrganizationNode[]): OrganizationNode[] =>
+    items.map((node) => {
+      const currentManagerId = node.managerId ?? "";
+      const managerId = selectedNodes.has(node.id)
         ? employeeId
-        : employeeIdForManager(item.managerId) === employeeId
-          ? ""
-          : item.managerId;
-      const children = updateSubProjectAssignments(
-        projectId,
-        item.children,
-      );
-      if (managerId !== item.managerId || children.changed) changed = true;
+        : employeeIdForManager(currentManagerId) === employeeId
+          ? undefined
+          : node.managerId;
       return {
-        ...item,
+        ...node,
         managerId,
-        ...(item.children ? { children: children.items } : {}),
+        children: updateNodes(node.children ?? []),
       };
     });
-    return { items: updatedItems, changed };
-  };
-  const now = new Date().toISOString();
-  const projects = db.getProjects().map((project) => {
-    const assignmentKey = projectManagerAssignmentKey({
-      type: "project",
-      projectId: project.id,
-    });
-    const mainManagerId = selectedAssignments.has(assignmentKey)
-      ? employeeId
-      : employeeIdForManager(project.mainManagerId) === employeeId
-        ? ""
-        : project.mainManagerId;
-    const subProjects = updateSubProjectAssignments(
-      project.id,
-      project.subProjects,
-    );
-    return mainManagerId === project.mainManagerId && !subProjects.changed
-      ? project
-      : {
-          ...project,
-          mainManagerId,
-          ...(project.subProjects ? { subProjects: subProjects.items } : {}),
-          updatedAt: now,
-        };
-  });
-  db.saveProjects(projects);
+  const updatedNodes = updateNodes(db.getOrganizationNodes());
+  db.saveOrganizationNodes(updatedNodes);
+  const managerIds = new Set(
+    flattenOrganizationNodes(updatedNodes)
+      .map((option) => option.node.managerId)
+      .filter((id): id is string => Boolean(id)),
+  );
+  const managerEmployeeIds = new Set(
+    [...managerIds].map(employeeIdForManager),
+  );
+  for (const employee of db.getEmployees()) {
+    const isManager = managerEmployeeIds.has(employee.id);
+    if (Boolean(employee.isManager) !== isManager) {
+      db.updateEmployee(employee.id, { isManager });
+    }
+  }
 }
 
 // GET /api/employees - List employees
@@ -274,8 +222,7 @@ router.get(
             .filter(Boolean)
         : [];
     const employeeIds = splitFilter(req.query.employeeIds);
-    const departments = splitFilter(req.query.departments);
-    const cities = splitFilter(req.query.cities);
+    const organizationNodeIds = splitFilter(req.query.organizationNodeIds);
 
     let employees = db.getEmployees({ decryptSensitive: false });
     const accessibleIds = getAccessibleEmployeeIds(req);
@@ -289,14 +236,15 @@ router.get(
         employeeIds.includes(employee.id),
       );
     }
-    if (departments.length) {
-      employees = employees.filter((employee) =>
-        departments.includes(employee.section),
+    if (organizationNodeIds.length) {
+      const selectedNodeIds = getDescendantOrganizationNodeIds(
+        db.getOrganizationNodes(),
+        organizationNodeIds,
       );
-    }
-    if (cities.length) {
-      employees = employees.filter((employee) =>
-        cities.includes(employee.city || ""),
+      employees = employees.filter(
+        (employee) =>
+          employee.organizationNodeId &&
+          selectedNodeIds.has(employee.organizationNodeId),
       );
     }
 
@@ -385,7 +333,7 @@ router.get(
         employeeId: employee.id,
         employeeName: employee.fullName,
         department: employee.section || "",
-        city: employee.city || "",
+        organizationUnit: employee.officeProject || "",
         jobTitle: employee.jobTitle || "",
         status: employee.status,
         scheduledDays,
@@ -403,7 +351,7 @@ router.get(
     res.json({
       rows,
       dateRange: { from, to },
-      filters: { employeeIds, departments, cities },
+      filters: { employeeIds, organizationNodeIds },
     });
   },
 );
@@ -550,20 +498,20 @@ router.post(
   requirePermission("employees:write"),
   (req: AuthenticatedRequest, res) => {
     const data = req.body;
-    let managedProjectAssignments: string[] | undefined;
+    let managedOrganizationNodes: string[] | undefined;
     if (
-      Object.prototype.hasOwnProperty.call(data, "managedProjectAssignments")
+      Object.prototype.hasOwnProperty.call(data, "managedOrganizationNodes")
     ) {
-      const validatedAssignments = validateManagedProjectAssignments(
-        data.managedProjectAssignments,
+      const validatedAssignments = validateManagedOrganizationNodes(
+        data.managedOrganizationNodes,
       );
       if (!validatedAssignments) {
         res
           .status(400)
-          .json({ error: "Select valid project manager assignments." });
+          .json({ error: "Select valid organization levels to manage." });
         return;
       }
-      managedProjectAssignments = validatedAssignments;
+      managedOrganizationNodes = validatedAssignments;
     }
 
     if (!data.fullName || !data.jobTitle) {
@@ -588,25 +536,25 @@ router.post(
       return;
     }
 
-    if (data.subProjectId) {
-      const project = db
-        .getProjects()
-        .find((item) => item.id === data.projectId);
-      const isProjectLevelId = (
-        items: OrganizationSubProject[] = [],
-      ): boolean =>
-        items.some(
-          (item) =>
-            item.id === data.subProjectId || isProjectLevelId(item.children),
-        );
-      if (!project || !isProjectLevelId(project.subProjects)) {
-        res
-          .status(400)
-          .json({
-            error: "Select a sub-project that belongs to the selected project.",
-          });
-        return;
-      }
+    if (
+      Object.prototype.hasOwnProperty.call(data, "organizationNodeId") &&
+      typeof data.organizationNodeId !== "string"
+    ) {
+      res.status(400).json({ error: "Select a valid organization level." });
+      return;
+    }
+    const organizationNodeId =
+      typeof data.organizationNodeId === "string"
+        ? data.organizationNodeId.trim()
+        : "";
+    const organizationNodeIds = new Set(
+      flattenOrganizationNodes(db.getOrganizationNodes()).map(
+        (option) => option.id,
+      ),
+    );
+    if (organizationNodeId && !organizationNodeIds.has(organizationNodeId)) {
+      res.status(400).json({ error: "Select a valid organization level." });
+      return;
     }
 
     const qrToken = `IQRA-VERIFY-${crypto.randomBytes(6).toString("hex")}`;
@@ -633,17 +581,12 @@ router.post(
       idNumber: data.idNumber || "",
       workingStartDate:
         data.workingStartDate || new Date().toISOString().split("T")[0],
-      section: data.section || "General Operations",
-      countryId: data.countryId || undefined,
-      country: data.country || "",
-      cityId: data.cityId || undefined,
-      officeId: data.officeId || undefined,
-      projectId: data.projectId || undefined,
-      subProjectId: data.subProjectId || undefined,
-      isManager: Boolean(data.isManager),
-      officeProject: data.officeProject || "Central HQ",
-      workingPlace: data.workingPlace || "HQ Campus",
-      officeLocation: data.officeLocation || "Main Building",
+      organizationNodeId: organizationNodeId || undefined,
+      isManager: Boolean(managedOrganizationNodes?.length),
+      ...getOrganizationEmployeeFields(
+        db.getOrganizationNodes(),
+        organizationNodeId,
+      ),
       jobTitle: data.jobTitle,
       employmentType: data.employmentType || "Permanent",
       academicDegree: data.academicDegree || "Bachelor Degree",
@@ -659,8 +602,8 @@ router.post(
       status: data.status || "Active",
       qrCodeToken: qrToken,
     });
-    if (managedProjectAssignments) {
-      saveManagedProjectAssignments(newEmployee.id, managedProjectAssignments);
+    if (managedOrganizationNodes) {
+      saveManagedOrganizationNodes(newEmployee.id, managedOrganizationNodes);
     }
 
     // Audit log
@@ -672,8 +615,8 @@ router.post(
       entityType: "Employee",
       entityId: newEmployee.id,
       details: `Created new employee record for '${newEmployee.fullName}' (${newEmployee.jobTitle})${
-        managedProjectAssignments
-          ? ` and assigned ${managedProjectAssignments.length} project manager roles`
+        managedOrganizationNodes
+          ? ` and assigned ${managedOrganizationNodes.length} organization manager roles`
           : ""
       }`,
       changes: {
@@ -684,7 +627,7 @@ router.post(
           section: newEmployee.section,
           employmentType: newEmployee.employmentType,
           workingStartDate: newEmployee.workingStartDate,
-          ...(managedProjectAssignments ? { managedProjectAssignments } : {}),
+          ...(managedOrganizationNodes ? { managedOrganizationNodes } : {}),
         },
       },
       ipAddress: req.ip || "127.0.0.1",
@@ -718,21 +661,21 @@ router.put(
     }
 
     const updates = req.body;
-    let managedProjectAssignments: string[] | undefined;
+    let managedOrganizationNodes: string[] | undefined;
     if (
-      Object.prototype.hasOwnProperty.call(updates, "managedProjectAssignments")
+      Object.prototype.hasOwnProperty.call(updates, "managedOrganizationNodes")
     ) {
-      const validatedAssignments = validateManagedProjectAssignments(
-        updates.managedProjectAssignments,
+      const validatedAssignments = validateManagedOrganizationNodes(
+        updates.managedOrganizationNodes,
       );
       if (!validatedAssignments) {
         res
           .status(400)
-          .json({ error: "Select valid project manager assignments." });
+          .json({ error: "Select valid organization levels to manage." });
         return;
       }
-      managedProjectAssignments = validatedAssignments;
-      delete updates.managedProjectAssignments;
+      managedOrganizationNodes = validatedAssignments;
+      delete updates.managedOrganizationNodes;
     }
     if (
       updates.weeklyWorkingDays !== undefined ||
@@ -751,41 +694,30 @@ router.put(
         workingHours,
       );
     }
-    if (
-      updates.isManager !== undefined &&
-      typeof updates.isManager !== "boolean"
-    ) {
-      res.status(400).json({ error: "Manager status must be a boolean." });
-      return;
-    }
-    if (updates.subProjectId === "") updates.subProjectId = undefined;
-    const projectId = updates.projectId ?? existingRaw.projectId;
-    const subProjectId =
-      updates.subProjectId === undefined &&
-      updates.projectId !== undefined &&
-      updates.projectId !== existingRaw.projectId
-        ? undefined
-        : (updates.subProjectId ?? existingRaw.subProjectId);
-    if (subProjectId) {
-      const project = db.getProjects().find((item) => item.id === projectId);
-      const hasSubProjectId = (items: OrganizationSubProject[] = []): boolean =>
-        items.some(
-          (item) => item.id === subProjectId || hasSubProjectId(item.children),
-        );
-      if (!project || !hasSubProjectId(project.subProjects)) {
-        res
-          .status(400)
-          .json({
-            error: "Select a sub-project that belongs to the selected project.",
-          });
+    delete updates.isManager;
+    if (updates.organizationNodeId !== undefined) {
+      if (typeof updates.organizationNodeId !== "string") {
+        res.status(400).json({ error: "Select a valid organization level." });
         return;
       }
-      updates.subProjectId = subProjectId;
-    } else if (
-      updates.subProjectId !== undefined ||
-      updates.projectId !== undefined
-    ) {
-      updates.subProjectId = undefined;
+      const organizationNodeId = updates.organizationNodeId.trim();
+      const nodeIds = new Set(
+        flattenOrganizationNodes(db.getOrganizationNodes()).map(
+          (option) => option.id,
+        ),
+      );
+      if (organizationNodeId && !nodeIds.has(organizationNodeId)) {
+        res.status(400).json({ error: "Select a valid organization level." });
+        return;
+      }
+      updates.organizationNodeId = organizationNodeId || undefined;
+      Object.assign(
+        updates,
+        getOrganizationEmployeeFields(
+          db.getOrganizationNodes(),
+          organizationNodeId,
+        ),
+      );
     }
     if (updates.annualVacationLimitDays !== undefined) {
       const annualVacationLimitDays = Number(updates.annualVacationLimitDays);
@@ -823,8 +755,8 @@ router.put(
       res.status(500).json({ error: "Failed to update employee" });
       return;
     }
-    if (managedProjectAssignments) {
-      saveManagedProjectAssignments(id, managedProjectAssignments);
+    if (managedOrganizationNodes) {
+      saveManagedOrganizationNodes(id, managedOrganizationNodes);
     }
 
     if (updated.status === "Terminated") {
@@ -845,8 +777,8 @@ router.put(
       entityType: "Employee",
       entityId: id,
       details: `Updated employee record for '${updated.fullName}'${
-        managedProjectAssignments
-          ? ` and assigned ${managedProjectAssignments.length} project manager roles`
+        managedOrganizationNodes
+          ? ` and assigned ${managedOrganizationNodes.length} organization manager roles`
           : ""
       }`,
       changes: {
@@ -861,8 +793,8 @@ router.put(
           jobTitle: updated.jobTitle,
           section: updated.section,
           status: updated.status,
-          ...(managedProjectAssignments
-            ? { managedProjectAssignments }
+          ...(managedOrganizationNodes
+            ? { managedOrganizationNodes }
             : {}),
         },
       },

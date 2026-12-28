@@ -1,3 +1,4 @@
+import { getTranslation } from "../../context/LanguageContext.js";
 import { useRef, useState } from "react";
 import type { ChangeEvent } from "react";
 
@@ -51,16 +52,14 @@ export function useEmployeeFileInput(
     setError("");
     if (!allowedTypes.includes(file.type)) {
       setError(
-        isRtl ? "نوع الملف غير مدعوم." : "This file type is not supported.",
+        getTranslation("ui.inline.this_file_type_is_not_supported", isRtl ? "ar" : "en"),
       );
       event.target.value = "";
       return;
     }
     if (file.size > MAX_FILE_SIZE_BYTES) {
       setError(
-        isRtl
-          ? "يجب ألا يتجاوز حجم الملف 4 ميغابايت."
-          : "File size must not exceed 4 MB.",
+        getTranslation("ui.inline.file_size_must_not_exceed_4_mb", isRtl ? "ar" : "en"),
       );
       event.target.value = "";
       return;
@@ -71,9 +70,7 @@ export function useEmployeeFileInput(
       event.target.value = "";
     } catch {
       setError(
-        isRtl
-          ? "تعذرت قراءة الملف المحدد."
-          : "Unable to read the selected file.",
+        getTranslation("ui.inline.unable_to_read_the_selected_file", isRtl ? "ar" : "en"),
       );
     }
   };

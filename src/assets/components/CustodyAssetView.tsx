@@ -1,3 +1,4 @@
+import { getTranslation } from "../../context/LanguageContext.js";
 import React from "react";
 import {
   Search,
@@ -62,7 +63,7 @@ export const CustodyAssetView: React.FC<CustodyAssetViewProps> = ({
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
         <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 rounded-xl shadow-sm transition-colors">
           <span className="text-slate-500 dark:text-slate-400 text-xs block">
-            {isRtl ? "إجمالي الأصول والعهد" : "Total Assets"}
+            {getTranslation("ui.inline.total_assets", isRtl ? "ar" : "en")}
           </span>
           <div className="text-xl font-bold text-cyan-600 dark:text-cyan-400 font-mono mt-1 tabular-nums">
             {stats.total}
@@ -71,7 +72,7 @@ export const CustodyAssetView: React.FC<CustodyAssetViewProps> = ({
 
         <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 rounded-xl shadow-sm transition-colors">
           <span className="text-slate-500 dark:text-slate-400 text-xs block">
-            {isRtl ? "مسلمة على ذمة الموظفين" : "In Custody"}
+            {getTranslation("ui.inline.in_custody", isRtl ? "ar" : "en")}
           </span>
           <div className="text-xl font-bold text-emerald-600 dark:text-emerald-400 font-mono mt-1 tabular-nums">
             {stats.assigned}
@@ -80,7 +81,7 @@ export const CustodyAssetView: React.FC<CustodyAssetViewProps> = ({
 
         <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 rounded-xl shadow-sm transition-colors">
           <span className="text-slate-500 dark:text-slate-400 text-xs block">
-            {isRtl ? "تحت الضمان الساري" : "Under Warranty"}
+            {getTranslation("ui.inline.under_warranty", isRtl ? "ar" : "en")}
           </span>
           <div className="text-xl font-bold text-cyan-700 dark:text-cyan-300 font-mono mt-1 tabular-nums">
             {stats.underWarranty}
@@ -89,7 +90,7 @@ export const CustodyAssetView: React.FC<CustodyAssetViewProps> = ({
 
         <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 rounded-xl shadow-sm transition-colors">
           <span className="text-slate-500 dark:text-slate-400 text-xs block">
-            {isRtl ? "مسترجعة للمستودع" : "Returned"}
+            {getTranslation("ui.inline.returned", isRtl ? "ar" : "en")}
           </span>
           <div className="text-xl font-bold text-slate-700 dark:text-slate-300 font-mono mt-1 tabular-nums">
             {stats.returned}
@@ -107,10 +108,7 @@ export const CustodyAssetView: React.FC<CustodyAssetViewProps> = ({
             />
             <input
               type="text"
-              placeholder={t(
-                "action.search",
-                "Search assets, serial numbers, specs, employees...",
-              )}
+              placeholder={t("action.search")}
               value={searchTerm}
               onChange={handleSearchChange}
               className={`w-full ${isRtl ? "pr-9 pl-4" : "pl-9 pr-4"} py-1.5 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-lg text-xs text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:border-cyan-500 shadow-xs`}
@@ -125,7 +123,7 @@ export const CustodyAssetView: React.FC<CustodyAssetViewProps> = ({
               options={employeeFilterOptions}
               searchOptions={searchEmployeeOptions}
               pinnedOptionValues={["ALL"]}
-              placeholder={isRtl ? "تصفية بالموظف..." : "Filter employee..."}
+              placeholder={getTranslation("ui.inline.filter_employee", isRtl ? "ar" : "en")}
             />
           </div>
 
@@ -135,7 +133,7 @@ export const CustodyAssetView: React.FC<CustodyAssetViewProps> = ({
               value={selectedCategory}
               onChange={setSelectedCategory}
               options={categoryOptions}
-              placeholder={isRtl ? "تصفية بالتصنيف..." : "Filter category..."}
+              placeholder={getTranslation("ui.inline.filter_category", isRtl ? "ar" : "en")}
             />
           </div>
 
@@ -145,7 +143,7 @@ export const CustodyAssetView: React.FC<CustodyAssetViewProps> = ({
               value={selectedBrand}
               onChange={setSelectedBrand}
               options={brandOptions}
-              placeholder={isRtl ? "تصفية بالشركة..." : "Filter brand..."}
+              placeholder={getTranslation("ui.inline.filter_brand", isRtl ? "ar" : "en")}
             />
           </div>
 
@@ -155,7 +153,7 @@ export const CustodyAssetView: React.FC<CustodyAssetViewProps> = ({
             onChange={handleStatusChange}
             className="bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-lg px-2.5 py-1.5 text-xs text-slate-700 dark:text-slate-300 focus:outline-none focus:border-cyan-500 shadow-xs"
           >
-            <option value="ALL">حالة العهدة</option>
+            <option value="ALL">{t("asset.filter_status")}</option>
             <option value="Assigned">{t("asset.assigned")}</option>
             <option value="Returned">{t("asset.returned")}</option>
             <option value="Damaged">{t("asset.damaged")}</option>
@@ -168,7 +166,7 @@ export const CustodyAssetView: React.FC<CustodyAssetViewProps> = ({
             onChange={handleWarrantyChange}
             className="bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-lg px-2.5 py-1.5 text-xs text-slate-700 dark:text-slate-300 focus:outline-none focus:border-cyan-500 shadow-xs"
           >
-            <option value="ALL">الضمان</option>
+            <option value="ALL">{t("asset.filter_warranty")}</option>
             <option value="Valid">{t("asset.valid")}</option>
             <option value="Expired">{t("asset.expired")}</option>
             <option value="No Warranty">{t("asset.no_warranty")}</option>
@@ -193,27 +191,27 @@ export const CustodyAssetView: React.FC<CustodyAssetViewProps> = ({
           <table className="w-full text-start text-xs border-collapse">
             <thead>
               <tr className="border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/70 text-slate-600 dark:text-slate-400 font-semibold tracking-wide">
-                <th className="py-3 px-4">كود الأصل</th>
-                <th className="py-3 px-4">الجهاز والشركة</th>
-                <th className="py-3 px-4">الرقم التسلسلي</th>
+                <th className="py-3 px-4">{t("asset.id")}</th>
+                <th className="py-3 px-4">{t("asset.device_brand")}</th>
+                <th className="py-3 px-4">{t("asset.serialNumber")}</th>
                 {/* <th className="py-3 px-4">المواصفات التقنية</th> */}
-                <th className="py-3 px-4">الموظف المستلم</th>
-                <th className="py-3 px-4">الضمان</th>
-                <th className="py-3 px-4">الحالة</th>
-                <th className="py-3 px-4 text-right">إدارة العهدة</th>
+                <th className="py-3 px-4">{t("asset.assigned_employee")}</th>
+                <th className="py-3 px-4">{t("asset.warrantyStatus")}</th>
+                <th className="py-3 px-4">{t("field.status")}</th>
+                <th className="py-3 px-4 text-right">{t("asset.manage_custody")}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60">
               {isLoading ? (
                 <tr>
                   <td colSpan={8} className="py-8 text-center text-slate-500">
-                    جاري تحميل سجل الأصول والعهد...
+                    {t("asset.loading")}
                   </td>
                 </tr>
               ) : filteredAssets.length === 0 ? (
                 <tr>
                   <td colSpan={8} className="py-8 text-center text-slate-500">
-                    لا توجد عهد مطابقة لمعايير البحث الحالية.
+                    {t("asset.no_matching_assets")}
                   </td>
                 </tr>
               ) : (
@@ -304,7 +302,7 @@ export const CustodyAssetView: React.FC<CustodyAssetViewProps> = ({
                               : "bg-rose-50 dark:bg-rose-950/60 border-rose-200 dark:border-rose-800/80 text-rose-700 dark:text-rose-300"
                         }`}
                       >
-                        {t(`asset.${asset.status.toLowerCase()}`, asset.status)}
+                        {t(`asset.${asset.status.toLowerCase()}`)}
                       </span>
                     </td>
 
@@ -316,7 +314,7 @@ export const CustodyAssetView: React.FC<CustodyAssetViewProps> = ({
                         className="px-2.5 py-1 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-cyan-700 dark:text-cyan-400 hover:text-cyan-900 dark:hover:text-cyan-300 rounded-lg text-[11px] font-semibold transition-colors inline-flex items-center gap-1 shadow-xs"
                       >
                         <ExternalLink className="w-3 h-3" />
-                        <span>فتح عهدة الموظف</span>
+                        <span>{t("asset.open_employee_custody")}</span>
                       </button>
                     </td>
                   </tr>
@@ -329,18 +327,18 @@ export const CustodyAssetView: React.FC<CustodyAssetViewProps> = ({
         {/* Footer info */}
         <div className="py-3 px-4 bg-slate-50 dark:bg-slate-950/80 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between text-[11px] text-slate-500">
           <span>
-            عرض{" "}
+            {t("asset.showing_count_prefix")}{" "}
             <strong className="text-slate-800 dark:text-slate-200 font-mono tabular-nums">
               {filteredAssets.length}
             </strong>{" "}
-            من إجمالي{" "}
+            {t("asset.showing_count_between")}{" "}
             <strong className="text-slate-800 dark:text-slate-200 font-mono tabular-nums">
               {assets.length}
             </strong>{" "}
-            أصل تقني
+            {t("asset.showing_count_suffix")}
           </span>
           <span className="text-slate-500">
-            جميع الأرقام التسلسلية فريدة ومسجلة بسجل الرقابة
+            {t("asset.serials_unique_note")}
           </span>
         </div>
         <Pagination

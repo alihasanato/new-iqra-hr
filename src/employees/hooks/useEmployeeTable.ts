@@ -2,15 +2,17 @@ import { useState } from "react";
 import type { ChangeEvent, MouseEvent } from "react";
 import type {
   Employee,
-  OrganizationCountry,
   OrganizationManager,
-  OrganizationProject,
-  OrganizationSubProject,
+  OrganizationNode,
 } from "../../types/index.js";
 import { useAuth } from "../../context/AuthContext.js";
 import { useLanguage } from "../../context/LanguageContext.js";
 import { usePagination } from "../../shared/hooks/usePagination.js";
 import { usePersistentState } from "../../shared/hooks/usePersistentState.js";
+import {
+  flattenOrganizationNodes,
+  getDescendantOrganizationNodeIds,
+} from "../../utils/organizationTree.js";
 
 export interface EmployeeTableProps {
   employees: Employee[];
@@ -25,8 +27,7 @@ export interface EmployeeTableProps {
   onCreateClearance: (employee: Employee) => void;
   onExportCsv: () => void;
   onRefresh?: () => void;
-  countries?: OrganizationCountry[];
-  projects?: OrganizationProject[];
+  organizationNodes?: OrganizationNode[];
   managers?: OrganizationManager[];
 }
 
@@ -77,8 +78,7 @@ type EmployeeTableHookOptions = Pick<
   EmployeeTableProps,
   | "employees"
   | "isLoading"
-  | "countries"
-  | "projects"
+  | "organizationNodes"
   | "managers"
   | "onRefresh"
   | "onViewEmployee"
@@ -92,8 +92,7 @@ type EmployeeTableHookOptions = Pick<
 export function useEmployeeTable({
   employees,
   isLoading,
-  countries = [],
-  projects = [],
+  organizationNodes = [],
   managers = [],
   onRefresh,
   onViewEmployee,
@@ -109,13 +108,8 @@ export function useEmployeeTable({
     "iqra_hr.employees.search",
     "",
   );
-  const [selectedSection, setSelectedSection] = usePersistentState<string[]>(
-    "iqra_hr.employees.sections.v2",
-    [],
-  );
-  const [selectedOfficeProject, setSelectedOfficeProject] = usePersistentState<
-    string[]
-  >("iqra_hr.employees.officeProjects.v2", []);
+  const [selectedOrganizationNodes, setSelectedOrganizationNodes] =
+    usePersistentState<string[]>("iqra_hr.employees.organizationNodes.v1", []);
   const [selectedType, setSelectedType] = usePersistentState(
     "iqra_hr.employees.type",
     "ALL",
@@ -123,22 +117,6 @@ export function useEmployeeTable({
   const [selectedStatus, setSelectedStatus] = usePersistentState(
     "iqra_hr.employees.status",
     "ALL",
-  );
-  const [selectedCountry, setSelectedCountry] = usePersistentState<string[]>(
-    "iqra_hr.employees.countries.v2",
-    [],
-  );
-  const [selectedCity, setSelectedCity] = usePersistentState<string[]>(
-    "iqra_hr.employees.cities.v2",
-    [],
-  );
-  const [selectedOffice, setSelectedOffice] = usePersistentState<string[]>(
-    "iqra_hr.employees.offices.v2",
-    [],
-  );
-  const [selectedProject, setSelectedProject] = usePersistentState<string[]>(
-    "iqra_hr.employees.projects.v2",
-    [],
   );
   const [selectedManager, setSelectedManager] = usePersistentState(
     "iqra_hr.employees.manager",
@@ -172,79 +150,33 @@ export function useEmployeeTable({
   const displayedColumns = visibleColumns.length
     ? visibleColumns
     : defaultEmployeeColumns;
-  const sections = Array.from(
-    new Set(employees.map((employee) => employee.section).filter(Boolean)),
-  ).sort((a, b) => a.localeCompare(b, undefined, { sensitivity: "base" }));
-  const allCityEntries = countries.flatMap((country) =>
-    country.cities.map((city) => ({
-      ...city,
-      countryName: country.name,
-      countryId: country.id,
-    })),
-  );
-  const officeEntries = allCityEntries.flatMap((city) =>
-    city.offices.map((office) => ({
-      ...office,
-      cityName: city.name,
-      cityId: city.id,
-      countryName: city.countryName,
-    })),
-  );
-  const collectProjectManagerIds = (
-    items: OrganizationSubProject[] = [],
-  ): string[] =>
-    (items ?? []).flatMap((item) => [
-      item.managerId,
-      ...collectProjectManagerIds(item.children),
-    ]);
+  const flatOrganizationNodes = flattenOrganizationNodes(organizationNodes);
   const managerIds = new Set(
-    projects.flatMap((project) => [
-      project.mainManagerId,
-      ...project.cityAssignments.map((assignment) => assignment.managerId),
-      ...collectProjectManagerIds(project.subProjects),
-    ]),
+    flatOrganizationNodes
+      .map((option) => option.node.managerId)
+      .filter((id): id is string => Boolean(id)),
   );
   const managerOptions = managers.filter((manager) =>
     managerIds.has(manager.id),
   );
-  const officeProjectOptions = Array.from(
-    new Set(
-      employees
-        .map((employee) => employee.officeProject.trim())
-        .filter(Boolean),
-    ),
-  ).sort((a, b) => a.localeCompare(b, undefined, { sensitivity: "base" }));
-  const countryOptions = countries.map((country) => ({
-    value: country.id,
-    label: country.name,
+  const organizationOptions = flatOrganizationNodes.map((option) => ({
+    value: option.id,
+    label: option.label,
   }));
-  const cityOptions = allCityEntries.map((city) => ({
-    value: city.id,
-    label: `${city.name} · ${city.countryName}`,
-  }));
-  const officeOptions = officeEntries.map((office) => ({
-    value: office.id,
-    label: `${office.name} · ${office.cityName}, ${office.countryName}`,
-  }));
-  const sectionOptions = sections.map((section) => ({
-    value: section,
-    label: section,
-  }));
-  const officeProjectFilterOptions = officeProjectOptions.map(
-    (officeProject) => ({ value: officeProject, label: officeProject }),
+  const selectedOrganizationNodeIds = getDescendantOrganizationNodeIds(
+    organizationNodes,
+    selectedOrganizationNodes,
   );
-  const projectOptions = projects.map((project) => ({
-    value: project.id,
-    label: project.name,
-  }));
-
-  const flattenProjectLevels = (
-    items: OrganizationSubProject[] = [],
-  ): OrganizationSubProject[] =>
-    items.flatMap((item) => [
-      item,
-      ...flattenProjectLevels(item.children ?? []),
-    ]);
+  const organizationNodesByManager = new Map<string, Set<string>>();
+  for (const manager of managerOptions) {
+    const managedNodeIds = flatOrganizationNodes
+      .filter((option) => option.node.managerId === manager.id)
+      .map((option) => option.id);
+    organizationNodesByManager.set(
+      manager.id,
+      getDescendantOrganizationNodeIds(organizationNodes, managedNodeIds),
+    );
+  }
   const filteredEmployees = employees.filter((emp) => {
     const query = searchTerm.trim().toLowerCase();
     const matchesSearch =
@@ -258,63 +190,20 @@ export function useEmployeeTable({
       (emp.workingPlace || "").toLowerCase().includes(query) ||
       (emp.jobDuties && emp.jobDuties.toLowerCase().includes(query)) ||
       (emp.skills && emp.skills.toLowerCase().includes(query));
-    const matchesSection =
-      selectedSection.length === 0 || selectedSection.includes(emp.section);
-    const matchesOfficeProject =
-      selectedOfficeProject.length === 0 ||
-      selectedOfficeProject.includes(emp.officeProject);
     const matchesType =
       selectedType === "ALL" || emp.employmentType === selectedType;
     const matchesStatus =
       selectedStatus === "ALL" || emp.status === selectedStatus;
-    const employeeCountry = countries.find(
-      (country) =>
-        country.id === emp.countryId ||
-        (Boolean(emp.country) && country.name === emp.country),
-    );
-    const employeeCity =
-      allCityEntries.find((entry) => entry.id === emp.cityId) ||
-      allCityEntries.find(
-        (entry) =>
-          entry.countryId === employeeCountry?.id &&
-          (entry.name === emp.city || entry.name === emp.workingPlace),
-      );
-    const matchesCountry =
-      selectedCountry.length === 0 ||
-      selectedCountry.includes(emp.countryId ?? "") ||
-      selectedCountry.includes(employeeCountry?.id ?? "");
-    const matchesCity =
-      selectedCity.length === 0 ||
-      selectedCity.includes(emp.cityId ?? "") ||
-      selectedCity.includes(employeeCity?.id ?? "");
-    const employeeOffice = officeEntries.find(
-      (office) =>
-        office.id === emp.officeId || office.name === emp.officeLocation,
-    );
-    const matchesOffice =
-      selectedOffice.length === 0 ||
-      selectedOffice.includes(emp.officeId ?? "") ||
-      selectedOffice.includes(employeeOffice?.id ?? "");
-    const matchingProject = projects.find(
-      (project) =>
-        project.id === emp.projectId || project.name === emp.officeProject,
-    );
-    const assignedSubProject = matchingProject
-      ? flattenProjectLevels(matchingProject.subProjects).find(
-          (subProject) => subProject.id === emp.subProjectId,
-        )
-      : undefined;
-    const matchesProject =
-      selectedProject.length === 0 ||
-      selectedProject.includes(matchingProject?.id ?? "");
+    const matchesOrganization =
+      selectedOrganizationNodes.length === 0 ||
+      selectedOrganizationNodeIds.has(emp.organizationNodeId ?? "");
     const matchesManager =
       selectedManager === "ALL" ||
-      matchingProject?.mainManagerId === selectedManager ||
-      assignedSubProject?.managerId === selectedManager ||
-      matchingProject?.cityAssignments.some(
-        (assignment) =>
-          assignment.cityId === employeeCity?.id &&
-          assignment.managerId === selectedManager,
+      Boolean(
+        emp.organizationNodeId &&
+          organizationNodesByManager
+            .get(selectedManager)
+            ?.has(emp.organizationNodeId),
       );
     const matchesManagerFlag =
       managerFilter === "ALL" ||
@@ -324,14 +213,9 @@ export function useEmployeeTable({
 
     return (
       matchesSearch &&
-      matchesSection &&
-      matchesOfficeProject &&
       matchesType &&
       matchesStatus &&
-      matchesCountry &&
-      matchesCity &&
-      matchesOffice &&
-      matchesProject &&
+      matchesOrganization &&
       matchesManager &&
       matchesManagerFlag
     );
@@ -355,12 +239,7 @@ export function useEmployeeTable({
     }));
   };
   const filterChangeHandlers = {
-    country: (values: string[]) => setSelectedCountry(values),
-    city: (values: string[]) => setSelectedCity(values),
-    office: (values: string[]) => setSelectedOffice(values),
-    officeProject: (values: string[]) => setSelectedOfficeProject(values),
-    project: (values: string[]) => setSelectedProject(values),
-    section: (values: string[]) => setSelectedSection(values),
+    organization: (values: string[]) => setSelectedOrganizationNodes(values),
   };
   const handleSearchChange = (event: ChangeEvent<HTMLInputElement>) =>
     setSearchTerm(event.currentTarget.value);
@@ -441,27 +320,17 @@ export function useEmployeeTable({
   };
   const hasEmployeeFilters = Boolean(
     searchTerm ||
-    selectedSection.length > 0 ||
-    selectedOfficeProject.length > 0 ||
     selectedType !== "ALL" ||
     selectedStatus !== "ALL" ||
-    selectedCountry.length > 0 ||
-    selectedCity.length > 0 ||
-    selectedOffice.length > 0 ||
-    selectedProject.length > 0 ||
+    selectedOrganizationNodes.length > 0 ||
     selectedManager !== "ALL" ||
     managerFilter !== "ALL",
   );
   const clearEmployeeFilters = () => {
     setSearchTerm("");
-    setSelectedSection([]);
-    setSelectedOfficeProject([]);
     setSelectedType("ALL");
     setSelectedStatus("ALL");
-    setSelectedCountry([]);
-    setSelectedCity([]);
-    setSelectedOffice([]);
-    setSelectedProject([]);
+    setSelectedOrganizationNodes([]);
     setSelectedManager("ALL");
     setManagerFilter("ALL");
   };
@@ -540,14 +409,9 @@ export function useEmployeeTable({
     pageSize,
     JSON.stringify([
       searchTerm,
-      selectedSection,
-      selectedOfficeProject,
       selectedType,
       selectedStatus,
-      selectedCountry,
-      selectedCity,
-      selectedOffice,
-      selectedProject,
+      selectedOrganizationNodes,
       selectedManager,
       managerFilter,
       sort,
@@ -560,14 +424,9 @@ export function useEmployeeTable({
 
   return {
     searchTerm,
-    selectedSection,
-    selectedOfficeProject,
+    selectedOrganizationNodes,
     selectedType,
     selectedStatus,
-    selectedCountry,
-    selectedCity,
-    selectedOffice,
-    selectedProject,
     selectedManager,
     managerFilter,
     departureTarget,
@@ -579,12 +438,7 @@ export function useEmployeeTable({
     visibleColumns,
     displayedColumns,
     managerOptions,
-    countryOptions,
-    cityOptions,
-    officeOptions,
-    sectionOptions,
-    officeProjectFilterOptions,
-    projectOptions,
+    organizationOptions,
     filteredEmployees,
     totalMonthlySalary,
     maleCount,

@@ -38,6 +38,18 @@ app.use(morgan("dev"));
 app.use(express.json({ limit: "20mb" }));
 app.use(express.urlencoded({ extended: true, limit: "20mb" }));
 
+// Keep liveness checks independent from the serialized database request lock.
+app.get("/api/health", (req, res) => {
+  res.json({
+    status: "online",
+    app: "IQRA HR Portal",
+    version: "2.4.0",
+    encryption: "AES-256-GCM At Rest & TLS In Transit",
+    database: "MongoDB",
+    mode: api.NODE_ENV || "development",
+  });
+});
+
 // Mount API routes
 app.use("/api", db.middleware());
 app.use("/api/auth", authRoutes);
@@ -51,18 +63,6 @@ app.use("/api/organization", organizationRoutes);
 app.use("/api/clearances", clearanceRoutes);
 app.use("/api/audit-logs", auditRoutes);
 app.use("/api/import-export", importExportRoutes);
-
-// Health check
-app.get("/api/health", (req, res) => {
-  res.json({
-    status: "online",
-    app: "IQRA HR Portal",
-    version: "2.4.0",
-    encryption: "AES-256-GCM At Rest & TLS In Transit",
-    database: "MongoDB",
-    mode: api.NODE_ENV || "development",
-  });
-});
 
 async function startServer() {
   await db.connect();

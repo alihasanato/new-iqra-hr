@@ -1,3 +1,4 @@
+import { getTranslation } from "../../context/LanguageContext.js";
 import React from "react";
 import { Calendar, Clock, Plus, X } from "lucide-react";
 import { Employee } from "../../types/index.js";
@@ -59,7 +60,7 @@ export const AttendanceView: React.FC<AttendanceViewProps> = ({
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
         <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 rounded-xl shadow-sm transition-colors">
           <span className="text-slate-500 dark:text-slate-400 text-xs block">
-            {isRtl ? "حضور على رأس العمل" : "Active / Present"}
+            {getTranslation("ui.inline.active_present", isRtl ? "ar" : "en")}
           </span>
           <div className="text-xl font-bold text-cyan-600 dark:text-cyan-400 font-mono mt-1 tabular-nums">
             {presentCount}
@@ -68,7 +69,7 @@ export const AttendanceView: React.FC<AttendanceViewProps> = ({
 
         <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 rounded-xl shadow-sm transition-colors">
           <span className="text-slate-500 dark:text-slate-400 text-xs block">
-            {isRtl ? "تأخير مسجل" : "Late Arrivals"}
+            {getTranslation("ui.inline.late_arrivals", isRtl ? "ar" : "en")}
           </span>
           <div className="text-xl font-bold text-amber-600 dark:text-amber-400 font-mono mt-1 tabular-nums">
             {lateCount}
@@ -77,7 +78,7 @@ export const AttendanceView: React.FC<AttendanceViewProps> = ({
 
         <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 rounded-xl shadow-sm transition-colors">
           <span className="text-slate-500 dark:text-slate-400 text-xs block">
-            {isRtl ? "إجازات معتمدة" : "Approved Leaves"}
+            {getTranslation("ui.inline.approved_leaves", isRtl ? "ar" : "en")}
           </span>
           <div className="text-xl font-bold text-slate-700 dark:text-slate-300 font-mono mt-1 tabular-nums">
             {leaveCount}
@@ -86,10 +87,10 @@ export const AttendanceView: React.FC<AttendanceViewProps> = ({
 
         <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 rounded-xl shadow-sm transition-colors">
           <span className="text-slate-500 dark:text-slate-400 text-xs block">
-            {isRtl ? "ساعات العمل المنجزة" : "Logged Hours"}
+            {getTranslation("ui.inline.logged_hours", isRtl ? "ar" : "en")}
           </span>
           <div className="text-xl font-bold text-emerald-600 dark:text-emerald-400 font-mono mt-1 tabular-nums">
-            {formattedTotalHours} {isRtl ? "ساعة" : "hrs"}
+            {formattedTotalHours} {getTranslation("ui.inline.hrs", isRtl ? "ar" : "en")}
           </div>
         </div>
       </div>
@@ -104,15 +105,13 @@ export const AttendanceView: React.FC<AttendanceViewProps> = ({
               options={[
                 {
                   value: "ALL",
-                  label: isRtl
-                    ? "جميع الموظفين (All Employees)"
-                    : "All Employees",
+                  label: getTranslation("ui.inline.all_employees.e292d9", isRtl ? "ar" : "en"),
                 },
                 ...employeeOptions,
               ]}
               searchOptions={searchEmployeeOptions}
               pinnedOptionValues={["ALL"]}
-              placeholder={isRtl ? "تصفية بالموظف..." : "Filter by employee..."}
+              placeholder={getTranslation("ui.inline.filter_by_employee", isRtl ? "ar" : "en")}
             />
           </div>
 
@@ -143,12 +142,8 @@ export const AttendanceView: React.FC<AttendanceViewProps> = ({
             <Plus className="w-3.5 h-3.5" />
             <span>
               {showLogForm
-                ? isRtl
-                  ? "إغلاق نموذج التسجيل"
-                  : "Close Form"
-                : isRtl
-                  ? "تسجيل حضور جديد"
-                  : "Log Attendance"}
+                ? getTranslation("ui.inline.close_form.a21c87", isRtl ? "ar" : "en")
+                : getTranslation("ui.inline.log_attendance", isRtl ? "ar" : "en")}
             </span>
           </button>
         )}
@@ -161,9 +156,7 @@ export const AttendanceView: React.FC<AttendanceViewProps> = ({
             <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
               <Clock className="w-4 h-4 text-cyan-600 dark:text-cyan-400" />
               <span>
-                {isRtl
-                  ? "تسجيل حركة دوام يومية جديدة"
-                  : "Record Daily Attendance Log"}
+                {getTranslation("ui.inline.record_daily_attendance_log", isRtl ? "ar" : "en")}
               </span>
             </h3>
             <button
@@ -189,14 +182,10 @@ export const AttendanceView: React.FC<AttendanceViewProps> = ({
                   options={employeeOptions}
                   searchOptions={searchEmployeeOptions}
                   placeholder={
-                    isRtl
-                      ? "ابحث واختر الموظف..."
-                      : "Search & select employee..."
+                    getTranslation("ui.inline.search_select_employee", isRtl ? "ar" : "en")
                   }
                   searchPlaceholder={
-                    isRtl
-                      ? "اكتب اسم الموظف أو الكود..."
-                      : "Type employee name or ID..."
+                    getTranslation("ui.inline.type_employee_name_or_id.a7afeb", isRtl ? "ar" : "en")
                   }
                   required
                 />
@@ -204,7 +193,7 @@ export const AttendanceView: React.FC<AttendanceViewProps> = ({
 
               <div>
                 <label className="block text-slate-600 dark:text-slate-400 mb-1 font-semibold">
-                  التاريخ *
+                  {t("attendance.date")} *
                 </label>
                 <input
                   type="date"
@@ -224,17 +213,17 @@ export const AttendanceView: React.FC<AttendanceViewProps> = ({
                   onChange={handleFormStatusChange}
                   className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-slate-900 dark:text-slate-100 focus:outline-none focus:border-cyan-500 shadow-xs font-semibold"
                 >
-                  <option value="Present">حاضر (Present)</option>
-                  <option value="Late">متأخر (Late)</option>
-                  <option value="Absent">غائب (Absent)</option>
-                  <option value="On Leave">في إجازة (On Leave)</option>
-                  <option value="Remote">عن بعد (Remote)</option>
+                  <option value="Present">{t("attendance.present")}</option>
+                  <option value="Late">{t("attendance.late")}</option>
+                  <option value="Absent">{t("attendance.absent")}</option>
+                  <option value="On Leave">{t("attendance.on_leave")}</option>
+                  <option value="Remote">{t("attendance.remote")}</option>
                 </select>
               </div>
 
               <div>
                 <label className="block text-slate-600 dark:text-slate-400 mb-1 font-semibold">
-                  وقت الحضور (Check In)
+                  {t("attendance.check_in")}
                 </label>
                 <input
                   type="time"
@@ -246,7 +235,7 @@ export const AttendanceView: React.FC<AttendanceViewProps> = ({
 
               <div>
                 <label className="block text-slate-600 dark:text-slate-400 mb-1 font-semibold">
-                  وقت الانصراف (Check Out)
+                  {t("attendance.check_out")}
                 </label>
                 <input
                   type="time"
@@ -258,11 +247,11 @@ export const AttendanceView: React.FC<AttendanceViewProps> = ({
 
               <div>
                 <label className="block text-slate-600 dark:text-slate-400 mb-1 font-semibold">
-                  ملاحظات التحقق
+                  {t("attendance.notes")}
                 </label>
                 <input
                   type="text"
-                  placeholder="ملاحظات الحضور أو التبرير"
+                  placeholder={t("attendance.notes_placeholder")}
                   value={formNotes}
                   onChange={handleNotesChange}
                   className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-slate-900 dark:text-slate-100 focus:outline-none focus:border-cyan-500 shadow-xs"
@@ -285,9 +274,7 @@ export const AttendanceView: React.FC<AttendanceViewProps> = ({
               >
                 {isSubmitting
                   ? t("app.saving")
-                  : isRtl
-                    ? "تسجيل وحفظ الدوام"
-                    : "Record Attendance"}
+                  : getTranslation("ui.inline.record_attendance", isRtl ? "ar" : "en")}
               </button>
             </div>
           </form>
@@ -300,27 +287,27 @@ export const AttendanceView: React.FC<AttendanceViewProps> = ({
           <table className="w-full text-left text-xs border-collapse">
             <thead>
               <tr className="border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/70 text-slate-600 dark:text-slate-400 font-semibold tracking-wide">
-                <th className="py-3 px-4">التاريخ</th>
-                <th className="py-3 px-4">كود الموظف</th>
-                <th className="py-3 px-4">الاسم الكامل</th>
-                <th className="py-3 px-4">الحضور</th>
-                <th className="py-3 px-4">الانصراف</th>
-                <th className="py-3 px-4">ساعات العمل</th>
-                <th className="py-3 px-4">الحالة</th>
-                <th className="py-3 px-4 text-right">ملاحظات</th>
+                <th className="py-3 px-4">{t("attendance.date")}</th>
+                <th className="py-3 px-4">{t("field.id")}</th>
+                <th className="py-3 px-4">{t("field.fullName")}</th>
+                <th className="py-3 px-4">{t("attendance.check_in")}</th>
+                <th className="py-3 px-4">{t("attendance.check_out")}</th>
+                <th className="py-3 px-4">{t("attendance.hours")}</th>
+                <th className="py-3 px-4">{t("field.status")}</th>
+                <th className="py-3 px-4 text-right">{t("attendance.notes")}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60">
               {isLoading ? (
                 <tr>
                   <td colSpan={8} className="py-8 text-center text-slate-500">
-                    جاري تحميل سجل الدوام...
+                    {t("attendance.loading")}
                   </td>
                 </tr>
               ) : filtered.length === 0 ? (
                 <tr>
                   <td colSpan={8} className="py-8 text-center text-slate-500">
-                    لا توجد سجلات دوام مطابقة للتصفية.
+                    {t("attendance.no_records")}
                   </td>
                 </tr>
               ) : (

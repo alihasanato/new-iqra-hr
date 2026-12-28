@@ -1,3 +1,4 @@
+import { getTranslation } from "../../context/LanguageContext.js";
 import React from "react";
 import {
   ArrowLeft,
@@ -50,10 +51,10 @@ export const EmployeeIdCardPage: React.FC<EmployeeIdCardPageProps> = ({
           <button
             onClick={onBack}
             className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold transition-colors shadow-xs cursor-pointer"
-            title={isRtl ? "العودة للسجل" : "Back to Directory"}
+            title={getTranslation("ui.inline.back_to_directory", isRtl ? "ar" : "en")}
           >
             <ArrowIcon className="w-4 h-4 text-cyan-600 dark:text-cyan-400" />
-            <span>{isRtl ? "العودة للسجل" : "Back to Directory"}</span>
+            <span>{getTranslation("ui.inline.back_to_directory", isRtl ? "ar" : "en")}</span>
           </button>
 
           <div className="flex items-center gap-3">
@@ -68,9 +69,7 @@ export const EmployeeIdCardPage: React.FC<EmployeeIdCardPageProps> = ({
                 </span>
               </h1>
               <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                {isRtl
-                  ? "بطاقة هوية رسمية معدة للطباعة بدقة 300 DPI مع رمز QR رقمي وخلفيات وتأثيرات ألوان كاملة."
-                  : "Print-ready 300 DPI credential card with full background colors, gradients, and cryptographic QR code."}
+                {getTranslation("ui.inline.print_ready_300_dpi_credential_card_with_full_ba", isRtl ? "ar" : "en")}
               </p>
             </div>
           </div>
@@ -352,9 +351,7 @@ export const EmployeeIdCardPage: React.FC<EmployeeIdCardPageProps> = ({
         <div className="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-400">
           <ShieldCheck className="w-4 h-4 text-emerald-500" />
           <span>
-            {isRtl
-              ? "رمز التحقق الرقمي المشفر:"
-              : "Digital Cryptographic QR Token:"}
+            {getTranslation("ui.inline.digital_cryptographic_qr_token", isRtl ? "ar" : "en")}
           </span>
           <code className="text-cyan-700 dark:text-cyan-300 font-mono text-[11px] bg-slate-100 dark:bg-slate-950 px-2 py-0.5 rounded border border-slate-200 dark:border-slate-800">
             {employee.qrCodeToken}
@@ -389,9 +386,7 @@ export const EmployeeIdCardPage: React.FC<EmployeeIdCardPageProps> = ({
             <Download className="w-3.5 h-3.5" />
             <span>
               {isDownloading
-                ? isRtl
-                  ? "جاري تجهيز مستند PDF عالي الدقة..."
-                  : "Preparing High-Res PDF..."
+                ? getTranslation("ui.inline.preparing_high_res_pdf", isRtl ? "ar" : "en")
                 : t("action.download_pdf")}
             </span>
           </button>

@@ -1,3 +1,4 @@
+import { getTranslation } from "../../context/LanguageContext.js";
 import React from "react";
 import {
   X,
@@ -125,7 +126,7 @@ export const EmployeeDetailModal: React.FC<EmployeeDetailModalProps> = ({
               <ListChecks className="w-4 h-4 text-cyan-400" />
               <span>{t("duties.title")}</span>
               <span className="text-[10px] text-slate-500 font-mono font-normal">
-                ({dutiesList.length} {isRtl ? "مهام مسجلة" : "tasks"})
+                ({dutiesList.length} {getTranslation("ui.inline.tasks", isRtl ? "ar" : "en")})
               </span>
             </h3>
 
@@ -143,9 +144,7 @@ export const EmployeeDetailModal: React.FC<EmployeeDetailModalProps> = ({
               </ul>
             ) : (
               <p className="text-slate-500 italic text-[11px] py-1">
-                {isRtl
-                  ? "لم يتم إدخال مهام وظيفية تفصيلية لهذا الموظف بعد."
-                  : "No specific job duties registered for this employee yet."}
+                {getTranslation("ui.inline.no_specific_job_duties_registered_for_this_emplo", isRtl ? "ar" : "en")}
               </p>
             )}
           </div>
@@ -154,7 +153,7 @@ export const EmployeeDetailModal: React.FC<EmployeeDetailModalProps> = ({
           <div>
             <h3 className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-3 flex items-center gap-1.5 border-b border-slate-800 pb-1.5">
               <User className="w-3.5 h-3.5 text-cyan-400" />
-              1. {isRtl ? "المعلومات الشخصية والاتصال" : "Personal Information"}
+              1. {getTranslation("ui.inline.personal_information", isRtl ? "ar" : "en")}
             </h3>
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
               <div className="bg-slate-950/40 p-2.5 rounded border border-slate-800/60">
@@ -195,7 +194,7 @@ export const EmployeeDetailModal: React.FC<EmployeeDetailModalProps> = ({
                   {t("field.gender")}
                 </span>
                 <span className="font-medium text-slate-200">
-                  {t(`status.${employee.gender}`, employee.gender)}
+                  {t(`status.${employee.gender}`)}
                 </span>
               </div>
               <div className="bg-slate-950/40 p-2.5 rounded border border-slate-800/60">
@@ -203,10 +202,7 @@ export const EmployeeDetailModal: React.FC<EmployeeDetailModalProps> = ({
                   {t("field.maritalStatus")}
                 </span>
                 <span className="font-medium text-slate-200">
-                  {t(
-                    `status.${employee.maritalStatus}`,
-                    employee.maritalStatus,
-                  )}
+                  {t(`status.${employee.maritalStatus}`)}
                 </span>
               </div>
               <div className="bg-slate-950/40 p-2.5 rounded border border-slate-800/60">
@@ -250,7 +246,7 @@ export const EmployeeDetailModal: React.FC<EmployeeDetailModalProps> = ({
             <h3 className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-3 flex items-center gap-1.5 border-b border-slate-800 pb-1.5">
               <Briefcase className="w-3.5 h-3.5 text-cyan-400" />
               2.{" "}
-              {isRtl ? "بيانات الوظيفة وموقع العمل" : "Employment & Assignment"}
+              {getTranslation("ui.inline.employment_assignment", isRtl ? "ar" : "en")}
             </h3>
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
               <div className="bg-slate-950/40 p-2.5 rounded border border-slate-800/60">
@@ -298,10 +294,7 @@ export const EmployeeDetailModal: React.FC<EmployeeDetailModalProps> = ({
                   {t("field.employmentType")}
                 </span>
                 <span className="font-semibold text-cyan-400">
-                  {t(
-                    `status.${employee.employmentType}`,
-                    employee.employmentType,
-                  )}
+                  {t(`status.${employee.employmentType}`)}
                 </span>
               </div>
               <div className="bg-slate-950/40 p-2.5 rounded border border-slate-800/60">
@@ -318,7 +311,7 @@ export const EmployeeDetailModal: React.FC<EmployeeDetailModalProps> = ({
                 </span>
                 <span className="font-mono text-slate-200">
                   {employee.weeklyWorkingDays}{" "}
-                  {isRtl ? "أيام/أسبوع" : "days/wk"}
+                  {getTranslation("ui.inline.days_wk", isRtl ? "ar" : "en")}
                 </span>
               </div>
               <div className="bg-slate-950/40 p-2.5 rounded border border-slate-800/60">
@@ -326,7 +319,7 @@ export const EmployeeDetailModal: React.FC<EmployeeDetailModalProps> = ({
                   {t("field.weeklyWorkingHours")}
                 </span>
                 <span className="font-mono text-slate-200">
-                  {employee.weeklyWorkingHours} {isRtl ? "ساعة" : "hrs"} (
+                  {employee.weeklyWorkingHours} {getTranslation("ui.inline.hrs", isRtl ? "ar" : "en")} (
                   {employee.workingHours})
                 </span>
               </div>
@@ -337,7 +330,7 @@ export const EmployeeDetailModal: React.FC<EmployeeDetailModalProps> = ({
           <div>
             <h3 className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-3 flex items-center gap-1.5 border-b border-slate-800 pb-1.5">
               <Award className="w-3.5 h-3.5 text-cyan-400" />
-              3. {isRtl ? "المؤهلات العلمية والمهارات" : "Academic Credentials"}
+              3. {getTranslation("ui.inline.academic_credentials", isRtl ? "ar" : "en")}
             </h3>
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
               <div className="bg-slate-950/40 p-2.5 rounded border border-slate-800/60">
@@ -421,9 +414,7 @@ export const EmployeeDetailModal: React.FC<EmployeeDetailModalProps> = ({
             <h3 className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-3 flex items-center gap-1.5 border-b border-slate-800 pb-1.5">
               <ShieldCheck className="w-3.5 h-3.5 text-cyan-400" />
               4.{" "}
-              {isRtl
-                ? "المسيرات والراتب والأمان المشفر"
-                : "Compensation & Security"}
+              {getTranslation("ui.inline.compensation_security", isRtl ? "ar" : "en")}
             </h3>
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
               <div className="bg-slate-950/40 p-2.5 rounded border border-slate-800/60">
@@ -437,7 +428,7 @@ export const EmployeeDetailModal: React.FC<EmployeeDetailModalProps> = ({
               </div>
               <div className="bg-slate-950/40 p-2.5 rounded border border-slate-800/60">
                 <span className="text-slate-500 block text-[11px]">
-                  رمز التحقق المشفر (QR Token)
+                  {t("employee.qr_token")}
                 </span>
                 <span className="font-mono text-cyan-400 truncate block text-[11px]">
                   {employee.qrCodeToken}

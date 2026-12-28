@@ -1,14 +1,19 @@
 import { useEffect, useMemo, useState } from "react";
 import type { ChangeEvent, MouseEvent } from "react";
-import { Employee, SalaryRecord } from "../../types/index.js";
+import type {
+  Employee,
+  OrganizationNode,
+  SalaryRecord,
+} from "../../types/index.js";
 import { useAuth } from "../../context/AuthContext.js";
 import { useLanguage } from "../../context/LanguageContext.js";
 import { usePersistentState } from "../../shared/hooks/usePersistentState.js";
 import { useAppDataRefresh } from "../../shared/hooks/useAppDataRefresh.js";
 import { createXlsxBlob } from "../../utils/xlsx.js";
+import { flattenOrganizationNodes } from "../../utils/organizationTree.js";
 
 type ReportKind = "new" | "departed" | "payroll" | "general";
-type GeneralScope = "all" | "employee" | "department" | "city";
+type GeneralScope = "all" | "employee" | "organization";
 
 interface ReportRow {
   id: string;
@@ -34,7 +39,7 @@ interface GeneralReportRow {
   employeeId: string;
   employeeName: string;
   department: string;
-  city: string;
+  organizationUnit: string;
   jobTitle: string;
   status: string;
   scheduledDays: number;
@@ -97,6 +102,9 @@ export const useReportsPage = () => {
   const [payrollRows, setPayrollRows] = useState<SalaryRecord[]>([]);
   const [generalRows, setGeneralRows] = useState<GeneralReportRow[]>([]);
   const [employees, setEmployees] = useState<Employee[]>([]);
+  const [organizationNodes, setOrganizationNodes] = useState<
+    OrganizationNode[]
+  >([]);
   const [generalScope, setGeneralScope] =
     useState<GeneralScope>("all");
   const [generalSelections, setGeneralSelections] = useState<string[]>([]);
@@ -116,6 +124,14 @@ export const useReportsPage = () => {
       })
       .catch((loadError) =>
         console.error("Could not load report filters:", loadError),
+      );
+    authFetch("/api/organization")
+      .then((response) => response.json())
+      .then((data) => {
+        if (Array.isArray(data.nodes)) setOrganizationNodes(data.nodes);
+      })
+      .catch((loadError) =>
+        console.error("Could not load organization filters:", loadError),
       );
   }, [authFetch]);
 
@@ -141,7 +157,7 @@ export const useReportsPage = () => {
       value: rows.filter((row) => row.gender === "Female").length,
     },
     {
-      label: t("employee.other_gender", "Other"),
+      label: t("employee.other_gender"),
       value: rows.filter((row) => row.gender === "Other").length,
     },
     {
@@ -222,10 +238,7 @@ export const useReportsPage = () => {
         record.currency,
       ),
       formattedNetSalary: formatAmount(record.netSalary, record.currency),
-      paymentStatusLabel: t(
-        `reports.status_${paymentStatus.toLowerCase()}`,
-        paymentStatus,
-      ),
+      paymentStatusLabel: t(`reports.status_${paymentStatus.toLowerCase()}`),
     };
   });
 
@@ -238,13 +251,7 @@ export const useReportsPage = () => {
   const canExport = !isLoading && reportRowCount > 0;
 
   const reportFilename = (kind: ReportKind, extension: "xlsx" | "pdf") => {
-    const labels = {
-      new: ["تقرير_الموظفين_الجدد", "iqra_new_employees"],
-      departed: ["تقرير_الموظفين_المغادرين", "iqra_departed_employees"],
-      payroll: ["تقرير_الرواتب_والتكاليف", "iqra_payroll_costs"],
-      general: ["تقرير_العمالة_والحضور", "iqra_general_attendance"],
-    };
-    const label = labels[kind][isRtl ? 0 : 1];
+    const label = t(`reports.filename_${kind}`).replaceAll(" ", "_");
     return `${label}_${loadedRange?.from}_${loadedRange?.to}.${extension}`;
   };
 
@@ -285,12 +292,10 @@ export const useReportsPage = () => {
         if (generalScope === "employee" && generalSelections.length) {
           params.set("employeeIds", generalSelections.join(","));
         } else if (
-          generalScope === "department" &&
+          generalScope === "organization" &&
           generalSelections.length
         ) {
-          params.set("departments", generalSelections.join(","));
-        } else if (generalScope === "city" && generalSelections.length) {
-          params.set("cities", generalSelections.join(","));
+          params.set("organizationNodeIds", generalSelections.join(","));
         }
         const response = await authFetch(
           `/api/employees/reports/general?${params}`,
@@ -349,6 +354,14 @@ export const useReportsPage = () => {
       .catch((loadError) =>
         console.error("Could not refresh report filters:", loadError),
       );
+    authFetch("/api/organization")
+      .then((response) => response.json())
+      .then((data) => {
+        if (Array.isArray(data.nodes)) setOrganizationNodes(data.nodes);
+      })
+      .catch((loadError) =>
+        console.error("Could not refresh organization filters:", loadError),
+      );
     if (activeReport) void loadReport(activeReport);
   });
 
@@ -361,8 +374,8 @@ export const useReportsPage = () => {
         [
           t("field.id"),
           t("field.fullName"),
-          t("field.department", "Department"),
-          t("field.city", "City"),
+          t("field.department"),
+          t("employee.organization_unit"),
           t("field.jobTitle"),
           t("reports.scheduled_days"),
           t("reports.present_days"),
@@ -378,7 +391,7 @@ export const useReportsPage = () => {
           row.employeeId,
           row.employeeName,
           row.department,
-          row.city,
+          row.organizationUnit,
           row.jobTitle,
           String(row.scheduledDays),
           String(row.presentDays),
@@ -476,15 +489,9 @@ export const useReportsPage = () => {
   const exportXlsx = () => {
     if (!activeReport || !loadedRange || reportRowCount === 0) return;
     setExportError("");
-    const sheetNames = {
-      new: ["موظفون جدد", "New employees"],
-      departed: ["موظفون مغادرون", "Departed employees"],
-      payroll: ["تكاليف الرواتب", "Payroll costs"],
-      general: ["الحضور والعمل", "General attendance"],
-    };
     try {
       const blob = createXlsxBlob(
-        sheetNames[activeReport][isRtl ? 0 : 1],
+        t(`reports.sheet_${activeReport}`),
         getExportRows(),
       );
       const url = URL.createObjectURL(blob);
@@ -561,12 +568,7 @@ export const useReportsPage = () => {
 
   const handleGeneralScopeChange = (event: ChangeEvent<HTMLSelectElement>) => {
     const scope = event.currentTarget.value;
-    if (
-      scope === "all" ||
-      scope === "employee" ||
-      scope === "department" ||
-      scope === "city"
-    ) {
+    if (scope === "all" || scope === "employee" || scope === "organization") {
       setGeneralScope(scope);
       setGeneralSelections([]);
     }
@@ -575,20 +577,9 @@ export const useReportsPage = () => {
   const handleGeneralSelectionsChange = (values: string[]) =>
     setGeneralSelections(values);
 
-  const departmentOptions = Array.from(
-    new Set(
-      employees
-        .map((employee) => employee.section)
-        .filter((department): department is string => Boolean(department)),
-    ),
-  ).sort((a, b) => a.localeCompare(b));
-  const cityOptions = Array.from(
-    new Set(
-      employees
-        .map((employee) => employee.city)
-        .filter((city): city is string => Boolean(city)),
-    ),
-  ).sort((a, b) => a.localeCompare(b));
+  const organizationOptions = flattenOrganizationNodes(organizationNodes).map(
+    (option) => ({ value: option.id, label: option.label }),
+  );
 
   return {
     reportTitle,
@@ -599,8 +590,7 @@ export const useReportsPage = () => {
     employees,
     generalScope,
     generalSelections,
-    departmentOptions,
-    cityOptions,
+    organizationOptions,
     handleGeneralScopeChange,
     handleGeneralSelectionsChange,
     reportRowCount,

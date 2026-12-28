@@ -42,8 +42,8 @@ function escapeFilename(value: string): string {
   return value.replace(/[<>:"/\\|?*\u0000-\u001f]/g, "_").trim() || "employee";
 }
 
-function templateValues(form: ClearanceForm) {
-  const answer = (value: boolean) => (value ? "نعم" : "لا");
+function templateValues(form: ClearanceForm, t: (key: string) => string) {
+  const answer = (value: boolean) => t(value ? "common.yes" : "common.no");
   const employeeApproval = form.approvals.employee;
   const representativeApproval = form.approvals.representative;
   const affairsApproval = form.approvals.administrativeAffairs;
@@ -83,7 +83,7 @@ function templateValues(form: ClearanceForm) {
       representativeApproval.approvedAt,
       representativeApproval.userName,
     ),
-    emp_signature: `Approved on behalf by ${formatApproval(
+    emp_signature: `${t("clearance.approved_on_behalf")} ${formatApproval(
       employeeApproval.approvedAt,
       employeeApproval.userName,
     )}`,
@@ -193,7 +193,7 @@ export function useClearances(focusId?: string) {
         linebreaks: true,
         paragraphLoop: true,
       });
-      doc.render(templateValues(form));
+      doc.render(templateValues(form, t));
       const blob = doc.getZip().generate({
         type: "blob",
         mimeType:

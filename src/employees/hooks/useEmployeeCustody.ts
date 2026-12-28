@@ -144,10 +144,7 @@ export function useEmployeeCustody(
     const finalBrand = isAddingNewBrand ? newBrandInput.trim() : brand;
     if (!name || !serialNumber || !finalCategory || !finalBrand) {
       setErrorMessage(
-        t(
-          "field.required_error",
-          "Please fill in required fields: Name, Serial Number, Category, and Brand.",
-        ),
+        t("field.required_error"),
       );
       return;
     }
@@ -181,12 +178,12 @@ export function useEmployeeCustody(
       });
       const data = await response.json();
       if (!response.ok) {
-        setErrorMessage(data.error || "Failed to save asset");
+        setErrorMessage(data.error || t("asset.save_error"));
       } else {
         setSuccessMessage(
           editingAsset
-            ? "تم تحديث بيانات العهدة بنجاح."
-            : "تم تسجيل العهدة وتسليمها للموظف بنجاح.",
+            ? t("asset.updated_success")
+            : t("asset.registered_success"),
         );
         resetForm();
         void fetchEmployeeAssets();
@@ -197,7 +194,7 @@ export function useEmployeeCustody(
       setErrorMessage(
         error instanceof Error
           ? error.message
-          : "Error occurred while saving custody asset",
+          : t("asset.save_error"),
       );
     } finally {
       setIsSubmitting(false);

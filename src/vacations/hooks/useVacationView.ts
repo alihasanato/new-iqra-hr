@@ -1,3 +1,4 @@
+import { getTranslation } from "../../context/LanguageContext.js";
 import { useEffect, useMemo, useState } from "react";
 import type { ChangeEvent, MouseEvent } from "react";
 import { Employee, VacationRequest } from "../../types/index.js";
@@ -183,9 +184,7 @@ export const useVacationView = (props: VacationViewProps) => {
     const value = Number(limitInputs[id] ?? defaultLimit);
     if (!Number.isInteger(value) || value < 0 || value > 365) {
       setError(
-        isRtl
-          ? "يجب أن يكون الحد السنوي بين 0 و365 يوماً."
-          : "Annual limit must be a whole number from 0 to 365.",
+        getTranslation("ui.inline.annual_limit_must_be_a_whole_number_from_0_to_36", isRtl ? "ar" : "en"),
       );
       return;
     }

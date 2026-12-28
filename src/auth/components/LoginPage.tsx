@@ -1,3 +1,4 @@
+import { getTranslation } from "../../context/LanguageContext.js";
 import React from "react";
 import { Eye, EyeOff, Globe, LogIn, Moon, Sun, X } from "lucide-react";
 import { IqraLogo } from "../../shared/components/IqraLogo.js";
@@ -37,7 +38,7 @@ export const LoginPage: React.FC = () => {
             className="app-no-drag flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-600 hover:border-cyan-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"
           >
             <Globe className="h-3.5 w-3.5 text-cyan-500" />
-            {isArabic ? "English" : "العربية"}
+            {getTranslation("ui.inline.english", isArabic ? "en" : "ar")}
           </button>
           <button
             type="button"
@@ -56,7 +57,7 @@ export const LoginPage: React.FC = () => {
           <button
             type="button"
             onClick={handleCloseClick}
-            aria-label={isArabic ? "إغلاق التطبيق" : "Close application"}
+            aria-label={getTranslation("ui.inline.close_application", isArabic ? "ar" : "en")}
             className="app-no-drag rounded-lg border border-rose-200 bg-rose-50 p-2 text-rose-600 hover:bg-rose-100 dark:border-rose-900 dark:bg-rose-950/40 dark:text-rose-300"
           >
             <X className="h-3.5 w-3.5" />
@@ -71,12 +72,10 @@ export const LoginPage: React.FC = () => {
               <IqraLogo size="xl" />
             </div>
             <h1 className="mt-4 text-xl font-bold">
-              {isArabic ? "تسجيل الدخول" : "Sign in"}
+              {getTranslation("ui.inline.sign_in", isArabic ? "ar" : "en")}
             </h1>
             <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">
-              {isArabic
-                ? "أدخل بيانات حسابك للوصول إلى النظام."
-                : "Enter your account credentials to access the portal."}
+              {getTranslation("ui.inline.enter_your_account_credentials_to_access_the_por", isArabic ? "ar" : "en")}
             </p>
           </div>
 
@@ -90,7 +89,7 @@ export const LoginPage: React.FC = () => {
                 htmlFor="login-username"
                 className="mb-2 block text-sm font-semibold"
               >
-                {isArabic ? "اسم المستخدم" : "Username"}
+                {getTranslation("ui.inline.username", isArabic ? "ar" : "en")}
               </label>
               <input
                 id="login-username"
@@ -112,7 +111,7 @@ export const LoginPage: React.FC = () => {
                 htmlFor="login-password"
                 className="mb-2 block text-sm font-semibold"
               >
-                {isArabic ? "كلمة المرور" : "Password"}
+                {getTranslation("ui.inline.password", isArabic ? "ar" : "en")}
               </label>
               <div className="relative">
                 <input
@@ -148,7 +147,7 @@ export const LoginPage: React.FC = () => {
                 onChange={(event) => setRememberMe(event.currentTarget.checked)}
                 className="app-no-drag h-4 w-4 rounded border-slate-300 accent-cyan-500"
               />
-              {isArabic ? "تذكرني" : "Remember me"}
+              {getTranslation("ui.inline.remember_me", isArabic ? "ar" : "en")}
             </label>
 
             {error && (
@@ -167,12 +166,8 @@ export const LoginPage: React.FC = () => {
             >
               <LogIn className="h-4 w-4" />
               {isSubmitting
-                ? isArabic
-                  ? "جارٍ التحقق..."
-                  : "Signing in..."
-                : isArabic
-                  ? "تسجيل الدخول"
-                  : "Sign in"}
+                ? getTranslation("ui.inline.signing_in", isArabic ? "ar" : "en")
+                : getTranslation("ui.inline.sign_in", isArabic ? "ar" : "en")}
             </button>
           </form>
         </section>

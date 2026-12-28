@@ -1,3 +1,4 @@
+import { getTranslation } from "../../context/LanguageContext.js";
 import { useEffect, useState } from "react";
 import type { ChangeEvent, MouseEvent } from "react";
 import { AdvanceRecord, Employee } from "../../types/index.js";
@@ -72,9 +73,7 @@ export const useAdvancePaymentsModal = (props: AdvancePaymentsModalProps) => {
     const numericAmount = Number(amount);
     if (!employeeId || !Number.isFinite(numericAmount) || numericAmount <= 0) {
       setError(
-        isRtl
-          ? "اختر الموظف وأدخل مبلغاً أكبر من الصفر."
-          : "Select an employee and enter an amount greater than zero.",
+        getTranslation("ui.inline.select_an_employee_and_enter_an_amount_greater_t", isRtl ? "ar" : "en"),
       );
       return;
     }

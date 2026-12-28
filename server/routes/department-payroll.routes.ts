@@ -5,6 +5,10 @@ import {
   requirePermission,
   type AuthenticatedRequest,
 } from "../middleware/auth.js";
+import {
+  flattenOrganizationNodes,
+  getDescendantOrganizationNodeIds,
+} from "../../src/utils/organizationTree.js";
 
 const router = Router();
 
@@ -29,14 +33,18 @@ function isDepartmentManager(req: AuthenticatedRequest): boolean {
 }
 
 function departmentEmployees(department: string) {
-  const normalizedDepartment = normalizeDepartment(department);
+  const nodes = db.getOrganizationNodes();
+  const nodeExists = flattenOrganizationNodes(nodes).some(
+    (option) => option.id === department,
+  );
+  if (!nodeExists) return [];
+  const assignedNodeIds = getDescendantOrganizationNodeIds(nodes, [department]);
   return db
     .getEmployees({ decryptSensitive: true })
     .filter(
       (employee) =>
-        (normalizeDepartment(employee.section) === normalizedDepartment ||
-          normalizeDepartment(employee.officeProject) ===
-            normalizedDepartment) &&
+        employee.organizationNodeId !== undefined &&
+        assignedNodeIds.has(employee.organizationNodeId) &&
         employee.status !== "Terminated",
     );
 }
@@ -138,6 +146,14 @@ router.post(
       return;
     }
     const cleanDepartment = department.trim();
+    if (
+      !flattenOrganizationNodes(db.getOrganizationNodes()).some(
+        (option) => option.id === cleanDepartment,
+      )
+    ) {
+      res.status(400).json({ error: "Select a valid organization level." });
+      return;
+    }
     if (!canAccessSubmission(req, cleanDepartment)) {
       res.status(403).json({
         error: "You can only prepare payroll for your assigned department.",

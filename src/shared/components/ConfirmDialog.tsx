@@ -68,7 +68,7 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
             onClick={onCancel}
             className="px-4 py-2 text-xs font-semibold rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 transition-colors"
           >
-            {cancelLabel || t("action.cancel", "Cancel")}
+            {cancelLabel || t("action.cancel")}
           </button>
           {showConfirm && (
             <button
@@ -76,7 +76,7 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
               onClick={onConfirm}
               className={`px-4 py-2 text-xs font-bold rounded-lg shadow-md transition-all ${confirmButtonColor}`}
             >
-              {confirmLabel || t("action.confirm_delete", "Confirm")}
+              {confirmLabel || t("action.confirm_delete")}
             </button>
           )}
         </div>

@@ -1,9 +1,9 @@
+import { getTranslation } from "../../context/LanguageContext.js";
 import { useEffect, useRef, useState } from "react";
 import type {
   Employee,
-  OrganizationCountry,
   OrganizationManager,
-  OrganizationProject,
+  OrganizationNode,
 } from "../../types/index.js";
 import { useAuth } from "../../context/AuthContext.js";
 import { useLanguage } from "../../context/LanguageContext.js";
@@ -24,11 +24,8 @@ export function useDashboard() {
   );
   const mainContentRef = useRef<HTMLElement>(null);
   const [employees, setEmployees] = useState<Employee[]>([]);
-  const [organizationCountries, setOrganizationCountries] = useState<
-    OrganizationCountry[]
-  >([]);
-  const [organizationProjects, setOrganizationProjects] = useState<
-    OrganizationProject[]
+  const [organizationNodes, setOrganizationNodes] = useState<
+    OrganizationNode[]
   >([]);
   const [organizationManagers, setOrganizationManagers] = useState<
     OrganizationManager[]
@@ -79,9 +76,7 @@ export function useDashboard() {
       showToast(
         error instanceof Error
           ? error.message
-          : isRtl
-            ? "تعذر الاتصال بقاعدة البيانات عبر الإنترنت."
-            : "Could not connect to the online database.",
+          : getTranslation("ui.inline.could_not_connect_to_the_online_database", isRtl ? "ar" : "en"),
         "error",
       );
     } finally {
@@ -94,8 +89,7 @@ export function useDashboard() {
       const response = await authFetch("/api/organization");
       if (!response.ok) return;
       const data = await response.json();
-      setOrganizationCountries(data.countries ?? []);
-      setOrganizationProjects(data.projects ?? []);
+      setOrganizationNodes(data.nodes ?? []);
       setOrganizationManagers(data.managers ?? []);
     } catch (error) {
       console.error("Failed to load organization structure:", error);
@@ -115,7 +109,7 @@ export function useDashboard() {
   const handleSaveEmployee = async (
     formData: Partial<Employee>,
     andOpenAssets = false,
-    managedProjectAssignments?: string[],
+    managedOrganizationNodes?: string[],
   ): Promise<boolean> => {
     try {
       const isEdit = Boolean(editingEmployee);
@@ -128,8 +122,8 @@ export function useDashboard() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           ...formData,
-          ...(managedProjectAssignments
-            ? { managedProjectAssignments }
+          ...(managedOrganizationNodes
+            ? { managedOrganizationNodes }
             : {}),
         }),
       });
@@ -138,12 +132,8 @@ export function useDashboard() {
         const data = await response.json();
         showToast(
           isEdit
-            ? isRtl
-              ? "تم تحديث بيانات الموظف بنجاح."
-              : "Employee record updated successfully."
-            : isRtl
-              ? "تم تسجيل وتشفير الموظف الجديد بنجاح."
-              : "New employee created & encrypted.",
+            ? getTranslation("ui.inline.employee_record_updated_successfully", isRtl ? "ar" : "en")
+            : getTranslation("ui.inline.new_employee_created_encrypted", isRtl ? "ar" : "en"),
           "success",
         );
         dispatchAppDataRefresh();
@@ -168,20 +158,19 @@ export function useDashboard() {
       );
       if (response.ok) {
         showToast(
-          isRtl
-            ? `تم حذف سجل الموظف ${employeeToDelete.id}.`
-            : `Employee ${employeeToDelete.id} deleted.`,
+          getTranslation("ui.inline.employee_deleted", isRtl ? "ar" : "en")
+            .replace("{id}", employeeToDelete.id),
           "info",
         );
         void fetchEmployees();
       } else {
         showToast(
-          isRtl ? "فشل حذف الموظف." : "Failed to delete employee.",
+          getTranslation("ui.inline.failed_to_delete_employee", isRtl ? "ar" : "en"),
           "error",
         );
       }
     } catch {
-      showToast("Network error.", "error");
+      showToast(t("action.network_error"), "error");
     } finally {
       setEmployeeToDelete(null);
     }
@@ -204,18 +193,14 @@ export function useDashboard() {
       link.remove();
       window.setTimeout(() => URL.revokeObjectURL(url), 1000);
       showToast(
-        isRtl
-          ? "تم تصدير السجلات بنجاح."
-          : "Employee records exported successfully.",
+        getTranslation("ui.inline.employee_records_exported_successfully", isRtl ? "ar" : "en"),
       );
     } catch (error) {
       console.error("Failed to export employees:", error);
       showToast(
         error instanceof Error
           ? error.message
-          : isRtl
-            ? "فشل تصدير السجلات."
-            : "Failed to export employee records.",
+          : getTranslation("ui.inline.failed_to_export_employee_records", isRtl ? "ar" : "en"),
         "error",
       );
     }
@@ -316,8 +301,7 @@ export function useDashboard() {
     computedActiveTab,
     mainContentRef,
     employees,
-    organizationCountries,
-    organizationProjects,
+    organizationNodes,
     organizationManagers,
     isLoading,
     detailEmployee,

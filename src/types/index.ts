@@ -18,38 +18,18 @@ export interface User {
   createdAt?: string;
 }
 
-export interface OrganizationOffice {
+export type OrganizationNodeLevel =
+  | "portfolio"
+  | "program"
+  | "project"
+  | "area";
+
+export interface OrganizationNode {
   id: string;
   name: string;
-}
-export interface OrganizationCity {
-  id: string;
-  name: string;
-  offices: OrganizationOffice[];
-}
-export interface OrganizationCountry {
-  id: string;
-  name: string;
-  cities: OrganizationCity[];
-}
-export interface ProjectCityAssignment {
-  cityId: string;
-  managerId: string;
-}
-export interface OrganizationSubProject {
-  id: string;
-  name: string;
-  managerId: string;
-  children?: OrganizationSubProject[];
-}
-export interface OrganizationProject {
-  id: string;
-  name: string;
-  mainManagerId: string;
-  cityAssignments: ProjectCityAssignment[];
-  subProjects?: OrganizationSubProject[];
-  createdAt: string;
-  updatedAt: string;
+  level: OrganizationNodeLevel;
+  managerId?: string;
+  children?: OrganizationNode[];
 }
 export interface OrganizationManager {
   id: string;
@@ -60,13 +40,7 @@ export interface OrganizationManager {
 
 export interface Employee {
   id: string; // e.g. IQRA-EMP-1001
-  countryId?: string;
-  country?: string;
-  cityId?: string;
-  city?: string;
-  officeId?: string;
-  projectId?: string;
-  subProjectId?: string;
+  organizationNodeId?: string;
   isManager?: boolean;
   fullName: string;
   personalEmail: string; // Masked if not authorized

@@ -1,3 +1,4 @@
+import { getTranslation } from "../../context/LanguageContext.js";
 import React from "react";
 import {
   ShieldCheck,
@@ -49,14 +50,10 @@ export const AuditLogView: React.FC = () => {
           </div>
           <div>
             <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
-              {isRtl
-                ? "سجل الرقابة غير القابل للتلاعب"
-                : "Tamper-Evident Audit Ledger"}
+              {getTranslation("ui.inline.tamper_evident_audit_ledger", isRtl ? "ar" : "en")}
             </h3>
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-              {isRtl
-                ? "توثيق غير قابل للتعديل لجميع العمليات (إضافة، تعديل، حذف، عهد) مع توقيع رقمي مستقل لكل حركة."
-                : "Cryptographically chained audit trail verifying mutations against system master secrets."}
+              {getTranslation("ui.inline.cryptographically_chained_audit_trail_verifying_", isRtl ? "ar" : "en")}
             </p>
           </div>
         </div>
@@ -72,9 +69,7 @@ export const AuditLogView: React.FC = () => {
             />
             <span>
               {isVerifyingIntegrity
-                ? isRtl
-                  ? "جاري الفحص..."
-                  : "Auditing..."
+                ? getTranslation("ui.inline.auditing", isRtl ? "ar" : "en")
                 : t("audit.verify_integrity")}
             </span>
           </button>
@@ -102,13 +97,9 @@ export const AuditLogView: React.FC = () => {
             <div className="flex items-center gap-2 font-bold text-xs">
               <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
               <span>
-                {isRtl
-                  ? "تقرير فحص السلامة المشفرة:"
-                  : "Ledger Integrity Report:"}{" "}
+                {getTranslation("ui.inline.ledger_integrity_report", isRtl ? "ar" : "en")}{" "}
                 {integrityReport.verifiedCount}{" "}
-                {isRtl
-                  ? "حركات تم فحصها والتأكد من مطابقة توقيعها الرقمي بالكامل بنجاح."
-                  : "audited mutations checked with valid HMAC signatures."}
+                {getTranslation("ui.inline.audited_mutations_checked_with_valid_hmac_signat", isRtl ? "ar" : "en")}
               </span>
             </div>
             <button
@@ -129,9 +120,7 @@ export const AuditLogView: React.FC = () => {
               <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
                 <FileCode className="w-4 h-4 text-cyan-600 dark:text-cyan-400" />
                 <span>
-                  {isRtl
-                    ? "تفاصيل الفروقات والتغييرات الجنائية"
-                    : "Audit Mutation Diff"}
+                  {getTranslation("ui.inline.audit_mutation_diff", isRtl ? "ar" : "en")}
                 </span>
                 <span className="font-mono text-cyan-700 dark:text-cyan-400 text-xs">
                   [{activeDiffLog.id}]
@@ -154,7 +143,7 @@ export const AuditLogView: React.FC = () => {
               {/* Before State */}
               <div className="bg-slate-50 dark:bg-slate-950 p-3.5 rounded-xl border border-slate-200 dark:border-slate-800">
                 <span className="text-slate-600 dark:text-slate-400 block mb-1.5 font-sans font-bold">
-                  {isRtl ? "حالة السجل قبل التعديل" : "State Before Mutation"}
+                  {getTranslation("ui.inline.state_before_mutation", isRtl ? "ar" : "en")}
                 </span>
                 <pre className="text-[11px] text-rose-700 dark:text-rose-300 overflow-x-auto max-h-48 whitespace-pre-wrap leading-relaxed">
                   {activeDiffLog.changes?.before
@@ -166,7 +155,7 @@ export const AuditLogView: React.FC = () => {
               {/* After State */}
               <div className="bg-slate-50 dark:bg-slate-950 p-3.5 rounded-xl border border-slate-200 dark:border-slate-800">
                 <span className="text-slate-600 dark:text-slate-400 block mb-1.5 font-sans font-bold">
-                  {isRtl ? "حالة السجل بعد التعديل" : "State After Mutation"}
+                  {getTranslation("ui.inline.state_after_mutation", isRtl ? "ar" : "en")}
                 </span>
                 <pre className="text-[11px] text-emerald-700 dark:text-emerald-300 overflow-x-auto max-h-48 whitespace-pre-wrap leading-relaxed">
                   {activeDiffLog.changes?.after
@@ -178,7 +167,7 @@ export const AuditLogView: React.FC = () => {
 
             <div className="p-3 bg-slate-50 dark:bg-slate-950/80 rounded-xl border border-slate-200 dark:border-slate-800 text-[11px] text-slate-500 dark:text-slate-400 flex items-center justify-between">
               <span>
-                {isRtl ? "التوقيع الرقمي للبصمة:" : "Cryptographic Signature:"}
+                {getTranslation("ui.inline.cryptographic_signature", isRtl ? "ar" : "en")}
               </span>
               <span className="text-cyan-700 dark:text-cyan-400 font-mono truncate max-w-sm font-semibold">
                 {activeDiffLog.integrityHash}
@@ -197,10 +186,7 @@ export const AuditLogView: React.FC = () => {
             />
             <input
               type="text"
-              placeholder={t(
-                "action.search",
-                "Search by actor, entity ID, action, details...",
-              )}
+              placeholder={t("action.search")}
               value={searchTerm}
               onChange={handleSearchChange}
               className={`w-full ${isRtl ? "pr-9 pl-4" : "pl-9 pr-4"} py-1.5 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-lg text-xs text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:border-cyan-500 shadow-xs`}
@@ -212,7 +198,7 @@ export const AuditLogView: React.FC = () => {
             onChange={handleActionFilterChange}
             className="bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-lg px-2.5 py-1.5 text-xs text-slate-700 dark:text-slate-300 focus:outline-none focus:border-cyan-500 shadow-xs"
           >
-            <option value="ALL">جميع العمليات</option>
+            <option value="ALL">{t("audit.all_actions")}</option>
             <option value="EMPLOYEE_CREATE">EMPLOYEE_CREATE</option>
             <option value="EMPLOYEE_UPDATE">EMPLOYEE_UPDATE</option>
             <option value="EMPLOYEE_DELETE">EMPLOYEE_DELETE</option>
@@ -227,11 +213,11 @@ export const AuditLogView: React.FC = () => {
             onChange={handleEntityFilterChange}
             className="bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-lg px-2.5 py-1.5 text-xs text-slate-700 dark:text-slate-300 focus:outline-none focus:border-cyan-500 shadow-xs"
           >
-            <option value="ALL">جميع الكيانات</option>
-            <option value="employee">Employee Records</option>
-            <option value="custody_asset">Custody Assets</option>
-            <option value="salary">Salary Records</option>
-            <option value="attendance">Attendance Records</option>
+            <option value="ALL">{t("audit.all_entities")}</option>
+            <option value="employee">{t("audit.employee_records")}</option>
+            <option value="custody_asset">{t("audit.custody_assets")}</option>
+            <option value="salary">{t("audit.salary_records")}</option>
+            <option value="attendance">{t("audit.attendance_records")}</option>
           </select>
         </div>
       </div>
@@ -257,7 +243,7 @@ export const AuditLogView: React.FC = () => {
                     colSpan={6}
                     className="py-8 text-center text-slate-500 font-sans"
                   >
-                    جاري تحميل سجل الرقابة...
+                    {t("audit.loading")}
                   </td>
                 </tr>
               ) : filteredLogs.length === 0 ? (
@@ -266,7 +252,7 @@ export const AuditLogView: React.FC = () => {
                     colSpan={6}
                     className="py-8 text-center text-slate-500 font-sans"
                   >
-                    لا توجد حركات مسجلة مطابقة.
+                    {t("audit.no_matching_logs")}
                   </td>
                 </tr>
               ) : (
@@ -313,7 +299,7 @@ export const AuditLogView: React.FC = () => {
                         className="px-2.5 py-1 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 rounded-lg text-[10px] font-semibold transition-colors inline-flex items-center gap-1 shadow-xs"
                       >
                         <Eye className="w-3 h-3 text-cyan-600 dark:text-cyan-400" />
-                        <span>عرض الاختلافات</span>
+                        <span>{t("audit.view_differences")}</span>
                       </button>
                     </td>
                   </tr>

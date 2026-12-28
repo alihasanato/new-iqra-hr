@@ -1,3 +1,4 @@
+import { getTranslation } from "../../context/LanguageContext.js";
 import React from "react";
 import {
   ArrowLeft,
@@ -11,18 +12,13 @@ import {
   Briefcase,
   Award,
 } from "lucide-react";
-import { Employee } from "../../types/index.js";
+import type { Employee, OrganizationNode } from "../../types/index.js";
 import { useAuth } from "../../context/AuthContext.js";
 import { useLanguage } from "../../context/LanguageContext.js";
 import { EmployeeFileInput } from "./EmployeeFileInput.js";
 import { SearchableMultiSelect } from "../../shared/components/SearchableSelect.js";
-import type {
-  OrganizationCountry,
-  OrganizationProject,
-  OrganizationSubProject,
-} from "../../types/index.js";
 import { useEmployeeForm } from "../hooks/useEmployeeForm.js";
-import { projectManagerAssignmentKey } from "../../utils/projectManagerAssignments.js";
+import { flattenOrganizationNodes } from "../../utils/organizationTree.js";
 
 interface EmployeeFormPageProps {
   employee?: Employee | null; // If null, mode is Create
@@ -30,18 +26,16 @@ interface EmployeeFormPageProps {
   onSave: (
     formData: Partial<Employee>,
     andOpenAssets?: boolean,
-    managedProjectAssignments?: string[],
+    managedOrganizationNodes?: string[],
   ) => Promise<boolean>;
-  countries?: OrganizationCountry[];
-  projects?: OrganizationProject[];
+  organizationNodes?: OrganizationNode[];
 }
 
 export const EmployeeFormPage: React.FC<EmployeeFormPageProps> = ({
   employee,
   onBack,
   onSave,
-  countries = [],
-  projects = [],
+  organizationNodes = [],
 }) => {
   const { canViewSalary, user } = useAuth();
   const { t, isRtl } = useLanguage();
@@ -56,9 +50,8 @@ export const EmployeeFormPage: React.FC<EmployeeFormPageProps> = ({
   const {
     formData,
     handleFieldChange,
-    handleManagerChange,
-    handleManagedProjectsChange,
-    managedProjectAssignments,
+    handleManagedOrganizationNodesChange,
+    managedOrganizationNodes,
     valueChangeHandlers,
     handleSubmit,
     handleAssetsOptionChange,
@@ -66,59 +59,20 @@ export const EmployeeFormPage: React.FC<EmployeeFormPageProps> = ({
     isSubmitting,
     error,
     dutiesPreview,
-    selectedCountry,
-    selectedCity,
-    selectedProject,
-    handleProjectChange,
-    handleSubProjectChange,
-    handleCountryChange,
-    handleCityChange,
-    handleOfficeChange,
+    handleOrganizationNodeChange,
   } = useEmployeeForm({
     employee,
     onSave,
     onSaved: onBack,
     isRtl,
     includeOrganizationFields: true,
-    countries,
-    projects,
+    organizationNodes,
     saveErrorFallback: "Error occurred while saving",
   });
 
-  const managerAssignmentOptions = projects.flatMap((project) => {
-    const collectSubProjectOptions = (
-      subProjects: OrganizationSubProject[],
-      parentNames: string[],
-    ): Array<{ value: string; label: string }> =>
-      subProjects.flatMap((subProject) => [
-        {
-          value: projectManagerAssignmentKey({
-            type: "subproject",
-            projectId: project.id,
-            subProjectId: subProject.id,
-          }),
-          label: `${t("org.subproject")}: ${[
-            project.name,
-            ...parentNames,
-            subProject.name,
-          ].join(" / ")}`,
-        },
-        ...collectSubProjectOptions(subProject.children ?? [], [
-          ...parentNames,
-          subProject.name,
-        ]),
-      ]);
-    return [
-      {
-        value: projectManagerAssignmentKey({
-          type: "project",
-          projectId: project.id,
-        }),
-        label: `${t("org.project")}: ${project.name}`,
-      },
-      ...collectSubProjectOptions(project.subProjects ?? [], []),
-    ];
-  });
+  const managerAssignmentOptions = flattenOrganizationNodes(organizationNodes).map(
+    (option) => ({ value: option.id, label: option.label }),
+  );
 
   return (
     <div className="flex flex-col gap-6 animate-in fade-in duration-200">
@@ -131,7 +85,7 @@ export const EmployeeFormPage: React.FC<EmployeeFormPageProps> = ({
             className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold transition-colors shadow-xs"
           >
             <ArrowIcon className="w-4 h-4 text-cyan-600 dark:text-cyan-400" />
-            <span>{isRtl ? "إلغاء والعودة" : "Cancel & Back"}</span>
+            <span>{getTranslation("ui.inline.cancel_back", isRtl ? "ar" : "en")}</span>
           </button>
 
           <div>
@@ -140,13 +94,11 @@ export const EmployeeFormPage: React.FC<EmployeeFormPageProps> = ({
                 ? `${t("action.edit")}: ${employee?.fullName} (${employee?.id})`
                 : t("nav.new_employee")}
               <span className="text-[10px] text-cyan-700 dark:text-cyan-400 bg-cyan-50 dark:bg-cyan-950/60 border border-cyan-200 dark:border-cyan-800/60 px-2 py-0.5 rounded font-mono">
-                {isRtl ? "موثق بسجل الرقابة" : "Audit Logged"}
+                {getTranslation("ui.inline.audit_logged.208f59", isRtl ? "ar" : "en")}
               </span>
             </h1>
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-              {isRtl
-                ? "جميع الحقول تخضع للتحقق الإداري، وتُشفر البيانات الحساسة فورياً."
-                : "All schema fields validated, sensitive records encrypted at rest."}
+              {getTranslation("ui.inline.all_schema_fields_validated_sensitive_records_en.2a27ea", isRtl ? "ar" : "en")}
             </p>
           </div>
         </div>
@@ -199,9 +151,7 @@ export const EmployeeFormPage: React.FC<EmployeeFormPageProps> = ({
 
           <div className="mt-3">
             <label className="block text-slate-800 dark:text-slate-200 mb-1.5 font-bold">
-              {isRtl
-                ? "قائمة المهام الوظيفية (أدخل المهام مفصولة بفواصل)"
-                : "Job Duties (enter comma-separated tasks)"}
+              {getTranslation("ui.inline.job_duties_enter_comma_separated_tasks", isRtl ? "ar" : "en")}
             </label>
             <textarea
               rows={3}
@@ -209,9 +159,7 @@ export const EmployeeFormPage: React.FC<EmployeeFormPageProps> = ({
               data-field="jobDuties"
               onChange={handleFieldChange}
               placeholder={
-                isRtl
-                  ? "مثال: تطوير المناهج والبرامج الأكاديمية، مراجعة الاختبارات الدورية، تدريب الكادر الوظيفي، إعداد التقارير الشهرية، التنسيق مع إدارة الموارد..."
-                  : "e.g. Curriculum development, periodic testing review, staff mentoring, monthly administrative reports..."
+                getTranslation("ui.inline.e_g_curriculum_development_periodic_testing_revi", isRtl ? "ar" : "en")
               }
               className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl p-3 text-slate-900 dark:text-slate-100 text-xs focus:outline-none focus:border-cyan-500 leading-relaxed shadow-xs"
             />
@@ -244,9 +192,7 @@ export const EmployeeFormPage: React.FC<EmployeeFormPageProps> = ({
             <User className="w-4 h-4 text-cyan-600 dark:text-cyan-400" />
             <span>
               1.{" "}
-              {isRtl
-                ? "المعلومات الشخصية والاتصال"
-                : "Personal & Contact Information"}
+              {getTranslation("ui.inline.personal_contact_information", isRtl ? "ar" : "en")}
             </span>
           </h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
@@ -260,7 +206,7 @@ export const EmployeeFormPage: React.FC<EmployeeFormPageProps> = ({
                 value={formData.fullName || ""}
                 data-field="fullName"
                 onChange={handleFieldChange}
-                placeholder="الاسم الثلاثي أو الرباعي"
+                placeholder={t("form.full_name_placeholder")}
                 className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-slate-900 dark:text-slate-100 focus:outline-none focus:border-cyan-500 text-xs shadow-xs"
               />
             </div>
@@ -325,7 +271,7 @@ export const EmployeeFormPage: React.FC<EmployeeFormPageProps> = ({
               >
                 <option value="Male">{t("status.Male")}</option>
                 <option value="Female">{t("status.Female")}</option>
-                <option value="Other">{isRtl ? "أخرى" : "Other"}</option>
+                <option value="Other">{getTranslation("ui.inline.other", isRtl ? "ar" : "en")}</option>
               </select>
             </div>
 
@@ -355,7 +301,7 @@ export const EmployeeFormPage: React.FC<EmployeeFormPageProps> = ({
                 value={formData.birthPlace || ""}
                 data-field="birthPlace"
                 onChange={handleFieldChange}
-                placeholder="المدينة / الدولة"
+                placeholder={t("form.birth_place_placeholder")}
                 className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-slate-900 dark:text-slate-100 focus:outline-none focus:border-cyan-500 text-xs shadow-xs"
               />
             </div>
@@ -382,7 +328,7 @@ export const EmployeeFormPage: React.FC<EmployeeFormPageProps> = ({
                 value={formData.currentResidence || ""}
                 data-field="currentResidence"
                 onChange={handleFieldChange}
-                placeholder="المدينة، الحي"
+                placeholder={t("form.residence_placeholder")}
                 className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-slate-900 dark:text-slate-100 focus:outline-none focus:border-cyan-500 text-xs shadow-xs"
               />
             </div>
@@ -401,7 +347,7 @@ export const EmployeeFormPage: React.FC<EmployeeFormPageProps> = ({
                 placeholder={
                   employee?.idNumber.startsWith("••••")
                     ? t("employee.sensitive_unchanged")
-                    : "الهوية الوطنية / الإقامة"
+                    : t("field.idNumber")
                 }
                 className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-slate-900 dark:text-slate-100 font-mono text-xs focus:outline-none focus:border-cyan-500 shadow-xs"
               />
@@ -445,9 +391,7 @@ export const EmployeeFormPage: React.FC<EmployeeFormPageProps> = ({
             <Briefcase className="w-4 h-4 text-cyan-600 dark:text-cyan-400" />
             <span>
               2.{" "}
-              {isRtl
-                ? "بيانات الوظيفة والقسم وموقع العمل"
-                : "Employment, Department & Work Hours"}
+              {getTranslation("ui.inline.employment_department_work_hours", isRtl ? "ar" : "en")}
             </span>
           </h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
@@ -461,136 +405,41 @@ export const EmployeeFormPage: React.FC<EmployeeFormPageProps> = ({
                 value={formData.jobTitle || ""}
                 data-field="jobTitle"
                 onChange={handleFieldChange}
-                placeholder="المسمى الوظيفي"
+                placeholder={t("field.jobTitle")}
                 className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-slate-900 dark:text-slate-100 focus:outline-none focus:border-cyan-500 text-xs shadow-xs font-semibold"
               />
             </div>
 
             <div>
               <label className="block text-slate-600 dark:text-slate-400 mb-1 font-semibold">
-                {t("field.section")}
+                {t("employee.organization_unit")}
               </label>
               <select
-                value={formData.projectId || ""}
-                onChange={handleProjectChange}
+                value={formData.organizationNodeId || ""}
+                onChange={handleOrganizationNodeChange}
                 className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-slate-900 dark:text-slate-100 focus:outline-none focus:border-cyan-500 text-xs shadow-xs"
               >
-                <option value="">{t("employee.select_section")}</option>
-                {projects.map((project) => (
-                  <option key={project.id} value={project.id}>
-                    {project.name}
+                <option value="">
+                  {t("employee.select_organization_unit")}
+                </option>
+                {flattenOrganizationNodes(organizationNodes).map((option) => (
+                  <option key={option.id} value={option.id}>
+                    {option.label}
                   </option>
                 ))}
               </select>
             </div>
-
-            <div>
-              <label className="block text-slate-600 dark:text-slate-400 mb-1 font-semibold">
-                {t("field.officeProject")}
+            <div className="col-span-full">
+              <label className="mb-1 block font-semibold text-slate-600 dark:text-slate-400">
+                {t("employee.managed_organization_units")}
               </label>
-              <select
-                value={formData.subProjectId || ""}
-                disabled={!selectedProject}
-                onChange={handleSubProjectChange}
-                className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-slate-900 dark:text-slate-100 focus:outline-none focus:border-cyan-500 text-xs shadow-xs disabled:opacity-50"
-              >
-                <option value="">{t("employee.select_office_project")}</option>
-                {selectedProject?.subProjects?.map((subProject) => (
-                  <option key={subProject.id} value={subProject.id}>
-                    {subProject.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div>
-              <label className="block text-slate-600 dark:text-slate-400 mb-1 font-semibold">
-                {t("field.workingPlace")}
-              </label>
-              <select
-                value={formData.countryId || ""}
-                onChange={handleCountryChange}
-                className="mb-2 w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-slate-900 dark:text-slate-100 text-xs"
-              >
-                <option value="">
-                  {formData.country || t("employee.select_country")}
-                </option>
-                {countries.map((country) => (
-                  <option key={country.id} value={country.id}>
-                    {country.name}
-                  </option>
-                ))}
-              </select>
-              <select
-                value={formData.cityId || ""}
-                disabled={!selectedCountry}
-                onChange={handleCityChange}
-                className="mb-2 w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-slate-900 dark:text-slate-100 text-xs disabled:opacity-50"
-              >
-                <option value="">
-                  {formData.city ||
-                    formData.workingPlace ||
-                    t("employee.select_city")}
-                </option>
-                {selectedCountry?.cities.map((city) => (
-                  <option key={city.id} value={city.id}>
-                    {city.name}
-                  </option>
-                ))}
-              </select>
-              <select
-                value={formData.officeId || ""}
-                disabled={!selectedCity}
-                onChange={handleOfficeChange}
-                className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-slate-900 dark:text-slate-100 text-xs disabled:opacity-50"
-              >
-                <option value="">
-                  {formData.officeLocation || t("employee.select_office")}
-                </option>
-                {selectedCity?.offices.map((office) => (
-                  <option key={office.id} value={office.id}>
-                    {office.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div>
-              <label className="block text-slate-600 dark:text-slate-400 mb-1 font-semibold">
-                {t("field.officeLocation")}
-              </label>
-              <input
-                type="text"
-                value={formData.officeLocation || ""}
-                data-field="officeLocation"
-                onChange={handleFieldChange}
-                placeholder="المبنى الرئيسي، جناح 402"
-                className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-slate-900 dark:text-slate-100 focus:outline-none focus:border-cyan-500 text-xs shadow-xs"
+              <SearchableMultiSelect
+                values={managedOrganizationNodes}
+                onChange={handleManagedOrganizationNodesChange}
+                options={managerAssignmentOptions}
+                placeholder={t("employee.select_managed_organization_units")}
               />
             </div>
-            <label className="flex items-center gap-2 self-end rounded-lg border border-slate-200 p-3 text-xs font-semibold dark:border-slate-700">
-              <input
-                type="checkbox"
-                checked={Boolean(formData.isManager)}
-                onChange={(event) =>
-                  handleManagerChange(event.currentTarget.checked)
-                }
-              />
-              {t("employee.is_manager")}
-            </label>
-            {formData.isManager && (
-              <div className="col-span-full">
-                <label className="mb-1 block font-semibold text-slate-600 dark:text-slate-400">
-                  {t("employee.managed_projects")}
-                </label>
-                <SearchableMultiSelect
-                  values={managedProjectAssignments}
-                  onChange={handleManagedProjectsChange}
-                  options={managerAssignmentOptions}
-                  placeholder={t("employee.select_managed_projects")}
-                />
-              </div>
-            )}
 
             <div>
               <label className="block text-slate-600 dark:text-slate-400 mb-1 font-semibold">
@@ -684,9 +533,7 @@ export const EmployeeFormPage: React.FC<EmployeeFormPageProps> = ({
             <Award className="w-4 h-4 text-cyan-600 dark:text-cyan-400" />
             <span>
               3.{" "}
-              {isRtl
-                ? "المؤهلات العلمية والمهارات"
-                : "Academic Degree, Certification & Skills"}
+              {getTranslation("ui.inline.academic_degree_certification_skills", isRtl ? "ar" : "en")}
             </span>
           </h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
@@ -699,7 +546,7 @@ export const EmployeeFormPage: React.FC<EmployeeFormPageProps> = ({
                 value={formData.academicDegree || ""}
                 data-field="academicDegree"
                 onChange={handleFieldChange}
-                placeholder="بكالوريوس، ماجستير، دكتوراه..."
+                placeholder={t("form.academic_degree_placeholder")}
                 className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-slate-900 dark:text-slate-100 text-xs focus:outline-none focus:border-cyan-500 shadow-xs"
               />
             </div>
@@ -713,7 +560,7 @@ export const EmployeeFormPage: React.FC<EmployeeFormPageProps> = ({
                 value={formData.certificateIssuer || ""}
                 data-field="certificateIssuer"
                 onChange={handleFieldChange}
-                placeholder="الجامعة أو المعهد المانح"
+                placeholder={t("form.certificate_issuer_placeholder")}
                 className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-slate-900 dark:text-slate-100 text-xs focus:outline-none focus:border-cyan-500 shadow-xs"
               />
             </div>
@@ -727,7 +574,7 @@ export const EmployeeFormPage: React.FC<EmployeeFormPageProps> = ({
                 value={formData.collegeDepartment || ""}
                 data-field="collegeDepartment"
                 onChange={handleFieldChange}
-                placeholder="الكلية / التخصص"
+                placeholder={t("form.college_specialty_placeholder")}
                 className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-slate-900 dark:text-slate-100 text-xs focus:outline-none focus:border-cyan-500 shadow-xs"
               />
             </div>
@@ -755,11 +602,11 @@ export const EmployeeFormPage: React.FC<EmployeeFormPageProps> = ({
                 onChange={handleFieldChange}
                 className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-slate-900 dark:text-slate-100 text-xs focus:outline-none focus:border-cyan-500 shadow-xs"
               >
-                <option value={1}>1 - مبتدئ (Beginner)</option>
-                <option value={2}>2 - أساسي (Elementary)</option>
-                <option value={3}>3 - متوسط (Intermediate)</option>
-                <option value={4}>4 - فوق المتوسط (Upper Intermediate)</option>
-                <option value={5}>5 - متقدم / طليق (Fluent / Native)</option>
+                <option value={1}>1 - {t("form.english_beginner")}</option>
+                <option value={2}>2 - {t("form.english_elementary")}</option>
+                <option value={3}>3 - {t("form.english_intermediate")}</option>
+                <option value={4}>4 - {t("form.english_upper_intermediate")}</option>
+                <option value={5}>5 - {t("form.english_fluent")}</option>
               </select>
             </div>
 
@@ -784,7 +631,7 @@ export const EmployeeFormPage: React.FC<EmployeeFormPageProps> = ({
                 value={formData.skills || ""}
                 data-field="skills"
                 onChange={handleFieldChange}
-                placeholder="المهارات التقنية والعملية مفصولة بفواصل..."
+                placeholder={t("form.skills_placeholder")}
                 className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-slate-900 dark:text-slate-100 text-xs focus:outline-none focus:border-cyan-500 shadow-xs"
               />
             </div>
@@ -800,8 +647,7 @@ export const EmployeeFormPage: React.FC<EmployeeFormPageProps> = ({
             </h2>
             {!canEditSalary && (
               <span className="text-[11px] text-amber-600 dark:text-amber-400 flex items-center gap-1 font-semibold">
-                <ShieldAlert className="w-3.5 h-3.5" /> يتطلب تصريح مسؤول
-                الرواتب للتعديل
+                <ShieldAlert className="w-3.5 h-3.5" /> {t("salary.edit_permission_required")}
               </span>
             )}
           </div>
@@ -820,7 +666,7 @@ export const EmployeeFormPage: React.FC<EmployeeFormPageProps> = ({
                 placeholder={
                   employee?.baseSalary.startsWith("••••")
                     ? t("employee.sensitive_unchanged")
-                    : "e.g. $4,500 / شهر"
+                    : t("form.salary_placeholder")
                 }
                 className={`w-full bg-slate-50 dark:bg-slate-950 border rounded-lg px-3 py-2 text-slate-900 dark:text-slate-100 font-mono text-xs focus:outline-none focus:border-cyan-500 shadow-xs ${
                   !canEditSalary
@@ -841,14 +687,10 @@ export const EmployeeFormPage: React.FC<EmployeeFormPageProps> = ({
               </div>
               <div>
                 <span className="text-slate-900 dark:text-slate-100 font-bold block text-xs">
-                  {isRtl
-                    ? "تسجيل العهد والأجهزة التقنية المسلمة فوراً بعد الحفظ"
-                    : "Register Custody Assets Immediately After Creation"}
+                  {getTranslation("ui.inline.register_custody_assets_immediately_after_creati", isRtl ? "ar" : "en")}
                 </span>
                 <span className="text-[11px] text-slate-500 dark:text-slate-400">
-                  {isRtl
-                    ? "فتح صفحة إدخال الأجهزة والعهد التقنية (الحاسوب، الشاشة، الرقم التسلسلي، والضمان) فور إتمام إضافة الموظف."
-                    : "Automatically navigate to the custody registration page upon creating employee."}
+                  {getTranslation("ui.inline.automatically_navigate_to_the_custody_registrati", isRtl ? "ar" : "en")}
                 </span>
               </div>
             </div>

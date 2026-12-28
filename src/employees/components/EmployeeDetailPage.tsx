@@ -1,3 +1,4 @@
+import { getTranslation } from "../../context/LanguageContext.js";
 import React from "react";
 import {
   ArrowLeft,
@@ -51,11 +52,11 @@ export const EmployeeDetailPage: React.FC<EmployeeDetailPageProps> = ({
             onClick={onBack}
             className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold transition-colors shadow-xs"
             title={
-              isRtl ? "العودة لقائمة الموظفين" : "Back to Employee Directory"
+              getTranslation("ui.inline.back_to_employee_directory", isRtl ? "ar" : "en")
             }
           >
             <ArrowIcon className="w-4 h-4 text-cyan-600 dark:text-cyan-400" />
-            <span>{isRtl ? "العودة للسجل" : "Back to Directory"}</span>
+            <span>{getTranslation("ui.inline.back_to_directory", isRtl ? "ar" : "en")}</span>
           </button>
 
           <div className="flex items-center gap-3">
@@ -85,7 +86,7 @@ export const EmployeeDetailPage: React.FC<EmployeeDetailPageProps> = ({
                   {employee.id}
                 </span>
                 <span className="text-[11px] px-2 py-0.5 rounded-full font-medium bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800/60 text-emerald-700 dark:text-emerald-400">
-                  {t(`status.${employee.status}`, employee.status)}
+                  {t(`status.${employee.status}`)}
                 </span>
               </div>
               <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
@@ -140,7 +141,7 @@ export const EmployeeDetailPage: React.FC<EmployeeDetailPageProps> = ({
               <ListChecks className="w-4 h-4 text-cyan-600 dark:text-cyan-400" />
               <span>{t("duties.title")}</span>
               <span className="text-[10px] text-slate-500 font-mono font-normal">
-                ({dutiesList.length} {isRtl ? "مهام معتمدة" : "assigned tasks"})
+                ({dutiesList.length} {getTranslation("ui.inline.assigned_tasks", isRtl ? "ar" : "en")})
               </span>
             </h2>
             <span className="text-[11px] text-slate-400">
@@ -162,9 +163,7 @@ export const EmployeeDetailPage: React.FC<EmployeeDetailPageProps> = ({
             </ul>
           ) : (
             <p className="text-slate-400 dark:text-slate-500 italic text-xs py-2">
-              {isRtl
-                ? "لم يتم إدخال مهام وظيفية تفصيلية لهذا الموظف بعد."
-                : "No specific job duties registered for this employee yet."}
+              {getTranslation("ui.inline.no_specific_job_duties_registered_for_this_emplo", isRtl ? "ar" : "en")}
             </p>
           )}
         </div>
@@ -174,7 +173,7 @@ export const EmployeeDetailPage: React.FC<EmployeeDetailPageProps> = ({
           <h2 className="text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-4 flex items-center gap-1.5 border-b border-slate-100 dark:border-slate-800 pb-2">
             <User className="w-4 h-4 text-cyan-600 dark:text-cyan-400" />
             <span>
-              1. {isRtl ? "المعلومات الشخصية والاتصال" : "Personal Information"}
+              1. {getTranslation("ui.inline.personal_information", isRtl ? "ar" : "en")}
             </span>
           </h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3.5 text-xs">
@@ -216,7 +215,7 @@ export const EmployeeDetailPage: React.FC<EmployeeDetailPageProps> = ({
                 {t("field.gender")}
               </span>
               <span className="font-medium text-slate-800 dark:text-slate-200">
-                {t(`status.${employee.gender}`, employee.gender)}
+                {t(`status.${employee.gender}`)}
               </span>
             </div>
             <div className="bg-slate-50 dark:bg-slate-950/40 p-3 rounded-xl border border-slate-200/70 dark:border-slate-800/60">
@@ -224,7 +223,7 @@ export const EmployeeDetailPage: React.FC<EmployeeDetailPageProps> = ({
                 {t("field.maritalStatus")}
               </span>
               <span className="font-medium text-slate-800 dark:text-slate-200">
-                {t(`status.${employee.maritalStatus}`, employee.maritalStatus)}
+                {t(`status.${employee.maritalStatus}`)}
               </span>
             </div>
             <div className="bg-slate-50 dark:bg-slate-950/40 p-3 rounded-xl border border-slate-200/70 dark:border-slate-800/60">
@@ -269,9 +268,7 @@ export const EmployeeDetailPage: React.FC<EmployeeDetailPageProps> = ({
             <Briefcase className="w-4 h-4 text-cyan-600 dark:text-cyan-400" />
             <span>
               2.{" "}
-              {isRtl
-                ? "بيانات الوظيفة، الدوام وموقع العمل"
-                : "Employment, Schedule & Assignment"}
+              {getTranslation("ui.inline.employment_schedule_assignment", isRtl ? "ar" : "en")}
             </span>
           </h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3.5 text-xs">
@@ -320,10 +317,7 @@ export const EmployeeDetailPage: React.FC<EmployeeDetailPageProps> = ({
                 {t("field.employmentType")}
               </span>
               <span className="font-semibold text-cyan-700 dark:text-cyan-400">
-                {t(
-                  `status.${employee.employmentType}`,
-                  employee.employmentType,
-                )}
+                {t(`status.${employee.employmentType}`)}
               </span>
             </div>
             <div className="bg-slate-50 dark:bg-slate-950/40 p-3 rounded-xl border border-slate-200/70 dark:border-slate-800/60">
@@ -339,7 +333,7 @@ export const EmployeeDetailPage: React.FC<EmployeeDetailPageProps> = ({
                 {t("field.weeklyWorkingDays")}
               </span>
               <span className="font-mono text-slate-800 dark:text-slate-200">
-                {employee.weeklyWorkingDays} {isRtl ? "أيام/أسبوع" : "days/wk"}
+                {employee.weeklyWorkingDays} {getTranslation("ui.inline.days_wk", isRtl ? "ar" : "en")}
               </span>
             </div>
             <div className="bg-slate-50 dark:bg-slate-950/40 p-3 rounded-xl border border-slate-200/70 dark:border-slate-800/60 col-span-full sm:col-span-2">
@@ -348,7 +342,7 @@ export const EmployeeDetailPage: React.FC<EmployeeDetailPageProps> = ({
               </span>
               <span className="font-mono text-slate-800 dark:text-slate-200">
                 {employee.weeklyWorkingHours}{" "}
-                {isRtl ? "ساعة عمل أسبوعياً" : "hrs/wk"} (
+                {getTranslation("ui.inline.hrs_wk", isRtl ? "ar" : "en")} (
                 {employee.workingHours})
               </span>
             </div>
@@ -361,9 +355,7 @@ export const EmployeeDetailPage: React.FC<EmployeeDetailPageProps> = ({
             <Award className="w-4 h-4 text-cyan-600 dark:text-cyan-400" />
             <span>
               3.{" "}
-              {isRtl
-                ? "المؤهلات العلمية والمهارات"
-                : "Academic Credentials & Skills"}
+              {getTranslation("ui.inline.academic_credentials_skills", isRtl ? "ar" : "en")}
             </span>
           </h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3.5 text-xs">
@@ -449,9 +441,7 @@ export const EmployeeDetailPage: React.FC<EmployeeDetailPageProps> = ({
             <ShieldCheck className="w-4 h-4 text-cyan-600 dark:text-cyan-400" />
             <span>
               4.{" "}
-              {isRtl
-                ? "المسيرات والراتب والأمان المشفر"
-                : "Compensation & Security"}
+              {getTranslation("ui.inline.compensation_security", isRtl ? "ar" : "en")}
             </span>
           </h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3.5 text-xs">
@@ -466,7 +456,7 @@ export const EmployeeDetailPage: React.FC<EmployeeDetailPageProps> = ({
             </div>
             <div className="bg-slate-50 dark:bg-slate-950/40 p-3 rounded-xl border border-slate-200/70 dark:border-slate-800/60">
               <span className="text-slate-500 block text-[11px] mb-0.5">
-                رمز التحقق المشفر (QR Token)
+                {t("employee.qr_token")}
               </span>
               <span className="font-mono text-cyan-600 dark:text-cyan-400 truncate block text-[11px]">
                 {employee.qrCodeToken}

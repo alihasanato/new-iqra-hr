@@ -69,7 +69,7 @@ export const ClearancesPage: React.FC<ClearancesPageProps> = ({
           <div>
             <h1 className="text-xl font-bold">{t("clearance.page_title")}</h1>
             <p className="text-xs text-slate-500">
-              {t("clearance.pending_count", "Pending approvals")}:{" "}
+              {t("clearance.pending_count")}:{" "}
               {pendingCount}
             </p>
           </div>
@@ -83,7 +83,7 @@ export const ClearancesPage: React.FC<ClearancesPageProps> = ({
           <RefreshCw
             className={`h-3.5 w-3.5 ${isLoading ? "animate-spin" : ""}`}
           />
-          {t("action.refresh", "Refresh")}
+          {t("action.refresh")}
         </button>
       </header>
 

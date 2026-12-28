@@ -1,3 +1,4 @@
+import { getTranslation } from "../../context/LanguageContext.js";
 import React from "react";
 import {
   X,
@@ -58,9 +59,7 @@ export const EmployeeIdCardModal: React.FC<EmployeeIdCardModalProps> = ({
                 </span>
               </h2>
               <p className="text-xs text-slate-400">
-                {isRtl
-                  ? "بطاقة هوية رسمية معدة للطباعة بدقة 300 DPI مع رمز QR رقمي للتحقق الفوري المشفر."
-                  : "Print-ready 300 DPI high-resolution credential with tamper-evident QR verification."}
+                {getTranslation("ui.inline.print_ready_300_dpi_high_resolution_credential_w", isRtl ? "ar" : "en")}
               </p>
             </div>
           </div>
@@ -323,9 +322,7 @@ export const EmployeeIdCardModal: React.FC<EmployeeIdCardModalProps> = ({
           <div className="flex items-center gap-2 text-xs text-slate-400">
             <ShieldCheck className="w-4 h-4 text-emerald-400" />
             <span>
-              {isRtl
-                ? "رمز التحقق الرقمي المشفر:"
-                : "Digital Cryptographic QR Token:"}
+              {getTranslation("ui.inline.digital_cryptographic_qr_token", isRtl ? "ar" : "en")}
             </span>
             <code className="text-cyan-300 font-mono text-[11px] bg-slate-900 px-1.5 py-0.5 rounded border border-slate-800">
               {employee.qrCodeToken}
@@ -360,9 +357,7 @@ export const EmployeeIdCardModal: React.FC<EmployeeIdCardModalProps> = ({
               <Download className="w-3.5 h-3.5" />
               <span>
                 {isDownloading
-                  ? isRtl
-                    ? "جاري تجهيز مستند PDF عالي الدقة..."
-                    : "Preparing High-Res PDF..."
+                  ? getTranslation("ui.inline.preparing_high_res_pdf", isRtl ? "ar" : "en")
                   : t("action.download_pdf")}
               </span>
             </button>

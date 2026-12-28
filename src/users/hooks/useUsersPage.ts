@@ -1,11 +1,13 @@
+import { getTranslation } from "../../context/LanguageContext.js";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type React from "react";
-import type { Employee, OrganizationProject, Role } from "../../types/index.js";
+import type { Employee, OrganizationNode, Role } from "../../types/index.js";
 import { useAuth } from "../../context/AuthContext.js";
 import { useLanguage } from "../../context/LanguageContext.js";
 import { useEmployeeSearchOptions } from "../../shared/hooks/useEmployeeSearchOptions.js";
 import { useAppDataRefresh } from "../../shared/hooks/useAppDataRefresh.js";
 import { ROLE_PERMISSIONS } from "../../utils/rolePermissions.js";
+import { flattenOrganizationNodes } from "../../utils/organizationTree.js";
 
 export interface ManagedUser {
   id: string;
@@ -45,10 +47,10 @@ export const emptyForm: UserForm = {
 
 interface UseUsersPageProps {
   employees: Employee[];
-  projects: OrganizationProject[];
+  organizationNodes: OrganizationNode[];
 }
 
-export function useUsersPage({ employees, projects }: UseUsersPageProps) {
+export function useUsersPage({ employees, organizationNodes }: UseUsersPageProps) {
   const { authFetch, user } = useAuth();
   const { language, isRtl } = useLanguage();
   const isArabic = language === "ar";
@@ -63,33 +65,20 @@ export function useUsersPage({ employees, projects }: UseUsersPageProps) {
   const { employeeOptions, searchEmployeeOptions } =
     useEmployeeSearchOptions(employees);
   const departmentOptions = useMemo(() => {
-    const options = new Map<
-      string,
-      { value: string; label: string; sublabel: string }
-    >();
-    const addDepartment = (name: string, level: string) => {
-      const value = name.trim();
-      if (!value) return;
-      const current = options.get(value);
-      options.set(value, {
-        value,
-        label: value,
-        sublabel: current ? `${current.sublabel} · ${level}` : level,
-      });
+    const levelNumbers = {
+      portfolio: 1,
+      program: 2,
+      project: 3,
+      area: 4,
     };
-
-    for (const project of projects) {
-      addDepartment(project.name, isArabic ? "المستوى الأول" : "Level 1");
-      for (const subProject of project.subProjects ?? []) {
-        addDepartment(
-          subProject.name,
-          `${isArabic ? "المستوى الثاني" : "Level 2"} · ${project.name}`,
-        );
-      }
-    }
-
-    return [...options.values()].sort((a, b) => a.label.localeCompare(b.label));
-  }, [isArabic, projects]);
+    return flattenOrganizationNodes(organizationNodes)
+      .map((option) => ({
+        value: option.id,
+        label: option.label,
+        sublabel: `${getTranslation("ui.inline.level", isArabic ? "ar" : "en")} ${levelNumbers[option.node.level]}`,
+      }))
+      .sort((a, b) => a.label.localeCompare(b.label));
+  }, [isArabic, organizationNodes]);
   const employeesById = new Map(
     employees.map((employee) => [employee.id, employee]),
   );
@@ -149,17 +138,13 @@ export function useUsersPage({ employees, projects }: UseUsersPageProps) {
     event.preventDefault();
     if (!editingUser && !form.employeeId) {
       setError(
-        isArabic
-          ? "يرجى اختيار سجل الموظف المرتبط بحساب النظام."
-          : "Select the employee record linked to this system account.",
+        getTranslation("ui.inline.select_the_employee_record_linked_to_this_system", isArabic ? "ar" : "en"),
       );
       return;
     }
     if (form.role === "department_manager" && !form.department) {
       setError(
-        isArabic
-          ? "يرجى اختيار القسم المسؤول عنه."
-          : "Select the department this manager is responsible for.",
+        getTranslation("ui.inline.select_the_department_this_manager_is_responsibl", isArabic ? "ar" : "en"),
       );
       return;
     }
@@ -197,12 +182,8 @@ export function useUsersPage({ employees, projects }: UseUsersPageProps) {
         throw new Error(data.error || "Unable to save user account.");
       setNotice(
         editingUser
-          ? isArabic
-            ? "تم تحديث بيانات المستخدم."
-            : "User account updated."
-          : isArabic
-            ? "تم إنشاء حساب المستخدم."
-            : "User account created.",
+          ? getTranslation("ui.inline.user_account_updated", isArabic ? "ar" : "en")
+          : getTranslation("ui.inline.user_account_created", isArabic ? "ar" : "en"),
       );
       setEditingUser(null);
       setIsFormOpen(false);
@@ -231,7 +212,7 @@ export function useUsersPage({ employees, projects }: UseUsersPageProps) {
       const data = await response.json();
       if (!response.ok)
         throw new Error(data.error || "Unable to update account status.");
-      setNotice(isArabic ? "تم تحديث حالة الحساب." : "Account status updated.");
+      setNotice(getTranslation("ui.inline.account_status_updated", isArabic ? "ar" : "en"));
       await loadUsers();
     } catch (updateError) {
       setError(

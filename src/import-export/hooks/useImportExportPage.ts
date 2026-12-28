@@ -1,3 +1,4 @@
+import { getTranslation } from "../../context/LanguageContext.js";
 import { useState } from "react";
 import type React from "react";
 import { ArrowLeft, ArrowRight } from "lucide-react";
@@ -61,9 +62,7 @@ export function useImportExportPage(onImportComplete: () => void) {
           errors:
             importedCount === 0 && errors.length === 0
               ? [
-                  isRtl
-                    ? "لم يتم استيراد أي سجلات. تحقق من تنسيق الملف والبيانات."
-                    : "No records were imported. Check the file format and row data.",
+                  getTranslation("ui.inline.no_records_were_imported_check_the_file_format_a", isRtl ? "ar" : "en"),
                 ]
               : errors,
         });

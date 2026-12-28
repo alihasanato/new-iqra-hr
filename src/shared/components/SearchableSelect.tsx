@@ -1,3 +1,4 @@
+import { getTranslation } from "../../context/LanguageContext.js";
 import React from "react";
 import {
   Search,
@@ -141,7 +142,7 @@ export const SearchableSelect: React.FC<SearchableSelectProps> = ({
               tabIndex={0}
               onClick={handleClear}
               className="p-0.5 rounded hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 transition-colors"
-              title={isRtl ? "إلغاء التحديد" : "Clear"}
+              title={getTranslation("ui.inline.clear", isRtl ? "ar" : "en")}
             >
               <X className="w-3 h-3" />
             </span>
@@ -200,9 +201,10 @@ export const SearchableSelect: React.FC<SearchableSelectProps> = ({
               >
                 <Plus className="w-3.5 h-3.5 text-cyan-600 dark:text-cyan-400 shrink-0" />
                 <span className="truncate">
-                  {isRtl
-                    ? `إضافة "${searchTerm.trim()}" كخيار جديد`
-                    : `Add "${searchTerm.trim()}" as new option`}
+                  {getTranslation(
+                    "ui.inline.add_as_new_option",
+                    isRtl ? "ar" : "en",
+                  ).replace("{value}", searchTerm.trim())}
                 </span>
               </button>
             )}
@@ -213,12 +215,12 @@ export const SearchableSelect: React.FC<SearchableSelectProps> = ({
               </div>
             ) : isSearching ? (
               <div className="py-6 text-center text-slate-400 dark:text-slate-500 text-xs">
-                {isRtl ? "جارٍ البحث..." : "Searching..."}
+                {getTranslation("ui.inline.searching", isRtl ? "ar" : "en")}
               </div>
             ) : filteredOptions.length === 0 &&
               (!allowCustom || !searchTerm.trim()) ? (
               <div className="py-6 text-center text-slate-400 dark:text-slate-500 text-xs">
-                {isRtl ? "لا توجد نتائج مطابقة" : "No matching options found"}
+                {getTranslation("ui.inline.no_matching_options_found", isRtl ? "ar" : "en")}
               </div>
             ) : (
               filteredOptions.map((opt) => {
@@ -341,7 +343,7 @@ export const SearchableMultiSelect: React.FC<SearchableMultiSelectProps> = ({
           {values.length === 0 ? (
             <span className="text-slate-400">
               {placeholder ||
-                (isRtl ? "اختر قيمة أو أكثر" : "Select one or more")}
+                (getTranslation("ui.inline.select_one_or_more", isRtl ? "ar" : "en"))}
             </span>
           ) : (
             <span className="font-medium">
@@ -366,7 +368,7 @@ export const SearchableMultiSelect: React.FC<SearchableMultiSelectProps> = ({
               value={searchTerm}
               onChange={(event) => setSearchTerm(event.currentTarget.value)}
               placeholder={
-                isRtl ? "البحث في القيم..." : "Search values..."
+                getTranslation("ui.inline.search_values", isRtl ? "ar" : "en")
               }
               className="min-w-0 flex-1 bg-transparent text-xs outline-none"
               autoFocus
@@ -377,14 +379,14 @@ export const SearchableMultiSelect: React.FC<SearchableMultiSelectProps> = ({
                 onClick={() => onChange([])}
                 className="text-[10px] font-semibold text-rose-600 hover:text-rose-700"
               >
-                {isRtl ? "مسح الكل" : "Clear"}
+                {getTranslation("ui.inline.clear.8d6afa", isRtl ? "ar" : "en")}
               </button>
             )}
           </div>
           <div className="max-h-56 overflow-y-auto p-1">
             {filteredOptions.length === 0 ? (
               <p className="py-6 text-center text-xs text-slate-400">
-                {isRtl ? "لا توجد نتائج مطابقة" : "No matching options"}
+                {getTranslation("ui.inline.no_matching_options", isRtl ? "ar" : "en")}
               </p>
             ) : (
               filteredOptions.map((option) => {

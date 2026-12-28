@@ -241,17 +241,14 @@ export const CustodyAssetModal: React.FC<CustodyAssetModalProps> = ({
                                       : "bg-rose-950/60 border-rose-800/80 text-rose-300"
                                 }`}
                               >
-                                {t(
-                                  `asset.${asset.status.toLowerCase()}`,
-                                  asset.status,
-                                )}
+                                {t(`asset.${asset.status.toLowerCase()}`)}
                               </span>
                             </div>
 
                             {/* Tech specs */}
                             <p className="text-[11px] text-slate-300 font-mono bg-slate-900/80 p-2 rounded border border-slate-800/80 my-2 leading-relaxed">
                               {asset.specs ||
-                                "No technical specifications provided"}
+                                t("asset.no_specs")}
                             </p>
 
                             {/* Details grid */}
@@ -368,7 +365,7 @@ export const CustodyAssetModal: React.FC<CustodyAssetModalProps> = ({
                     <input
                       type="text"
                       required
-                      placeholder="e.g. MacBook Pro 16 M3 Max, Dell Monitor 27, iPad Air..."
+                      placeholder={t("asset.example_device_name")}
                       value={name}
                       onChange={handleNameChange}
                       className="w-full bg-slate-950 border border-slate-800 rounded px-3 py-1.5 text-slate-200 focus:outline-none focus:border-cyan-500 text-xs"
@@ -378,7 +375,7 @@ export const CustodyAssetModal: React.FC<CustodyAssetModalProps> = ({
                   {/* Serial Number (Unique) */}
                   <div>
                     <label className="block text-slate-400 mb-1">
-                      {t("asset.serialNumber")} * (Unique)
+                      {t("asset.serialNumber")} * ({t("common.unique")})
                     </label>
                     <input
                       type="text"
@@ -402,14 +399,14 @@ export const CustodyAssetModal: React.FC<CustodyAssetModalProps> = ({
                         className="text-[10px] text-cyan-400 hover:underline"
                       >
                         {isAddingNewCategory
-                          ? "Select Existing"
-                          : "+ New Category"}
+                          ? t("asset.select_existing")
+                          : `+ ${t("asset.new_category_short")}`}
                       </button>
                     </div>
                     {isAddingNewCategory ? (
                       <input
                         type="text"
-                        placeholder="Enter new category name..."
+                        placeholder={t("asset.enter_category_name")}
                         value={newCategoryInput}
                         onChange={handleNewCategoryChange}
                         className="w-full bg-slate-950 border border-cyan-500/80 rounded px-3 py-1.5 text-slate-200 text-xs focus:outline-none"
@@ -440,13 +437,15 @@ export const CustodyAssetModal: React.FC<CustodyAssetModalProps> = ({
                         onClick={toggleAddingNewBrand}
                         className="text-[10px] text-cyan-400 hover:underline"
                       >
-                        {isAddingNewBrand ? "Select Existing" : "+ New Brand"}
+                        {isAddingNewBrand
+                          ? t("asset.select_existing")
+                          : `+ ${t("asset.new_brand_short")}`}
                       </button>
                     </div>
                     {isAddingNewBrand ? (
                       <input
                         type="text"
-                        placeholder="Enter new brand name..."
+                        placeholder={t("asset.enter_brand_name")}
                         value={newBrandInput}
                         onChange={handleNewBrandChange}
                         className="w-full bg-slate-950 border border-cyan-500/80 rounded px-3 py-1.5 text-slate-200 text-xs focus:outline-none"
@@ -490,7 +489,7 @@ export const CustodyAssetModal: React.FC<CustodyAssetModalProps> = ({
                     </label>
                     <input
                       type="text"
-                      placeholder="e.g. M3 Pro 12-Core, 36GB RAM, 1TB SSD, 140W USB-C Charger..."
+                      placeholder={t("asset.example_specs")}
                       value={specs}
                       onChange={handleSpecsChange}
                       className="w-full bg-slate-950 border border-slate-800 rounded px-3 py-1.5 text-slate-200 text-xs font-mono focus:outline-none focus:border-cyan-500"
@@ -590,7 +589,7 @@ export const CustodyAssetModal: React.FC<CustodyAssetModalProps> = ({
                     </label>
                     <input
                       type="text"
-                      placeholder="e.g. Mint condition, charger, protective case, bag included..."
+                      placeholder={t("asset.example_notes")}
                       value={notes}
                       onChange={handleNotesChange}
                       className="w-full bg-slate-950 border border-slate-800 rounded px-3 py-1.5 text-slate-200 text-xs focus:outline-none focus:border-cyan-500"
@@ -631,8 +630,8 @@ export const CustodyAssetModal: React.FC<CustodyAssetModalProps> = ({
             <div className="flex flex-col items-center">
               <div
                 id="printable-asset-receipt-area"
-                className="w-full max-w-2xl bg-white text-slate-900 p-8 rounded-xl shadow-lg border border-slate-300 select-none text-right font-sans"
-                dir="rtl"
+                className="w-full max-w-2xl bg-white text-slate-900 p-8 rounded-xl shadow-lg border border-slate-300 select-none text-start font-sans"
+                dir={isRtl ? "rtl" : "ltr"}
               >
                 {/* Receipt Header */}
                 <div className="flex items-center justify-between border-b-2 border-cyan-600 pb-4 mb-6">
@@ -643,20 +642,23 @@ export const CustodyAssetModal: React.FC<CustodyAssetModalProps> = ({
                       showWordmark={true}
                     />
                   </div>
-                  <div className="text-left font-mono text-[10px] text-slate-500">
+                  <div className="text-end font-mono text-[10px] text-slate-500">
                     <div>
                       Ref: IQRA-AST-REC-{employee.id.replace("IQRA-EMP-", "")}
                     </div>
-                    <div>Date: {new Date().toLocaleDateString("ar-SA")}</div>
+                    <div>
+                      {t("common.date")}:{" "}
+                      {new Date().toLocaleDateString(isRtl ? "ar-SA" : "en-US")}
+                    </div>
                   </div>
                 </div>
 
                 <div className="text-center mb-6">
                   <h2 className="text-base font-extrabold text-slate-900">
-                    إقرار واستمارة استلام عهدة وأصول تقنية
+                    {t("asset.receipt_title")}
                   </h2>
                   <p className="text-xs text-slate-600 mt-1">
-                    قسم تقنية المعلومات والشؤون الإدارية - منظومة اقرأ
+                    {t("asset.receipt_department")}
                   </p>
                 </div>
 
@@ -664,7 +666,7 @@ export const CustodyAssetModal: React.FC<CustodyAssetModalProps> = ({
                 <div className="bg-slate-50 p-4 rounded-lg border border-slate-200 mb-6 grid grid-cols-2 gap-3 text-xs">
                   <div>
                     <span className="text-slate-500 block text-[11px]">
-                      اسم الموظف المستلم:
+                      {t("asset.recipient_name")}:
                     </span>
                     <strong className="text-slate-900">
                       {employee.fullName}
@@ -672,7 +674,7 @@ export const CustodyAssetModal: React.FC<CustodyAssetModalProps> = ({
                   </div>
                   <div>
                     <span className="text-slate-500 block text-[11px]">
-                      الرقم الوظيفي:
+                      {t("field.id")}:
                     </span>
                     <strong className="font-mono text-cyan-800">
                       {employee.id}
@@ -680,7 +682,7 @@ export const CustodyAssetModal: React.FC<CustodyAssetModalProps> = ({
                   </div>
                   <div>
                     <span className="text-slate-500 block text-[11px]">
-                      المسمى الوظيفي:
+                      {t("field.jobTitle")}:
                     </span>
                     <strong className="text-slate-800">
                       {employee.jobTitle}
@@ -688,7 +690,7 @@ export const CustodyAssetModal: React.FC<CustodyAssetModalProps> = ({
                   </div>
                   <div>
                     <span className="text-slate-500 block text-[11px]">
-                      القسم / المشروع:
+                      {t("field.section")}:
                     </span>
                     <strong className="text-slate-800">
                       {employee.section}
@@ -698,16 +700,16 @@ export const CustodyAssetModal: React.FC<CustodyAssetModalProps> = ({
 
                 {/* Assets Table */}
                 <div className="border border-slate-300 rounded-lg overflow-hidden mb-6">
-                  <table className="w-full text-xs text-right border-collapse">
+                  <table className="w-full text-xs text-start border-collapse">
                     <thead className="bg-slate-100 border-b border-slate-300 text-slate-700 font-bold">
                       <tr>
                         <th className="py-2.5 px-3">#</th>
-                        <th className="py-2.5 px-3">اسم الجهاز / العهدة</th>
-                        <th className="py-2.5 px-3">الشركة والتصنيف</th>
+                        <th className="py-2.5 px-3">{t("asset.name")}</th>
+                        <th className="py-2.5 px-3">{t("asset.brand_category")}</th>
                         <th className="py-2.5 px-3">
-                          الرقم التسلسلي (Serial Number)
+                          {t("asset.serialNumber")}
                         </th>
-                        <th className="py-2.5 px-3">الحالة والملحقات</th>
+                        <th className="py-2.5 px-3">{t("asset.condition_and_accessories")}</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-200 text-[11px]">
@@ -724,7 +726,7 @@ export const CustodyAssetModal: React.FC<CustodyAssetModalProps> = ({
                             {ast.serialNumber}
                           </td>
                           <td className="py-2 px-3 text-slate-600">
-                            {ast.notes || "سليم مع الشاحن"}
+                            {ast.notes || t("asset.good_condition_with_charger")}
                           </td>
                         </tr>
                       ))}
@@ -735,33 +737,29 @@ export const CustodyAssetModal: React.FC<CustodyAssetModalProps> = ({
                 {/* Handover Pledge Statement */}
                 <div className="text-[11px] text-slate-700 leading-relaxed bg-cyan-50/50 p-4 rounded-lg border border-cyan-200/80 mb-6">
                   <p className="font-semibold text-slate-900 mb-1">
-                    تعهد وإقرار الموظف المستلم:
+                    {t("asset.receipt_acknowledgment_title")}
                   </p>
-                  أقر أنا الموقع أدناه بأنني استلمت الأجهزة والعهد التقنية
-                  الموضحة أعلاه بحالة جيدة وسليمة وصالحة للعمل، وأتعهد بالمحافظة
-                  عليها واستخدامها في نطاق مهام عملي الرسمي لدى منظومة اقرأ،
-                  والالتزام بإعادتها فور طلب الإدارة أو عند انتهاء فترة الخدمة
-                  أو التكليف.
+                  {t("asset.receipt_acknowledgment_modal")}
                 </div>
 
                 {/* Signatures */}
                 <div className="grid grid-cols-2 gap-8 pt-4 border-t border-slate-300 text-xs">
                   <div>
                     <span className="text-slate-500 block mb-8">
-                      توقيع الموظف المستلم:
+                      {t("asset.employee_signature")}:
                     </span>
                     <div className="border-b border-slate-400 w-44"></div>
                     <span className="text-[10px] text-slate-400 mt-1 block">
-                      التاريخ: ........................
+                      {t("common.date")}: ........................
                     </span>
                   </div>
                   <div>
                     <span className="text-slate-500 block mb-8">
-                      مسؤول تقنية المعلومات / الموارد البشرية:
+                      {t("asset.it_hr_signature")}:
                     </span>
                     <div className="border-b border-slate-400 w-44"></div>
                     <span className="text-[10px] text-slate-400 mt-1 block">
-                      الختم والاعتماد الرسمي
+                      {t("asset.official_stamp")}
                     </span>
                   </div>
                 </div>

@@ -1,3 +1,4 @@
+import { getTranslation } from "../../context/LanguageContext.js";
 import React from "react";
 import { usePaginationDisplay } from "../hooks/usePaginationDisplay.js";
 
@@ -39,7 +40,7 @@ export const Pagination: React.FC<PaginationProps> = ({
     <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 dark:border-slate-800 px-4 py-3 text-xs text-slate-600 dark:text-slate-400">
       <div className="flex items-center gap-2">
         <label htmlFor={selectId}>
-          {isRtl ? "عدد العناصر في الصفحة" : "Rows per page"}
+          {getTranslation("ui.inline.rows_per_page", isRtl ? "ar" : "en")}
         </label>
         <select
           id={selectId}
@@ -54,7 +55,7 @@ export const Pagination: React.FC<PaginationProps> = ({
           ))}
         </select>
         <span>
-          {start}-{end} {isRtl ? "من" : "of"} {totalItems}
+          {start}-{end} {getTranslation("ui.inline.of", isRtl ? "ar" : "en")} {totalItems}
         </span>
       </div>
 
@@ -65,10 +66,10 @@ export const Pagination: React.FC<PaginationProps> = ({
           disabled={currentPage <= 1}
           className="rounded-lg border border-slate-200 px-3 py-1 disabled:opacity-40 dark:border-slate-700"
         >
-          {isRtl ? "السابق" : "Previous"}
+          {getTranslation("ui.inline.previous", isRtl ? "ar" : "en")}
         </button>
         <span>
-          {isRtl ? "صفحة" : "Page"} {currentPage} {isRtl ? "من" : "of"}{" "}
+          {getTranslation("ui.inline.page", isRtl ? "ar" : "en")} {currentPage} {getTranslation("ui.inline.of", isRtl ? "ar" : "en")}{" "}
           {totalPages}
         </span>
         <button
@@ -77,7 +78,7 @@ export const Pagination: React.FC<PaginationProps> = ({
           disabled={currentPage >= totalPages}
           className="rounded-lg border border-slate-200 px-3 py-1 disabled:opacity-40 dark:border-slate-700"
         >
-          {isRtl ? "التالي" : "Next"}
+          {getTranslation("ui.inline.next", isRtl ? "ar" : "en")}
         </button>
       </div>
     </div>

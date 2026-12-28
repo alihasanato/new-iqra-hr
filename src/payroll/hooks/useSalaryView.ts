@@ -1,3 +1,4 @@
+import { getTranslation } from "../../context/LanguageContext.js";
 import { useState, useEffect, useMemo, useRef } from "react";
 import type { ChangeEvent, MouseEvent } from "react";
 import {
@@ -324,9 +325,7 @@ export const useSalaryView = (props: SalaryViewProps) => {
     const percentage = Number(advanceLimitInput);
     if (!Number.isFinite(percentage) || percentage < 0 || percentage > 100) {
       setActionError(
-        isRtl
-          ? "يجب أن تكون النسبة بين 0 و100."
-          : "Percentage must be between 0 and 100.",
+        getTranslation("ui.inline.percentage_must_be_between_0_and_100", isRtl ? "ar" : "en"),
       );
       return;
     }
@@ -357,9 +356,7 @@ export const useSalaryView = (props: SalaryViewProps) => {
     if (!formEmployeeId) return;
     if (payrollRowStatus !== "ready" || !approvedPayrollRow) {
       setActionError(
-        isRtl
-          ? "لا يمكن إصدار القسيمة قبل اعتماد بيانات الموظف في مسير القسم."
-          : "A voucher cannot be issued until this employee's department payroll row is approved.",
+        getTranslation("ui.inline.a_voucher_cannot_be_issued_until_this_employee_s", isRtl ? "ar" : "en"),
       );
       return;
     }

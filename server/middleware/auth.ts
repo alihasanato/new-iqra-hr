@@ -2,6 +2,10 @@ import { Request, Response, NextFunction } from "express";
 import jwt from "jsonwebtoken";
 import { db, User } from "../db/database.js";
 import { api } from "@/src/types/api.js";
+import {
+  flattenOrganizationNodes,
+  getDescendantOrganizationNodeIds,
+} from "../../src/utils/organizationTree.js";
 
 const JWT_SECRET =
   api.JWT_SECRET || "iqra-hr-secure-portal-jwt-secret-key-production";
@@ -32,51 +36,31 @@ export function getAccessibleEmployeeIds(
   const ids = new Set<string>();
   if (req.user.employeeId) ids.add(req.user.employeeId);
 
-  if (req.user.department) {
-    const department = req.user.department.trim().toLocaleLowerCase();
-    for (const employee of db.getEmployees()) {
-      if (
-        employee.section.trim().toLocaleLowerCase() === department ||
-        employee.officeProject.trim().toLocaleLowerCase() === department
-      ) {
-        ids.add(employee.id);
-      }
-    }
-  }
-
-  if (req.user.employeeId) {
-    const containsSubProject = (
-      subProjects: any[] = [],
-      subProjectId: string,
-    ): boolean =>
-      subProjects.some(
-        (subProject) =>
-          subProject.id === subProjectId ||
-          containsSubProject(subProject.children ?? [], subProjectId),
-      );
-
-    for (const project of db.getProjects()) {
-      if (project.mainManagerId === req.user.employeeId) {
-        for (const employee of db.getEmployees()) {
-          if (employee.projectId === project.id) ids.add(employee.id);
-        }
-      }
-      for (const subProject of project.subProjects ?? []) {
-        const visit = (item: any) => {
-          if (item.managerId !== req.user?.employeeId) return;
-          for (const employee of db.getEmployees()) {
-            if (
-              employee.projectId === project.id &&
-              (employee.subProjectId === item.id ||
-                containsSubProject(item.children ?? [], employee.subProjectId ?? ""))
-            ) {
-              ids.add(employee.id);
-            }
-          }
-          for (const child of item.children ?? []) visit(child);
-        };
-        visit(subProject);
-      }
+  const nodes = db.getOrganizationNodes();
+  const managerEmployeeIds = new Map(
+    db
+      .getUsers()
+      .filter((user) => user.employeeId)
+      .map((user) => [user.id, user.employeeId!]),
+  );
+  const managedNodeIds = flattenOrganizationNodes(nodes)
+    .filter(
+      ({ node }) =>
+        node.managerId === req.user?.employeeId ||
+        managerEmployeeIds.get(node.managerId ?? "") === req.user?.employeeId,
+    )
+    .map((option) => option.id);
+  if (req.user.department) managedNodeIds.push(req.user.department);
+  const accessibleNodeIds = getDescendantOrganizationNodeIds(
+    nodes,
+    managedNodeIds,
+  );
+  for (const employee of db.getEmployees()) {
+    if (
+      employee.organizationNodeId &&
+      accessibleNodeIds.has(employee.organizationNodeId)
+    ) {
+      ids.add(employee.id);
     }
   }
 
