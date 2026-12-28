@@ -60,7 +60,10 @@ export const DesktopTitleBar: React.FC = () => {
             <button
               onClick={handleClose}
               className="w-3.5 h-3.5 rounded-full bg-rose-500 hover:bg-rose-600 text-rose-950 flex items-center justify-center transition-all shadow-xs cursor-pointer focus:outline-none"
-              title={getTranslation("ui.inline.close_window", isRtl ? "ar" : "en")}
+              title={getTranslation(
+                "ui.inline.close_window",
+                isRtl ? "ar" : "en",
+              )}
               aria-label="Close"
             >
               <X className="w-2.5 h-2.5 opacity-0 group-hover/dots:opacity-100 transition-opacity stroke-[3]" />
@@ -70,7 +73,10 @@ export const DesktopTitleBar: React.FC = () => {
             <button
               onClick={handleMinimize}
               className="w-3.5 h-3.5 rounded-full bg-amber-400 hover:bg-amber-500 text-amber-950 flex items-center justify-center transition-all shadow-xs cursor-pointer focus:outline-none"
-              title={getTranslation("ui.inline.minimize_window", isRtl ? "ar" : "en")}
+              title={getTranslation(
+                "ui.inline.minimize_window",
+                isRtl ? "ar" : "en",
+              )}
               aria-label="Minimize"
             >
               <Minus className="w-2.5 h-2.5 opacity-0 group-hover/dots:opacity-100 transition-opacity stroke-[3]" />
@@ -80,9 +86,10 @@ export const DesktopTitleBar: React.FC = () => {
             <button
               onClick={handleMaximize}
               className="w-3.5 h-3.5 rounded-full bg-emerald-500 hover:bg-emerald-600 text-emerald-950 flex items-center justify-center transition-all shadow-xs cursor-pointer focus:outline-none"
-              title={
-                getTranslation("ui.inline.maximize_fullscreen", isRtl ? "ar" : "en")
-              }
+              title={getTranslation(
+                "ui.inline.maximize_fullscreen",
+                isRtl ? "ar" : "en",
+              )}
               aria-label="Maximize"
             >
               <Maximize2 className="w-2 h-2 opacity-0 group-hover/dots:opacity-100 transition-opacity stroke-[3]" />
@@ -99,7 +106,7 @@ export const DesktopTitleBar: React.FC = () => {
               <span>{t("app.desktop")}</span>
             </span>
             <span className="text-[10px] text-slate-500 font-mono">
-              v{"0.8.2"}
+              v{"0.8.2.1"}
             </span>
           </div>
           {electronUpdateAvailable && (
@@ -136,8 +143,14 @@ export const DesktopTitleBar: React.FC = () => {
             className="flex items-center gap-1.5 px-2 py-1 bg-white dark:bg-slate-900 hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-800 hover:border-cyan-500 rounded text-[11px] font-medium transition-colors shadow-xs"
             title={
               isDark
-                ? getTranslation("ui.inline.switch_to_annoying_mode", isRtl ? "ar" : "en")
-                : getTranslation("ui.inline.switch_to_comfort_mode", isRtl ? "ar" : "en")
+                ? getTranslation(
+                    "ui.inline.switch_to_annoying_mode",
+                    isRtl ? "ar" : "en",
+                  )
+                : getTranslation(
+                    "ui.inline.switch_to_comfort_mode",
+                    isRtl ? "ar" : "en",
+                  )
             }
             aria-label="Toggle Theme"
           >
@@ -147,7 +160,9 @@ export const DesktopTitleBar: React.FC = () => {
               <Moon className="w-3.5 h-3.5 text-cyan-600" />
             )}
             <span className="hidden sm:inline">
-              {isDark ? (getTranslation("ui.inline.light", isRtl ? "ar" : "en")) : getTranslation("ui.inline.dark", isRtl ? "ar" : "en")}
+              {isDark
+                ? getTranslation("ui.inline.light", isRtl ? "ar" : "en")
+                : getTranslation("ui.inline.dark", isRtl ? "ar" : "en")}
             </span>
           </button>
 
@@ -186,7 +201,9 @@ export const DesktopTitleBar: React.FC = () => {
             title={getTranslation("ui.inline.sign_out", isRtl ? "ar" : "en")}
           >
             <LogOut className="h-3.5 w-3.5" />
-            <span>{getTranslation("ui.inline.sign_out.d743d0", isRtl ? "ar" : "en")}</span>
+            <span>
+              {getTranslation("ui.inline.sign_out.d743d0", isRtl ? "ar" : "en")}
+            </span>
           </button>
         </div>
       </header>
@@ -195,7 +212,10 @@ export const DesktopTitleBar: React.FC = () => {
       {isMinimizedDock && (
         <div className="bg-amber-500 text-slate-950 text-xs px-4 py-1.5 flex items-center justify-between shrink-0 font-medium z-40">
           <span>
-            {getTranslation("ui.inline.window_minimized_to_top_bar", isRtl ? "ar" : "en")}
+            {getTranslation(
+              "ui.inline.window_minimized_to_top_bar",
+              isRtl ? "ar" : "en",
+            )}
           </span>
           <button
             onClick={restoreMinimizedDock}
@@ -210,12 +230,14 @@ export const DesktopTitleBar: React.FC = () => {
       <ConfirmDialog
         isOpen={isCloseConfirmOpen}
         variant="warning"
-        title={
-          getTranslation("ui.inline.close_iqra_hr_portal", isRtl ? "ar" : "en")
-        }
-        message={
-          getTranslation("ui.inline.are_you_sure_you_want_to_close_this_administrati", isRtl ? "ar" : "en")
-        }
+        title={getTranslation(
+          "ui.inline.close_iqra_hr_portal",
+          isRtl ? "ar" : "en",
+        )}
+        message={getTranslation(
+          "ui.inline.are_you_sure_you_want_to_close_this_administrati",
+          isRtl ? "ar" : "en",
+        )}
         confirmLabel={getTranslation("ui.inline.exit_app", isRtl ? "ar" : "en")}
         cancelLabel={getTranslation("ui.inline.stay", isRtl ? "ar" : "en")}
         onConfirm={confirmClose}
@@ -248,7 +270,10 @@ export const DesktopTitleBar: React.FC = () => {
                 </h2>
                 <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
                   {updateStatus.state === "available"
-                    ? t("update.available_message").replace("{version}", updateStatus.version || "")
+                    ? t("update.available_message").replace(
+                        "{version}",
+                        updateStatus.version || "",
+                      )
                     : updateStatus.state === "downloading"
                       ? t("update.downloading_message")
                       : updateStatus.state === "downloaded"
