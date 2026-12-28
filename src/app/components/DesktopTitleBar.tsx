@@ -28,6 +28,7 @@ export const DesktopTitleBar: React.FC = () => {
     toggleTheme,
     isCloseConfirmOpen,
     isMinimizedDock,
+    appVersion,
     updateStatus,
     isUpdateDialogOpen,
     electronUpdateAvailable,
@@ -105,9 +106,11 @@ export const DesktopTitleBar: React.FC = () => {
               <Lock className="w-3 h-3 text-cyan-600 dark:text-cyan-400" />
               <span>{t("app.desktop")}</span>
             </span>
-            <span className="text-[10px] text-slate-500 font-mono">
-              v{"0.8.3"}
-            </span>
+            {appVersion && (
+              <span className="text-[10px] text-slate-500 font-mono">
+                v{appVersion}
+              </span>
+            )}
           </div>
           {electronUpdateAvailable && (
             <button

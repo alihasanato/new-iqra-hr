@@ -30,14 +30,16 @@ the only application database; there is no offline or local-database mode.
    the response.
 4. The React app calls same-origin `/api/...` endpoints through
    `AuthContext.authFetch`, which adds the current bearer token.
-5. In a packaged desktop build, Electron loads the bundled frontend and starts
-   the bundled Express server on an available loopback port. Electron exposes
-   window controls, PDF printing, app version, and update functions through a
-   context-isolated preload bridge.
+5. In a packaged desktop build, Electron loads the HTTPS application URL from
+   `app-build/desktop-config.json`. The hosted server serves the frontend and
+   API. The installer contains the Electron shell and this URL, not the
+   frontend or Express server. Electron exposes window controls, PDF printing,
+   app version, and update functions through a context-isolated preload bridge.
 
-The regular server defaults to `HOST=0.0.0.0`; Electron overrides this and binds
-to `127.0.0.1`. The Express server uses HTTP, not TLS termination. A remote
-deployment must provide HTTPS at a trusted reverse proxy or hosting layer.
+The regular server defaults to `HOST=0.0.0.0`. Electron does not run a local
+server; it connects to the configured hosted service. Express uses HTTP, not
+TLS termination, so a remote deployment must provide HTTPS at a trusted
+reverse proxy or hosting layer.
 
 ## 2. Application capabilities
 
@@ -96,14 +98,18 @@ server/
   routes/                     Express route modules
   services/crypto.ts          Sensitive-field encryption and audit hashing
 electron/
-  main.cjs                    Desktop lifecycle, local server, updates, printing
+  main.cjs                    Desktop lifecycle, hosted app URL, updates, printing
   preload.cjs                 Context-isolated Electron API bridge
 docs/
   TECHNICAL_DOCUMENTATION.md  This document
 ```
 
 `dist/`, `app-build/`, and `release/` are build/package output locations, not
-the source of truth for application code.
+the source of truth for application code. `dist/` is the production frontend
+build; `app-build/desktop-config.json` contains the desktop app's server URL;
+`release/` contains the Electron installer and update metadata. Publishing a
+desktop release updates only the Electron shell. Frontend and API changes must
+be deployed separately to the server configured by `IQRA_SERVER_URL`.
 
 ## 4. Frontend organization
 

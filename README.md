@@ -116,22 +116,26 @@ and its `/api` endpoints from the same origin. Build output is written to
 
 The desktop app checks the public GitHub Releases page for stable updates on
 startup. Users can also choose **Check for updates** in the title bar. The
-updater downloads application files only; MongoDB configuration remains in the
-hosted server. Versions older than 0.6.0 require one manual installer update
-before in-app updates are available.
+desktop installer updates the Electron shell only. The application UI and API
+are loaded from the server at `IQRA_SERVER_URL`, so deploy web/API changes to
+that server separately; publishing a GitHub desktop release does not deploy
+them. Web-only changes do not require a new desktop installer. MongoDB
+configuration remains on the hosted server. Versions older than 0.6.0 require
+one manual installer update before in-app updates are available.
 
-To publish a release:
+To publish a desktop release:
 
 1. Update `version` in `package.json`.
 2. Commit the version change and create and push the matching `v<version>` tag.
 3. Run `npm run electron:publish` with a GitHub `GH_TOKEN` that can publish
    releases to the repository configured in `package.json`.
 
-The command builds the Windows installer and uploads it and the updater
-metadata. Keep the token in the publishing environment, never in source code or
-the installed app. Set `IQRA_SERVER_URL` to the production HTTPS address before
-publishing. Preserve compatibility with existing MongoDB records and encryption
-keys between releases.
+The command builds the Windows Electron installer and uploads it and the
+updater metadata; it does not build or deploy the hosted web application. Deploy
+web/API changes to the production server separately. Keep the token in the
+publishing environment, never in source code or the installed app. Set
+`IQRA_SERVER_URL` to the production HTTPS address before publishing. Preserve
+compatibility with existing MongoDB records and encryption keys between releases.
 
 ## Project scripts
 
@@ -143,7 +147,7 @@ keys between releases.
 | `npm run preview`          | Preview the Vite frontend build.                               |
 | `npm run lint`             | Run TypeScript with `tsc --noEmit`.                            |
 | `npm run electron:dev`     | Launch Electron against the local development server.          |
-| `npm run electron:prepare` | Build frontend assets and bundle the server for Electron.      |
+| `npm run electron:prepare` | Generate desktop configuration from `IQRA_SERVER_URL`.       |
 | `npm run electron:build`   | Build the Windows installer without publishing.                |
 | `npm run electron:publish` | Build and publish the Windows installer and update metadata.   |
 
@@ -161,9 +165,9 @@ keys between releases.
 - Express serves HTTP; it does not terminate TLS. For a shared or remote web
   deployment, put it behind a correctly configured HTTPS reverse proxy and
   restrict database/network access appropriately.
-- In the desktop app, the server binds to loopback. The server run directly
-  from the project defaults to `0.0.0.0`; set `HOST=127.0.0.1` for a
-  machine-local browser setup.
+- The server run directly from the project defaults to `0.0.0.0`; set
+  `HOST=127.0.0.1` for a machine-local browser setup. The desktop app connects
+  to the configured hosted server and does not run a local server.
 
 ### MongoDB Atlas DNS troubleshooting
 
