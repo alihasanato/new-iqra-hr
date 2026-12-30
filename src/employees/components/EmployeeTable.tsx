@@ -52,6 +52,10 @@ export const EmployeeTable: React.FC<EmployeeTableProps> = ({
   const {
     searchTerm,
     selectedOrganizationNodes,
+    selectedRegions,
+    selectedPrograms,
+    selectedProjects,
+    selectedPortfolios,
     selectedType,
     selectedStatus,
     selectedManager,
@@ -65,6 +69,7 @@ export const EmployeeTable: React.FC<EmployeeTableProps> = ({
     displayedColumns,
     managerOptions,
     organizationOptions,
+    organizationLevelOptions,
     filteredEmployees,
     totalMonthlySalary,
     maleCount,
@@ -141,18 +146,66 @@ export const EmployeeTable: React.FC<EmployeeTableProps> = ({
                 <h3 className="mb-3 text-xs font-semibold text-slate-700 dark:text-slate-200">
                   {t("employee.location_filters")}
                 </h3>
-                  <div className="grid grid-cols-1 gap-3">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
                   <MultiSelectFilter
-                      label={t("employee.organization_unit")}
-                      placeholder={t("employee.select_organization_unit")}
+                    label={t("employee.organization_unit")}
+                    placeholder={t("employee.select_organization_unit")}
                     searchPlaceholder={t("employee.search_options")}
                     selectedLabel={t("employee.selected_count_label")}
                     selectAllLabel={t("employee.select_all_options")}
                     clearLabel={t("action.clear")}
                     noOptionsLabel={t("employee.no_filter_options")}
-                      options={organizationOptions}
-                      selectedValues={selectedOrganizationNodes}
-                      onChange={filterChangeHandlers.organization}
+                    options={organizationOptions}
+                    selectedValues={selectedOrganizationNodes}
+                    onChange={filterChangeHandlers.organization}
+                  />
+                  <MultiSelectFilter
+                    label={t("employee.filter_region")}
+                    placeholder={t("employee.all_regions")}
+                    searchPlaceholder={t("employee.search_options")}
+                    selectedLabel={t("employee.selected_count_label")}
+                    selectAllLabel={t("employee.select_all_options")}
+                    clearLabel={t("action.clear")}
+                    noOptionsLabel={t("employee.no_filter_options")}
+                    options={organizationLevelOptions.regions}
+                    selectedValues={selectedRegions}
+                    onChange={filterChangeHandlers.regions}
+                  />
+                  <MultiSelectFilter
+                    label={t("employee.filter_program")}
+                    placeholder={t("employee.all_programs")}
+                    searchPlaceholder={t("employee.search_options")}
+                    selectedLabel={t("employee.selected_count_label")}
+                    selectAllLabel={t("employee.select_all_options")}
+                    clearLabel={t("action.clear")}
+                    noOptionsLabel={t("employee.no_filter_options")}
+                    options={organizationLevelOptions.programs}
+                    selectedValues={selectedPrograms}
+                    onChange={filterChangeHandlers.programs}
+                  />
+                  <MultiSelectFilter
+                    label={t("employee.filter_project")}
+                    placeholder={t("employee.all_projects")}
+                    searchPlaceholder={t("employee.search_options")}
+                    selectedLabel={t("employee.selected_count_label")}
+                    selectAllLabel={t("employee.select_all_options")}
+                    clearLabel={t("action.clear")}
+                    noOptionsLabel={t("employee.no_filter_options")}
+                    options={organizationLevelOptions.projects}
+                    selectedValues={selectedProjects}
+                    onChange={filterChangeHandlers.projects}
+                  />
+                  <MultiSelectFilter
+                    label={t("employee.filter_portfolio")}
+                    placeholder={t("employee.all_portfolios")}
+                    searchPlaceholder={t("employee.search_options")}
+                    selectedLabel={t("employee.selected_count_label")}
+                    selectAllLabel={t("employee.select_all_options")}
+                    clearLabel={t("action.clear")}
+                    noOptionsLabel={t("employee.no_filter_options")}
+                    options={organizationLevelOptions.portfolios}
+                    selectedValues={selectedPortfolios}
+                    onChange={filterChangeHandlers.portfolios}
                   />
                 </div>
               </div>

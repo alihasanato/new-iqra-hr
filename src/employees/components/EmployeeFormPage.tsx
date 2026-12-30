@@ -70,9 +70,9 @@ export const EmployeeFormPage: React.FC<EmployeeFormPageProps> = ({
     saveErrorFallback: "Error occurred while saving",
   });
 
-  const managerAssignmentOptions = flattenOrganizationNodes(organizationNodes).map(
-    (option) => ({ value: option.id, label: option.label }),
-  );
+  const managerAssignmentOptions = flattenOrganizationNodes(
+    organizationNodes,
+  ).map((option) => ({ value: option.id, label: option.label }));
 
   return (
     <div className="flex flex-col gap-6 animate-in fade-in duration-200">
@@ -85,7 +85,9 @@ export const EmployeeFormPage: React.FC<EmployeeFormPageProps> = ({
             className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold transition-colors shadow-xs"
           >
             <ArrowIcon className="w-4 h-4 text-cyan-600 dark:text-cyan-400" />
-            <span>{getTranslation("ui.inline.cancel_back", isRtl ? "ar" : "en")}</span>
+            <span>
+              {getTranslation("ui.inline.cancel_back", isRtl ? "ar" : "en")}
+            </span>
           </button>
 
           <div>
@@ -93,12 +95,12 @@ export const EmployeeFormPage: React.FC<EmployeeFormPageProps> = ({
               {isEdit
                 ? `${t("action.edit")}: ${employee?.fullName} (${employee?.id})`
                 : t("nav.new_employee")}
-              <span className="text-[10px] text-cyan-700 dark:text-cyan-400 bg-cyan-50 dark:bg-cyan-950/60 border border-cyan-200 dark:border-cyan-800/60 px-2 py-0.5 rounded font-mono">
-                {getTranslation("ui.inline.audit_logged.208f59", isRtl ? "ar" : "en")}
-              </span>
             </h1>
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-              {getTranslation("ui.inline.all_schema_fields_validated_sensitive_records_en.2a27ea", isRtl ? "ar" : "en")}
+              {getTranslation(
+                "ui.inline.all_schema_fields_validated_sensitive_records_en.2a27ea",
+                isRtl ? "ar" : "en",
+              )}
             </p>
           </div>
         </div>
@@ -151,16 +153,20 @@ export const EmployeeFormPage: React.FC<EmployeeFormPageProps> = ({
 
           <div className="mt-3">
             <label className="block text-slate-800 dark:text-slate-200 mb-1.5 font-bold">
-              {getTranslation("ui.inline.job_duties_enter_comma_separated_tasks", isRtl ? "ar" : "en")}
+              {getTranslation(
+                "ui.inline.job_duties_enter_comma_separated_tasks",
+                isRtl ? "ar" : "en",
+              )}
             </label>
             <textarea
               rows={3}
               value={formData.jobDuties || ""}
               data-field="jobDuties"
               onChange={handleFieldChange}
-              placeholder={
-                getTranslation("ui.inline.e_g_curriculum_development_periodic_testing_revi", isRtl ? "ar" : "en")
-              }
+              placeholder={getTranslation(
+                "ui.inline.e_g_curriculum_development_periodic_testing_revi",
+                isRtl ? "ar" : "en",
+              )}
               className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl p-3 text-slate-900 dark:text-slate-100 text-xs focus:outline-none focus:border-cyan-500 leading-relaxed shadow-xs"
             />
 
@@ -192,7 +198,10 @@ export const EmployeeFormPage: React.FC<EmployeeFormPageProps> = ({
             <User className="w-4 h-4 text-cyan-600 dark:text-cyan-400" />
             <span>
               1.{" "}
-              {getTranslation("ui.inline.personal_contact_information", isRtl ? "ar" : "en")}
+              {getTranslation(
+                "ui.inline.personal_contact_information",
+                isRtl ? "ar" : "en",
+              )}
             </span>
           </h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
@@ -271,7 +280,9 @@ export const EmployeeFormPage: React.FC<EmployeeFormPageProps> = ({
               >
                 <option value="Male">{t("status.Male")}</option>
                 <option value="Female">{t("status.Female")}</option>
-                <option value="Other">{getTranslation("ui.inline.other", isRtl ? "ar" : "en")}</option>
+                <option value="Other">
+                  {getTranslation("ui.inline.other", isRtl ? "ar" : "en")}
+                </option>
               </select>
             </div>
 
@@ -391,7 +402,10 @@ export const EmployeeFormPage: React.FC<EmployeeFormPageProps> = ({
             <Briefcase className="w-4 h-4 text-cyan-600 dark:text-cyan-400" />
             <span>
               2.{" "}
-              {getTranslation("ui.inline.employment_department_work_hours", isRtl ? "ar" : "en")}
+              {getTranslation(
+                "ui.inline.employment_department_work_hours",
+                isRtl ? "ar" : "en",
+              )}
             </span>
           </h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
@@ -533,7 +547,10 @@ export const EmployeeFormPage: React.FC<EmployeeFormPageProps> = ({
             <Award className="w-4 h-4 text-cyan-600 dark:text-cyan-400" />
             <span>
               3.{" "}
-              {getTranslation("ui.inline.academic_degree_certification_skills", isRtl ? "ar" : "en")}
+              {getTranslation(
+                "ui.inline.academic_degree_certification_skills",
+                isRtl ? "ar" : "en",
+              )}
             </span>
           </h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
@@ -605,7 +622,9 @@ export const EmployeeFormPage: React.FC<EmployeeFormPageProps> = ({
                 <option value={1}>1 - {t("form.english_beginner")}</option>
                 <option value={2}>2 - {t("form.english_elementary")}</option>
                 <option value={3}>3 - {t("form.english_intermediate")}</option>
-                <option value={4}>4 - {t("form.english_upper_intermediate")}</option>
+                <option value={4}>
+                  4 - {t("form.english_upper_intermediate")}
+                </option>
                 <option value={5}>5 - {t("form.english_fluent")}</option>
               </select>
             </div>
@@ -647,7 +666,8 @@ export const EmployeeFormPage: React.FC<EmployeeFormPageProps> = ({
             </h2>
             {!canEditSalary && (
               <span className="text-[11px] text-amber-600 dark:text-amber-400 flex items-center gap-1 font-semibold">
-                <ShieldAlert className="w-3.5 h-3.5" /> {t("salary.edit_permission_required")}
+                <ShieldAlert className="w-3.5 h-3.5" />{" "}
+                {t("salary.edit_permission_required")}
               </span>
             )}
           </div>
@@ -687,10 +707,16 @@ export const EmployeeFormPage: React.FC<EmployeeFormPageProps> = ({
               </div>
               <div>
                 <span className="text-slate-900 dark:text-slate-100 font-bold block text-xs">
-                  {getTranslation("ui.inline.register_custody_assets_immediately_after_creati", isRtl ? "ar" : "en")}
+                  {getTranslation(
+                    "ui.inline.register_custody_assets_immediately_after_creati",
+                    isRtl ? "ar" : "en",
+                  )}
                 </span>
                 <span className="text-[11px] text-slate-500 dark:text-slate-400">
-                  {getTranslation("ui.inline.automatically_navigate_to_the_custody_registrati", isRtl ? "ar" : "en")}
+                  {getTranslation(
+                    "ui.inline.automatically_navigate_to_the_custody_registrati",
+                    isRtl ? "ar" : "en",
+                  )}
                 </span>
               </div>
             </div>

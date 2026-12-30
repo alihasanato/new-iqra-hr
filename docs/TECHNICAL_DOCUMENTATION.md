@@ -25,9 +25,11 @@ the only application database; there is no offline or local-database mode.
    Vite middleware on the same server. In production, it serves the built
    frontend and its SPA fallback.
 3. API requests pass through the database middleware. The database engine
-   serializes requests, obtains a MongoDB-backed application-data lock,
-   refreshes its in-memory state, and persists pending changes before returning
-   the response.
+   serializes requests and obtains a MongoDB-backed application-data lock. It
+   checks a shared data-version marker and reloads the in-memory state only
+   when another request has changed the data. Writes persist pending changes
+   and advance the marker before returning the response. Direct MongoDB edits
+   do not advance this marker, so restart the server after making them.
 4. The React app calls same-origin `/api/...` endpoints through
    `AuthContext.authFetch`, which adds the current bearer token.
 5. In a packaged desktop build, Electron loads the HTTPS application URL from

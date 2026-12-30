@@ -110,6 +110,20 @@ export function useEmployeeTable({
   );
   const [selectedOrganizationNodes, setSelectedOrganizationNodes] =
     usePersistentState<string[]>("iqra_hr.employees.organizationNodes.v1", []);
+  const [selectedRegions, setSelectedRegions] = usePersistentState<string[]>(
+    "iqra_hr.employees.regions.v1",
+    [],
+  );
+  const [selectedPrograms, setSelectedPrograms] = usePersistentState<string[]>(
+    "iqra_hr.employees.programs.v1",
+    [],
+  );
+  const [selectedProjects, setSelectedProjects] = usePersistentState<string[]>(
+    "iqra_hr.employees.projects.v1",
+    [],
+  );
+  const [selectedPortfolios, setSelectedPortfolios] =
+    usePersistentState<string[]>("iqra_hr.employees.portfolios.v1", []);
   const [selectedType, setSelectedType] = usePersistentState(
     "iqra_hr.employees.type",
     "ALL",
@@ -163,9 +177,33 @@ export function useEmployeeTable({
     value: option.id,
     label: option.label,
   }));
+  const getLevelOptions = (level: OrganizationNode["level"]) => {
+    const names = new Set<string>();
+    return flatOrganizationNodes
+      .filter(({ node }) => node.level === level)
+      .map(({ node }) => node.name.trim())
+      .filter((name) => {
+        if (!name || names.has(name)) return false;
+        names.add(name);
+        return true;
+      })
+      .map((name) => ({ value: name, label: name }))
+      .sort((first, second) =>
+        first.label.localeCompare(second.label, isRtl ? "ar" : "en"),
+      );
+  };
+  const organizationLevelOptions = {
+    regions: getLevelOptions("area"),
+    programs: getLevelOptions("program"),
+    projects: getLevelOptions("project"),
+    portfolios: getLevelOptions("portfolio"),
+  };
   const selectedOrganizationNodeIds = getDescendantOrganizationNodeIds(
     organizationNodes,
     selectedOrganizationNodes,
+  );
+  const organizationPathsByNodeId = new Map(
+    flatOrganizationNodes.map((option) => [option.id, option.path]),
   );
   const organizationNodesByManager = new Map<string, Set<string>>();
   for (const manager of managerOptions) {
@@ -177,6 +215,21 @@ export function useEmployeeTable({
       getDescendantOrganizationNodeIds(organizationNodes, managedNodeIds),
     );
   }
+  const matchesOrganizationLevel = (
+    employee: Employee,
+    level: OrganizationNode["level"],
+    selectedNames: string[],
+  ) => {
+    if (selectedNames.length === 0) return true;
+    return Boolean(
+      organizationPathsByNodeId
+        .get(employee.organizationNodeId ?? "")
+        ?.some(
+          (node) =>
+            node.level === level && selectedNames.includes(node.name.trim()),
+        ),
+    );
+  };
   const filteredEmployees = employees.filter((emp) => {
     const query = searchTerm.trim().toLowerCase();
     const matchesSearch =
@@ -197,6 +250,22 @@ export function useEmployeeTable({
     const matchesOrganization =
       selectedOrganizationNodes.length === 0 ||
       selectedOrganizationNodeIds.has(emp.organizationNodeId ?? "");
+    const matchesRegion = matchesOrganizationLevel(emp, "area", selectedRegions);
+    const matchesProgram = matchesOrganizationLevel(
+      emp,
+      "program",
+      selectedPrograms,
+    );
+    const matchesProject = matchesOrganizationLevel(
+      emp,
+      "project",
+      selectedProjects,
+    );
+    const matchesPortfolio = matchesOrganizationLevel(
+      emp,
+      "portfolio",
+      selectedPortfolios,
+    );
     const matchesManager =
       selectedManager === "ALL" ||
       Boolean(
@@ -216,6 +285,10 @@ export function useEmployeeTable({
       matchesType &&
       matchesStatus &&
       matchesOrganization &&
+      matchesRegion &&
+      matchesProgram &&
+      matchesProject &&
+      matchesPortfolio &&
       matchesManager &&
       matchesManagerFlag
     );
@@ -240,6 +313,10 @@ export function useEmployeeTable({
   };
   const filterChangeHandlers = {
     organization: (values: string[]) => setSelectedOrganizationNodes(values),
+    regions: (values: string[]) => setSelectedRegions(values),
+    programs: (values: string[]) => setSelectedPrograms(values),
+    projects: (values: string[]) => setSelectedProjects(values),
+    portfolios: (values: string[]) => setSelectedPortfolios(values),
   };
   const handleSearchChange = (event: ChangeEvent<HTMLInputElement>) =>
     setSearchTerm(event.currentTarget.value);
@@ -323,6 +400,10 @@ export function useEmployeeTable({
     selectedType !== "ALL" ||
     selectedStatus !== "ALL" ||
     selectedOrganizationNodes.length > 0 ||
+    selectedRegions.length > 0 ||
+    selectedPrograms.length > 0 ||
+    selectedProjects.length > 0 ||
+    selectedPortfolios.length > 0 ||
     selectedManager !== "ALL" ||
     managerFilter !== "ALL",
   );
@@ -331,6 +412,10 @@ export function useEmployeeTable({
     setSelectedType("ALL");
     setSelectedStatus("ALL");
     setSelectedOrganizationNodes([]);
+    setSelectedRegions([]);
+    setSelectedPrograms([]);
+    setSelectedProjects([]);
+    setSelectedPortfolios([]);
     setSelectedManager("ALL");
     setManagerFilter("ALL");
   };
@@ -412,6 +497,10 @@ export function useEmployeeTable({
       selectedType,
       selectedStatus,
       selectedOrganizationNodes,
+      selectedRegions,
+      selectedPrograms,
+      selectedProjects,
+      selectedPortfolios,
       selectedManager,
       managerFilter,
       sort,
@@ -425,6 +514,10 @@ export function useEmployeeTable({
   return {
     searchTerm,
     selectedOrganizationNodes,
+    selectedRegions,
+    selectedPrograms,
+    selectedProjects,
+    selectedPortfolios,
     selectedType,
     selectedStatus,
     selectedManager,
@@ -439,6 +532,7 @@ export function useEmployeeTable({
     displayedColumns,
     managerOptions,
     organizationOptions,
+    organizationLevelOptions,
     filteredEmployees,
     totalMonthlySalary,
     maleCount,

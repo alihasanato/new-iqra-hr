@@ -152,6 +152,7 @@ export function useSearchableSelect({
       const option = filteredOptions.find(
         (item) => item.value === selectedValue,
       );
+      if (option?.disabled) return;
       if (option) setSelectedOptionCache(option);
       onChange(selectedValue);
       setIsOpen(false);
@@ -190,8 +191,11 @@ export function useSearchableSelect({
         setIsOpen(false);
       } else if (event.key === "Enter") {
         event.preventDefault();
-        if (filteredOptions.length > 0) {
-          handleSelect(filteredOptions[0].value);
+        const firstEnabledOption = filteredOptions.find(
+          (option) => !option.disabled,
+        );
+        if (firstEnabledOption) {
+          handleSelect(firstEnabledOption.value);
         } else if (allowCustom && searchTerm.trim()) {
           handleCreateCustom();
         }

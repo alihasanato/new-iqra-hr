@@ -74,6 +74,10 @@ a {
   --border-color: #e2e8f0;
 }
 
+.organization-chart-source {
+  display: none;
+}
+
 /* Print utilities for Employee ID Card & Asset Handover Receipt */
 @media print {
   *,

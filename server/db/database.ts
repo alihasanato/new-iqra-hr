@@ -277,6 +277,7 @@ const INITIAL_CATEGORIES = [
   "مركبات وسيارات / Company Vehicles",
   "بطاقات وصول ومفاتيح أمان / Access Keys",
 ];
+const APPLICATION_DATA_VERSION_ID = "application-data-version";
 
 const INITIAL_BRANDS = [
   "Apple",
@@ -315,6 +316,7 @@ class DatabaseEngine {
   private mongoClient?: MongoClient;
   private mongoDatabase?: Db;
   private dirty = false;
+  private dataVersion: string | null = null;
   private requestQueue: Promise<void> = Promise.resolve();
 
   public async connect(): Promise<void> {
@@ -365,6 +367,23 @@ class DatabaseEngine {
     });
   }
 
+  private async readDataVersion(): Promise<string | null> {
+    if (!this.mongoDatabase) throw new Error("MongoDB is not connected.");
+    const record = await this.mongoDatabase
+      .collection<MongoRecord>("settings")
+      .findOne(
+        { _id: APPLICATION_DATA_VERSION_ID },
+        { projection: { version: 1 } },
+      );
+    return typeof record?.version === "string" ? record.version : null;
+  }
+
+  private async refreshIfChanged(): Promise<void> {
+    if ((await this.readDataVersion()) !== this.dataVersion) {
+      await this.refreshFromMongo();
+    }
+  }
+
   private async refreshFromMongo(): Promise<void> {
     if (!this.mongoDatabase) throw new Error("MongoDB is not connected.");
 
@@ -384,6 +403,7 @@ class DatabaseEngine {
       organizationNodes,
       clearanceForms,
       auditLogs,
+      applicationDataVersion,
     ] = await Promise.all([
       this.loadRecords<User>("users"),
       this.loadRecords<Employee>("employees"),
@@ -410,6 +430,12 @@ class DatabaseEngine {
       this.loadRecords<OrganizationNode>("organizationNodes"),
       this.loadRecords<ClearanceForm>("clearanceForms"),
       this.loadRecords<AuditLog>("auditLogs"),
+      this.mongoDatabase
+        .collection<MongoRecord>("settings")
+        .findOne(
+          { _id: APPLICATION_DATA_VERSION_ID },
+          { projection: { version: 1 } },
+        ),
     ]);
 
     this.data = {
@@ -431,6 +457,10 @@ class DatabaseEngine {
       clearanceForms,
       auditLogs,
     };
+    this.dataVersion =
+      typeof applicationDataVersion?.version === "string"
+        ? applicationDataVersion.version
+        : null;
     this.dirty = false;
   }
 
@@ -461,6 +491,11 @@ class DatabaseEngine {
         officeLocation: "",
         isManager: false,
       };
+      await settings.updateOne(
+        { _id: APPLICATION_DATA_VERSION_ID },
+        { $set: { version: randomUUID() } },
+        { upsert: true },
+      );
       await Promise.all([
         this.mongoDatabase
           .collection<MongoRecord>("employees")
@@ -539,6 +574,15 @@ class DatabaseEngine {
     if (!this.dirty) return;
     if (!this.mongoDatabase) throw new Error("MongoDB is not connected.");
 
+    const version = randomUUID();
+    await this.mongoDatabase
+      .collection<MongoRecord>("settings")
+      .updateOne(
+        { _id: APPLICATION_DATA_VERSION_ID },
+        { $set: { version } },
+        { upsert: true },
+      );
+    this.dataVersion = version;
     await Promise.all([
       this.persistRecords("users", this.data.users),
       this.persistRecords("employees", this.data.employees),
@@ -656,7 +700,7 @@ class DatabaseEngine {
       let releaseMongoLock: (() => Promise<void>) | undefined;
       try {
         releaseMongoLock = await this.acquireMongoLock();
-        await this.refreshFromMongo();
+        await this.refreshIfChanged();
       } catch (error) {
         if (releaseMongoLock) {
           try {

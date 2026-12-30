@@ -15,6 +15,7 @@ export interface SearchableOption {
   label: string;
   sublabel?: string;
   badge?: string;
+  disabled?: boolean;
 }
 
 export interface SearchableSelectProps {
@@ -229,15 +230,19 @@ export const SearchableSelect: React.FC<SearchableSelectProps> = ({
                   <button
                     key={opt.value}
                     type="button"
+                    disabled={opt.disabled}
                     data-option-value={opt.value}
                     onClick={handleOptionClick}
                     className={`w-full flex items-center justify-between gap-2 px-3 py-2 rounded-lg text-left text-xs transition-colors ${
-                      isSelected
-                        ? "bg-cyan-500/10 text-cyan-700 dark:text-cyan-300 font-semibold"
-                        : "text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800/70"
+                      opt.disabled
+                        ? "cursor-not-allowed bg-slate-50 text-slate-400 opacity-60 dark:bg-slate-950 dark:text-slate-500"
+                        : isSelected
+                          ? "bg-cyan-500/10 text-cyan-700 dark:text-cyan-300 font-semibold"
+                          : "text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800/70"
                     }`}
                     role="option"
                     aria-selected={isSelected}
+                    aria-disabled={opt.disabled || undefined}
                   >
                     <div className="min-w-0 flex-1 truncate text-left">
                       <div className="truncate font-medium">{opt.label}</div>

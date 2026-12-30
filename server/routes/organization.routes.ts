@@ -372,4 +372,73 @@ router.put(
   },
 );
 
+router.delete(
+  "/:nodeId/employees/:employeeId",
+  authenticate,
+  requirePermission("users:manage"),
+  (req: AuthenticatedRequest, res) => {
+    const nodeId = req.params.nodeId;
+    const employeeId = req.params.employeeId;
+    const nodes = db.getOrganizationNodes();
+    const node = flattenOrganizationNodes(nodes).find(
+      (option) => option.id === nodeId,
+    )?.node;
+    if (!node) {
+      res.status(404).json({ error: "Organization level not found." });
+      return;
+    }
+
+    const employee = db.getRawEmployeeById(employeeId);
+    if (!employee) {
+      res.status(404).json({ error: "Employee not found." });
+      return;
+    }
+    if (employee.organizationNodeId !== nodeId) {
+      res.status(409).json({
+        error: "Employee is not assigned to this organization level.",
+      });
+      return;
+    }
+
+    const accessibleEmployeeIds = getAccessibleEmployeeIds(req);
+    if (accessibleEmployeeIds && !accessibleEmployeeIds.has(employeeId)) {
+      res.status(403).json({
+        error: "This employee is outside your scope.",
+      });
+      return;
+    }
+    const accessibleNodeIds = getVisibleOrganizationNodeIds(
+      req,
+      nodes,
+      accessibleEmployeeIds,
+    );
+    if (accessibleNodeIds && !accessibleNodeIds.has(nodeId)) {
+      res.status(403).json({
+        error: "This organization level is outside your scope.",
+      });
+      return;
+    }
+
+    const updated = db.updateEmployee(employeeId, {
+      organizationNodeId: undefined,
+      ...getOrganizationEmployeeFields(nodes),
+    });
+    if (!updated) {
+      res.status(500).json({ error: "Failed to unassign employee." });
+      return;
+    }
+    db.logAudit({
+      actorId: req.user!.id,
+      actorName: req.user!.fullName,
+      actorRole: req.user!.role,
+      action: "UPDATE",
+      entityType: "Employee",
+      entityId: employeeId,
+      details: `Unassigned employee '${employee.fullName}' from organization level '${node.name}'`,
+      ipAddress: req.ip || "127.0.0.1",
+    });
+    res.json({ success: true });
+  },
+);
+
 export default router;

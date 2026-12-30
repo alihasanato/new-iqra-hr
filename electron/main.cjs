@@ -46,7 +46,7 @@ autoUpdater.on("error", (error) =>
 );
 
 ipcMain.handle("app-update-get-status", () => updateStatus);
-ipcMain.handle("app-get-version", () => app.getVersion());
+ipcMain.handle("app-get-version", () => require("../package.json").version);
 ipcMain.handle("app-update-check", async () => {
   if (!app.isPackaged) {
     setUpdateStatus("not-available", { version: app.getVersion() });

@@ -3,6 +3,26 @@
 هذا الملف يوضح ملخص التحديثات الجديدة للمستخدمين بطريقة مبسطة وغير تقنية.
 يضاف هنا كل إصدار جديد قبل نشره، مع توضيح أهم التحسينات والإصلاحات الجديدة.
 
+## الإصدار 0.8.4 || Version 0.8.4
+
+**تاريخ الإصدار:** 30 ديسمبر 2026 || **Released:** December 30, 2026
+
+### ما الجديد || What's new
+
+- AR: أصبح بإمكان المستخدم تصفية سجل الموظفين مباشرة حسب المنطقة والبرنامج والمشروع والمحفظة، مع استمرار التصفية باستخدام الهيكل التنظيمي الكامل.
+  EN: The employee list can now be filtered directly by region, program, project, and portfolio, while keeping the full organization-tree filter.
+- AR: يظهر الموظف المرتبط مسبقاً بالمستوى ضمن نتائج البحث مع تمييزه وتعطيل اختياره، كما يمكن إلغاء ربط الموظف من قائمة موظفي المستوى أثناء تعديل الهيكل.
+  EN: Employees already assigned to a level remain visible in search, marked as already added and disabled; employees can also be unassigned from a level's employee list while editing the structure.
+- AR: أصبح تصدير الهيكل التنظيمي إلى XLSX يعرضه كمخطط شجري، مع إمكانية طي المستويات وتوسيعها، وتظهر المستويات الجديدة أولاً.
+  EN: Organization structures can be exported to XLSX as a tree; sections can be collapsed or expanded, and newly added levels appear first.
+
+### تحسينات وإصلاحات || Improvements and fixes
+
+- AR: تسريع الطلبات المتكررة بإعادة تحميل بيانات قاعدة البيانات عند تغيّرها فقط.
+  EN: Repeated requests are faster by reloading database data only when it has changed.
+- AR: يعرض شريط التطبيق إصدار البرنامج المحدد في package.json بدلاً من إصدار Electron.
+  EN: The app bar now shows the application version from package.json instead of the Electron version.
+
 ## الإصدار 0.8.2 || Version 0.8.2
 
 ### ما الجديد || What's new

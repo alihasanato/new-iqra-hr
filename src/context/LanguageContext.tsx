@@ -11,11 +11,14 @@ interface LanguageContextType {
 
 const translations: Record<Language, Record<string, string>> = {
   ar: {
-    "ui.inline.a_voucher_already_exists_for_this_employee_and_m": "تم إصدار قسيمة لهذا الموظف في الشهر المحدد بالفعل.",
-    "ui.inline.a_voucher_cannot_be_issued_until_this_employee_s": "لا يمكن إصدار القسيمة قبل اعتماد بيانات الموظف في مسير القسم.",
+    "ui.inline.a_voucher_already_exists_for_this_employee_and_m":
+      "تم إصدار قسيمة لهذا الموظف في الشهر المحدد بالفعل.",
+    "ui.inline.a_voucher_cannot_be_issued_until_this_employee_s":
+      "لا يمكن إصدار القسيمة قبل اعتماد بيانات الموظف في مسير القسم.",
     "ui.inline.academic_credentials": "المؤهلات العلمية والمهارات",
     "ui.inline.academic_credentials_skills": "المؤهلات العلمية والمهارات",
-    "ui.inline.academic_degree_certification_skills": "المؤهلات العلمية والمهارات",
+    "ui.inline.academic_degree_certification_skills":
+      "المؤهلات العلمية والمهارات",
     "ui.inline.account_status_updated": "تم تحديث حالة الحساب.",
     "ui.inline.actions": "الإجراءات",
     "ui.inline.activate_account": "تفعيل الحساب",
@@ -31,43 +34,53 @@ const translations: Record<Language, Record<string, string>> = {
     "ui.inline.all_custodians": "جميع الموظفين",
     "ui.inline.all_employees": "جميع الموظفين",
     "ui.inline.all_employees.e292d9": "جميع الموظفين (All Employees)",
-    "ui.inline.all_schema_fields_validated_sensitive_records_en": "جميع الحقول تخضع للتحقق الأمني، وتشفر البيانات الحساسة فورياً.",
-    "ui.inline.all_schema_fields_validated_sensitive_records_en.2a27ea": "جميع الحقول تخضع للتحقق الإداري، وتُشفر البيانات الحساسة فورياً.",
+    "ui.inline.all_schema_fields_validated_sensitive_records_en":
+      "جميع الحقول تخضع للتحقق الأمني، وتشفر البيانات الحساسة فورياً.",
+    "ui.inline.all_schema_fields_validated_sensitive_records_en.2a27ea":
+      "جميع الحقول تخضع للتحقق الإداري، وتُشفر البيانات الحساسة فورياً.",
     "ui.inline.all_statuses": "جميع الحالات",
     "ui.inline.all_statuses.802f9e": "جميع الحالات",
     "ui.inline.all_types": "جميع أنواع العقود",
     "ui.inline.amount": "المبلغ",
     "ui.inline.annual_limit_days": "الحد السنوي (أيام)",
-    "ui.inline.annual_limit_must_be_a_whole_number_from_0_to_36": "يجب أن يكون الحد السنوي بين 0 و365 يوماً.",
+    "ui.inline.annual_limit_must_be_a_whole_number_from_0_to_36":
+      "يجب أن يكون الحد السنوي بين 0 و365 يوماً.",
     "ui.inline.approve": "موافقة",
     "ui.inline.approve_payroll": "اعتماد الكشف",
     "ui.inline.approved": "مقبول",
     "ui.inline.approved_leaves": "إجازات معتمدة",
-    "ui.inline.are_you_sure_you_want_to_close_this_administrati": "هل أنت متأكد من رغبتك في إغلاق الجلسة الحالية؟ تحفظ جميع التعديلات في قاعدة بيانات MongoDB.",
+    "ui.inline.are_you_sure_you_want_to_close_this_administrati":
+      "هل أنت متأكد من رغبتك في إغلاق الجلسة الحالية؟ تحفظ جميع التعديلات في قاعدة بيانات MongoDB.",
     "ui.inline.assigned_tasks": "مهام معتمدة",
     "ui.inline.audit_logged": "موثق في سجل الرقابة",
-    "ui.inline.audit_logged.208f59": "موثق بسجل الرقابة",
     "ui.inline.audit_mutation_diff": "تفاصيل الفروقات والتغييرات الجنائية",
-    "ui.inline.audited_mutations_checked_with_valid_hmac_signat": "حركات تم فحصها والتأكد من مطابقة توقيعها الرقمي بالكامل بنجاح.",
+    "ui.inline.audited_mutations_checked_with_valid_hmac_signat":
+      "حركات تم فحصها والتأكد من مطابقة توقيعها الرقمي بالكامل بنجاح.",
     "ui.inline.auditing": "جاري الفحص...",
     "ui.inline.authorize_payroll_voucher": "إصدار وتوثيق قسيمة راتب جديدة",
     "ui.inline.authorize_voucher": "اعتماد وصرف القسيمة",
-    "ui.inline.automatically_navigate_to_the_custody_registrati": "فتح صفحة إدخال الأجهزة والعهد التقنية (الحاسوب، الشاشة، الرقم التسلسلي، والضمان) فور إتمام إضافة الموظف.",
-    "ui.inline.automatically_open_the_custody_registration_moda": "فتح نافذة إدخال الأجهزة (الحاسوب، الشاشة، الرقم التسلسلي، والضمان) فور إتمام إضافة الموظف.",
+    "ui.inline.automatically_navigate_to_the_custody_registrati":
+      "فتح صفحة إدخال الأجهزة والعهد التقنية (الحاسوب، الشاشة، الرقم التسلسلي، والضمان) فور إتمام إضافة الموظف.",
+    "ui.inline.automatically_open_the_custody_registration_moda":
+      "فتح نافذة إدخال الأجهزة (الحاسوب، الشاشة، الرقم التسلسلي، والضمان) فور إتمام إضافة الموظف.",
     "ui.inline.back": "العودة",
     "ui.inline.back_to_directory": "العودة للسجل",
     "ui.inline.back_to_employee_directory": "العودة لقائمة الموظفين",
     "ui.inline.back_to_payroll": "العودة لمسيرات الرواتب",
-    "ui.inline.batch_import_employee_records": "استيراد جماعي لكافة سجلات الموظفين.",
+    "ui.inline.batch_import_employee_records":
+      "استيراد جماعي لكافة سجلات الموظفين.",
     "ui.inline.bulk_csv_employee_data_import": "استيراد الكوادر من ملف CSV",
-    "ui.inline.calculated_from_the_approved_payroll_row_includi": "حسب بيانات المسير المعتمد، بما فيها السلف والخصومات الأخرى.",
+    "ui.inline.calculated_from_the_approved_payroll_row_includi":
+      "حسب بيانات المسير المعتمد، بما فيها السلف والخصومات الأخرى.",
     "ui.inline.calculated_total": "الإجمالي المحسوب:",
     "ui.inline.cancel": "إلغاء",
     "ui.inline.cancel_back": "إلغاء والعودة",
-    "ui.inline.card_qr_code_authenticity_validator": "نظام التحقق الرقمي من بطاقات الموظفين (QR Validator)",
+    "ui.inline.card_qr_code_authenticity_validator":
+      "نظام التحقق الرقمي من بطاقات الموظفين (QR Validator)",
     "ui.inline.clear": "إلغاء التحديد",
     "ui.inline.clear.8d6afa": "مسح الكل",
-    "ui.inline.click_to_select_csv_file_or_drag_and_drop": "انقر هنا لاختيار ملف CSV أو قم بسحبه وإفلاته",
+    "ui.inline.click_to_select_csv_file_or_drag_and_drop":
+      "انقر هنا لاختيار ملف CSV أو قم بسحبه وإفلاته",
     "ui.inline.close": "إغلاق",
     "ui.inline.close_application": "إغلاق التطبيق",
     "ui.inline.close_form": "إغلاق النموذج",
@@ -77,13 +90,18 @@ const translations: Record<Language, Record<string, string>> = {
     "ui.inline.coming_soon": "قريبًا",
     "ui.inline.compensation_security": "المسيرات والراتب والأمان المشفر",
     "ui.inline.confirm_employee_deletion": "تأكيد حذف سجل الموظف",
-    "ui.inline.could_not_connect_to_the_online_database": "تعذر الاتصال بقاعدة البيانات عبر الإنترنت.",
-    "ui.inline.could_not_load_the_approved_payroll_row": "تعذر تحميل بيانات المسير المعتمد.",
-    "ui.inline.create_sign_in_accounts_and_manage_access_roles_": "إنشاء حسابات الدخول وإدارة الأدوار وحالة الحساب.",
+    "ui.inline.could_not_connect_to_the_online_database":
+      "تعذر الاتصال بقاعدة البيانات عبر الإنترنت.",
+    "ui.inline.could_not_load_the_approved_payroll_row":
+      "تعذر تحميل بيانات المسير المعتمد.",
+    "ui.inline.create_sign_in_accounts_and_manage_access_roles_":
+      "إنشاء حسابات الدخول وإدارة الأدوار وحالة الحساب.",
     "ui.inline.cryptographic_qr_token": "رمز التوكن المشفر (QR Token)",
     "ui.inline.cryptographic_signature": "التوقيع الرقمي للبصمة:",
-    "ui.inline.cryptographic_signature_matches_the_active_emplo": "البصمة الرقمية مطابقة تماماً لسجل الموظف في قاعدة البيانات.",
-    "ui.inline.cryptographically_chained_audit_trail_verifying_": "توثيق غير قابل للتعديل لجميع العمليات (إضافة، تعديل، حذف، عهد) مع توقيع رقمي مستقل لكل حركة.",
+    "ui.inline.cryptographic_signature_matches_the_active_emplo":
+      "البصمة الرقمية مطابقة تماماً لسجل الموظف في قاعدة البيانات.",
+    "ui.inline.cryptographically_chained_audit_trail_verifying_":
+      "توثيق غير قابل للتعديل لجميع العمليات (إضافة، تعديل، حذف، عهد) مع توقيع رقمي مستقل لكل حركة.",
     "ui.inline.custom_permissions": "صلاحيات إضافية قابلة للتخصيص",
     "ui.inline.dark": "ليلي",
     "ui.inline.dates": "الفترة",
@@ -95,35 +113,45 @@ const translations: Record<Language, Record<string, string>> = {
     "ui.inline.delete_record": "تأكيد الحذف",
     "ui.inline.department_submission": "كشوفات القسم",
     "ui.inline.digital_cryptographic_qr_token": "رمز التحقق الرقمي المشفر:",
-    "ui.inline.discover_the_latest_features_improvements_and_fi": "اكتشف أحدث الميزات والتحسينات والإصلاحات في بوابة إقرأ للموارد البشرية.",
+    "ui.inline.discover_the_latest_features_improvements_and_fi":
+      "اكتشف أحدث الميزات والتحسينات والإصلاحات في بوابة إقرأ للموارد البشرية.",
     "ui.inline.download_file": "تنزيل الملف",
     "ui.inline.download_template": "تحميل القالب",
     "ui.inline.downloading": "جاري التحميل...",
     "ui.inline.draft_saved": "تم حفظ المسودة.",
-    "ui.inline.e_g_curriculum_design_standardized_testing_revie": "مثال: تطوير المناهج التعليمية، مراجعة الاختبارات المعيارية، تدريب الكادر التدريسي، إعداد التقارير الشهرية...",
-    "ui.inline.e_g_curriculum_development_periodic_testing_revi": "مثال: تطوير المناهج والبرامج الأكاديمية، مراجعة الاختبارات الدورية، تدريب الكادر الوظيفي، إعداد التقارير الشهرية، التنسيق مع إدارة الموارد...",
+    "ui.inline.e_g_curriculum_design_standardized_testing_revie":
+      "مثال: تطوير المناهج التعليمية، مراجعة الاختبارات المعيارية، تدريب الكادر التدريسي، إعداد التقارير الشهرية...",
+    "ui.inline.e_g_curriculum_development_periodic_testing_revi":
+      "مثال: تطوير المناهج والبرامج الأكاديمية، مراجعة الاختبارات الدورية، تدريب الكادر الوظيفي، إعداد التقارير الشهرية، التنسيق مع إدارة الموارد...",
     "ui.inline.edit": "تعديل",
     "ui.inline.edit_user_account": "تعديل حساب المستخدم",
     "ui.inline.email_address": "البريد الإلكتروني",
     "ui.inline.employee_advance_payments": "سجل السلف الشهرية للموظف",
     "ui.inline.employee_file": "ملف الموظف",
     "ui.inline.employee_record": "سجل الموظف",
-    "ui.inline.employee_record_updated_successfully": "تم تحديث بيانات الموظف بنجاح.",
-    "ui.inline.employee_records_exported_successfully": "تم تصدير السجلات بنجاح.",
+    "ui.inline.employee_record_updated_successfully":
+      "تم تحديث بيانات الموظف بنجاح.",
+    "ui.inline.employee_records_exported_successfully":
+      "تم تصدير السجلات بنجاح.",
     "ui.inline.employee_s": "موظف/موظفون",
     "ui.inline.employee_status": "حالة الموظف",
     "ui.inline.employment_assignment": "بيانات الوظيفة وموقع العمل",
-    "ui.inline.employment_department_work_hours": "بيانات الوظيفة والقسم وموقع العمل",
-    "ui.inline.employment_schedule_assignment": "بيانات الوظيفة، الدوام وموقع العمل",
+    "ui.inline.employment_department_work_hours":
+      "بيانات الوظيفة والقسم وموقع العمل",
+    "ui.inline.employment_schedule_assignment":
+      "بيانات الوظيفة، الدوام وموقع العمل",
     "ui.inline.employment_type": "نوع التوظيف",
     "ui.inline.encrypted_at_rest": "حقول مشفرة أثناء الحفظ",
     "ui.inline.english": "العربية",
-    "ui.inline.enter_your_account_credentials_to_access_the_por": "أدخل بيانات حسابك للوصول إلى النظام.",
+    "ui.inline.enter_your_account_credentials_to_access_the_por":
+      "أدخل بيانات حسابك للوصول إلى النظام.",
     "ui.inline.exit_app": "إغلاق التطبيق",
     "ui.inline.failed_to_delete_employee": "فشل حذف الموظف.",
     "ui.inline.failed_to_export_employee_records": "فشل تصدير السجلات.",
-    "ui.inline.failed_to_save_employee_check_server_response_or": "تعذر حفظ سجل الموظف. تحقق من اتصال الخادم أو صلاحيات الدور.",
-    "ui.inline.file_size_must_not_exceed_4_mb": "يجب ألا يتجاوز حجم الملف 4 ميغابايت.",
+    "ui.inline.failed_to_save_employee_check_server_response_or":
+      "تعذر حفظ سجل الموظف. تحقق من اتصال الخادم أو صلاحيات الدور.",
+    "ui.inline.file_size_must_not_exceed_4_mb":
+      "يجب ألا يتجاوز حجم الملف 4 ميغابايت.",
     "ui.inline.filter_brand": "تصفية بالشركة...",
     "ui.inline.filter_by_employee": "تصفية بالموظف...",
     "ui.inline.filter_category": "تصفية بالتصنيف...",
@@ -134,25 +162,33 @@ const translations: Record<Language, Record<string, string>> = {
     "ui.inline.generate_voucher": "إصدار قسيمة راتب",
     "ui.inline.hrs": "ساعة",
     "ui.inline.hrs_wk": "ساعة عمل أسبوعياً",
-    "ui.inline.import_failed_see_detailed_errors_below": "فشل استيراد الملف. راجع الأخطاء الموضحة أدناه:",
+    "ui.inline.import_failed_see_detailed_errors_below":
+      "فشل استيراد الملف. راجع الأخطاء الموضحة أدناه:",
     "ui.inline.import_records": "بدء استيراد البيانات",
     "ui.inline.in_custody": "مسلمة على ذمة الموظفين",
     "ui.inline.inactive": "معطل",
-    "ui.inline.inspect_and_cryptographically_verify_credentials": "فحص ومطابقة البصمة الرقمية للرمز المشفر والتأكد من مطابقة السجل في قاعدة البيانات.",
-    "ui.inline.instant_encryption_applied_to_all_incoming_salar": "تشفير فوري لكافة الرواتب والأرقام الوطنية.",
-    "ui.inline.invalid_or_compromised_badge": "تحذير: رمز غير صالح أو غير معتمد (INVALID BADGE)",
-    "ui.inline.job_duties_enter_comma_separated_tasks": "قائمة المهام الوظيفية (أدخل المهام مفصولة بفواصل)",
-    "ui.inline.job_duties_list_comma_separated_tasks": "قائمة المهام الوظيفية (أدخل المهام مفصولة بفاصلة)",
+    "ui.inline.inspect_and_cryptographically_verify_credentials":
+      "فحص ومطابقة البصمة الرقمية للرمز المشفر والتأكد من مطابقة السجل في قاعدة البيانات.",
+    "ui.inline.instant_encryption_applied_to_all_incoming_salar":
+      "تشفير فوري لكافة الرواتب والأرقام الوطنية.",
+    "ui.inline.invalid_or_compromised_badge":
+      "تحذير: رمز غير صالح أو غير معتمد (INVALID BADGE)",
+    "ui.inline.job_duties_enter_comma_separated_tasks":
+      "قائمة المهام الوظيفية (أدخل المهام مفصولة بفواصل)",
+    "ui.inline.job_duties_list_comma_separated_tasks":
+      "قائمة المهام الوظيفية (أدخل المهام مفصولة بفاصلة)",
     "ui.inline.last_sign_in": "آخر دخول",
     "ui.inline.late_arrivals": "تأخير مسجل",
     "ui.inline.latest": "الأحدث",
-    "ui.inline.leave_blank_to_keep_the_current_password": "اتركه فارغاً للإبقاء على كلمة المرور الحالية",
+    "ui.inline.leave_blank_to_keep_the_current_password":
+      "اتركه فارغاً للإبقاء على كلمة المرور الحالية",
     "ui.inline.ledger_integrity_report": "تقرير فحص السلامة المشفرة:",
     "ui.inline.level": "المستوى",
     "ui.inline.light": "نهاري",
     "ui.inline.linked_employee_record": "سجل الموظف المرتبط",
     "ui.inline.loading": "جاري التحميل...",
-    "ui.inline.loading_department_payroll_data": "جارٍ تحميل بيانات مسير القسم...",
+    "ui.inline.loading_department_payroll_data":
+      "جارٍ تحميل بيانات مسير القسم...",
     "ui.inline.loading_payroll": "جارٍ تحميل البيانات...",
     "ui.inline.loading_users": "جارٍ تحميل المستخدمين...",
     "ui.inline.log_attendance": "تسجيل حضور جديد",
@@ -161,32 +197,42 @@ const translations: Record<Language, Record<string, string>> = {
     "ui.inline.maximize_fullscreen": "تكبير النافذة / ملء الشاشة",
     "ui.inline.maximum_file_size_4_mb": "الحد الأقصى لحجم الملف 4 ميغابايت.",
     "ui.inline.minimize_window": "تصغير النافذة",
-    "ui.inline.monthly_advance_limit_of_base_salary": "الحد الأقصى للسلفة كنسبة من الراتب الأساسي",
+    "ui.inline.monthly_advance_limit_of_base_salary":
+      "الحد الأقصى للسلفة كنسبة من الراتب الأساسي",
     "ui.inline.monthly_department_payroll": "كشوف الرواتب الشهرية للقسم",
     "ui.inline.never": "لم يسجل الدخول",
-    "ui.inline.new_employee_created_encrypted": "تم تسجيل وتشفير الموظف الجديد بنجاح.",
+    "ui.inline.new_employee_created_encrypted":
+      "تم تسجيل وتشفير الموظف الجديد بنجاح.",
     "ui.inline.new_request": "طلب إجازة",
     "ui.inline.new_user_account": "حساب مستخدم جديد",
     "ui.inline.next": "التالي",
-    "ui.inline.no_advances_for_this_employee_in_this_month": "لا توجد سلف لهذا الموظف في الشهر.",
-    "ui.inline.no_approved_payroll_row_for_this_employee_and_mo": "لا يوجد صف معتمد لهذا الموظف والشهر. اعتمد مسير القسم أولاً.",
-    "ui.inline.no_department_submissions_for_this_month": "لا توجد كشوفات لهذا الشهر.",
+    "ui.inline.no_advances_for_this_employee_in_this_month":
+      "لا توجد سلف لهذا الموظف في الشهر.",
+    "ui.inline.no_approved_payroll_row_for_this_employee_and_mo":
+      "لا يوجد صف معتمد لهذا الموظف والشهر. اعتمد مسير القسم أولاً.",
+    "ui.inline.no_department_submissions_for_this_month":
+      "لا توجد كشوفات لهذا الشهر.",
     "ui.inline.no_employees_found": "لا يوجد موظفون.",
-    "ui.inline.no_employees_found_for_this_department": "لا يوجد موظفون في هذا القسم.",
+    "ui.inline.no_employees_found_for_this_department":
+      "لا يوجد موظفون في هذا القسم.",
     "ui.inline.no_matching_options": "لا توجد نتائج مطابقة",
     "ui.inline.no_matching_options_found": "لا توجد نتائج مطابقة",
-    "ui.inline.no_records_were_imported_check_the_file_format_a": "لم يتم استيراد أي سجلات. تحقق من تنسيق الملف والبيانات.",
+    "ui.inline.no_records_were_imported_check_the_file_format_a":
+      "لم يتم استيراد أي سجلات. تحقق من تنسيق الملف والبيانات.",
     "ui.inline.no_requests_for_this_year": "لا توجد طلبات لهذه السنة.",
     "ui.inline.no_results_for_this_date_range": "لا توجد نتائج للفترة المحددة.",
-    "ui.inline.no_specific_job_duties_registered_for_this_emplo": "لم يتم إدخال مهام وظيفية تفصيلية لهذا الموظف بعد.",
-    "ui.inline.no_technical_assets_assigned_to_this_employee_cl": "لم يتم تسجيل أي أجهزة أو معدات تقنية في عهدة هذا الموظف حتى الآن. انقر على الزر أدناه لتسليم عهدة جديدة.",
+    "ui.inline.no_specific_job_duties_registered_for_this_emplo":
+      "لم يتم إدخال مهام وظيفية تفصيلية لهذا الموظف بعد.",
+    "ui.inline.no_technical_assets_assigned_to_this_employee_cl":
+      "لم يتم تسجيل أي أجهزة أو معدات تقنية في عهدة هذا الموظف حتى الآن. انقر على الزر أدناه لتسليم عهدة جديدة.",
     "ui.inline.no_user_accounts_found": "لا يوجد مستخدمون.",
     "ui.inline.not_linked": "غير مرتبط",
     "ui.inline.note": "الملاحظة",
     "ui.inline.note_optional": "ملاحظة (اختياري)",
     "ui.inline.of": "من",
     "ui.inline.or_paste_raw_csv_text_directly": "أو الصق محتوى CSV مباشرة هنا:",
-    "ui.inline.or_pick_an_employee_from_the_directory_to_test": "أو اختر موظفاً من السجل للاختبار الفوري:",
+    "ui.inline.or_pick_an_employee_from_the_directory_to_test":
+      "أو اختر موظفاً من السجل للاختبار الفوري:",
     "ui.inline.organization_level_s": "مستوى/مستويات تنظيمية",
     "ui.inline.other": "أخرى",
     "ui.inline.other_deductions": "خصومات أخرى",
@@ -195,32 +241,45 @@ const translations: Record<Language, Record<string, string>> = {
     "ui.inline.paid_vouchers": "قسائم مصروفة ومعتمدة",
     "ui.inline.password": "كلمة المرور",
     "ui.inline.employee_deleted": "تم حذف سجل الموظف {id}.",
-    "ui.inline.confirm_delete_employee": "هل تريد بالتأكيد حذف ملف الموظف \"{name}\" ({id})؟ سيتم توثيق العملية في سجل الرقابة.",
+    "ui.inline.confirm_delete_employee":
+      'هل تريد بالتأكيد حذف ملف الموظف "{name}" ({id})؟ سيتم توثيق العملية في سجل الرقابة.',
     "ui.inline.import_success": "تم استيراد وتشفير {count} سجلاً بنجاح!",
-    "ui.inline.advance_limit_help": "الحد {limit}% من الراتب الأساسي لهذا الشهر. سيخصم مجموع السلف تلقائياً عند إنشاء قسيمة الراتب.",
-    "ui.inline.salary_advance_limit_help": "المسموح {limit}% من الأساسي. سيُخصم إجمالي هذا الشهر تلقائياً في القسيمة.",
-    "ui.inline.approved_payroll_loaded": "تم تحميل بيانات الموظف من المسير المعتمد{notes}",
+    "ui.inline.advance_limit_help":
+      "الحد {limit}% من الراتب الأساسي لهذا الشهر. سيخصم مجموع السلف تلقائياً عند إنشاء قسيمة الراتب.",
+    "ui.inline.salary_advance_limit_help":
+      "المسموح {limit}% من الأساسي. سيُخصم إجمالي هذا الشهر تلقائياً في القسيمة.",
+    "ui.inline.approved_payroll_loaded":
+      "تم تحميل بيانات الموظف من المسير المعتمد{notes}",
     "ui.inline.annual_vacation_balance": "الرصيد السنوي لعام {year}",
-    "ui.inline.add_as_new_option": "إضافة \"{value}\" كخيار جديد",
+    "ui.inline.add_as_new_option": 'إضافة "{value}" كخيار جديد',
     "ui.inline.new_password_optional": "كلمة مرور جديدة (اختياري)",
-    "ui.inline.passwords_must_contain_at_least_10_characters": "يجب أن تتكون كلمة المرور من 10 أحرف على الأقل.",
+    "ui.inline.passwords_must_contain_at_least_10_characters":
+      "يجب أن تتكون كلمة المرور من 10 أحرف على الأقل.",
     "ui.inline.payroll_approved": "تم اعتماد المسير.",
     "ui.inline.payroll_month": "الشهر",
-    "ui.inline.payroll_rejected_and_returned_to_the_department": "تم رفض المسير وإعادته للقسم.",
-    "ui.inline.payroll_submitted_to_finance_for_review": "تم إرسال المسير إلى الإدارة المالية للمراجعة.",
+    "ui.inline.payroll_rejected_and_returned_to_the_department":
+      "تم رفض المسير وإعادته للقسم.",
+    "ui.inline.payroll_submitted_to_finance_for_review":
+      "تم إرسال المسير إلى الإدارة المالية للمراجعة.",
     "ui.inline.pending": "قيد الانتظار",
     "ui.inline.pending_authorization": "قسائم تحت المعالجة",
-    "ui.inline.pending_requests_reserve_days_until_reviewed": "الطلبات المعلقة محجوزة من الرصيد حتى مراجعتها.",
-    "ui.inline.percentage_must_be_between_0_and_100": "يجب أن تكون النسبة بين 0 و100.",
+    "ui.inline.pending_requests_reserve_days_until_reviewed":
+      "الطلبات المعلقة محجوزة من الرصيد حتى مراجعتها.",
+    "ui.inline.percentage_must_be_between_0_and_100":
+      "يجب أن تكون النسبة بين 0 و100.",
     "ui.inline.personal_contact_information": "المعلومات الشخصية والاتصال",
     "ui.inline.personal_information": "المعلومات الشخصية والاتصال",
-    "ui.inline.please_fill_in_required_fields_full_name_and_job": "يرجى تعبئة الحقول الإلزامية: الاسم الكامل والمسمى الوظيفي.",
-    "ui.inline.prepare_the_monthly_sheet_save_a_draft_or_submit": "أدخل بيانات الشهر، ثم احفظ كمسودة أو أرسلها إلى الإدارة المالية للاعتماد.",
+    "ui.inline.please_fill_in_required_fields_full_name_and_job":
+      "يرجى تعبئة الحقول الإلزامية: الاسم الكامل والمسمى الوظيفي.",
+    "ui.inline.prepare_the_monthly_sheet_save_a_draft_or_submit":
+      "أدخل بيانات الشهر، ثم احفظ كمسودة أو أرسلها إلى الإدارة المالية للاعتماد.",
     "ui.inline.prepared_by": "أعدّ بواسطة",
     "ui.inline.preparing_high_res_pdf": "جاري تجهيز مستند PDF عالي الدقة...",
     "ui.inline.previous": "السابق",
-    "ui.inline.print_ready_300_dpi_credential_card_with_full_ba": "بطاقة هوية رسمية معدة للطباعة بدقة 300 DPI مع رمز QR رقمي وخلفيات وتأثيرات ألوان كاملة.",
-    "ui.inline.print_ready_300_dpi_high_resolution_credential_w": "بطاقة هوية رسمية معدة للطباعة بدقة 300 DPI مع رمز QR رقمي للتحقق الفوري المشفر.",
+    "ui.inline.print_ready_300_dpi_credential_card_with_full_ba":
+      "بطاقة هوية رسمية معدة للطباعة بدقة 300 DPI مع رمز QR رقمي وخلفيات وتأثيرات ألوان كاملة.",
+    "ui.inline.print_ready_300_dpi_high_resolution_credential_w":
+      "بطاقة هوية رسمية معدة للطباعة بدقة 300 DPI مع رمز QR رقمي للتحقق الفوري المشفر.",
     "ui.inline.print_statement": "طباعة القسيمة",
     "ui.inline.processing": "جاري التحقق والاستيراد...",
     "ui.inline.profile_photo_preview": "معاينة الصورة الشخصية",
@@ -231,7 +290,8 @@ const translations: Record<Language, Record<string, string>> = {
     "ui.inline.record_daily_attendance_log": "تسجيل حركة دوام يومية جديدة",
     "ui.inline.recorded": "التاريخ",
     "ui.inline.recorded_by": "بواسطة",
-    "ui.inline.register_custody_assets_immediately_after_creati": "تسجيل العهد والأجهزة التقنية المسلمة فوراً بعد الحفظ",
+    "ui.inline.register_custody_assets_immediately_after_creati":
+      "تسجيل العهد والأجهزة التقنية المسلمة فوراً بعد الحفظ",
     "ui.inline.reject": "رفض",
     "ui.inline.reject_and_return": "إرجاع للقسم",
     "ui.inline.rejected": "مرفوض",
@@ -241,23 +301,28 @@ const translations: Record<Language, Record<string, string>> = {
     "ui.inline.report_settings": "خيارات التقرير والفترة",
     "ui.inline.reports": "التقارير",
     "ui.inline.restore": "استعادة النافذة",
-    "ui.inline.restricted_payroll_compensation_records": "صلاحيات مسيرات الرواتب مقيدة ومحجوبة",
+    "ui.inline.restricted_payroll_compensation_records":
+      "صلاحيات مسيرات الرواتب مقيدة ومحجوبة",
     "ui.inline.returned": "مسترجعة للمستودع",
     "ui.inline.review_notes": "ملاحظات المراجعة",
     "ui.inline.role": "الدور",
     "ui.inline.role_and_permissions": "الدور والصلاحيات",
     "ui.inline.rows_per_page": "عدد العناصر في الصفحة",
-    "ui.inline.salary_oversight_requires_elevated_permissions_p": "يتطلب الاطلاع على الرواتب تشفير مفاتيح الجلسة وصلاحية مسؤول الرواتب أو المدير العام وفق سياسة إدارة الوصول.",
+    "ui.inline.salary_oversight_requires_elevated_permissions_p":
+      "يتطلب الاطلاع على الرواتب تشفير مفاتيح الجلسة وصلاحية مسؤول الرواتب أو المدير العام وفق سياسة إدارة الوصول.",
     "ui.inline.save": "حفظ",
     "ui.inline.save_account": "حفظ الحساب",
     "ui.inline.save_draft": "حفظ كمسودة",
     "ui.inline.save_limit": "حفظ الحد",
     "ui.inline.saved_file": "ملف محفوظ",
-    "ui.inline.search_by_employee_voucher_or_period": "ابحث بالاسم أو الفترة أو الرمز...",
-    "ui.inline.search_by_name_or_employee_id": "ابحث بالاسم أو الرقم الوظيفي...",
+    "ui.inline.search_by_employee_voucher_or_period":
+      "ابحث بالاسم أو الفترة أو الرمز...",
+    "ui.inline.search_by_name_or_employee_id":
+      "ابحث بالاسم أو الرقم الوظيفي...",
     "ui.inline.search_employee_or_reason": "ابحث بالاسم أو السبب...",
     "ui.inline.search_employees": "ابحث عن موظف",
-    "ui.inline.search_employees_ids_job_titles": "ابحث بالاسم أو الرمز أو المسمى...",
+    "ui.inline.search_employees_ids_job_titles":
+      "ابحث بالاسم أو الرمز أو المسمى...",
     "ui.inline.search_options": "ابحث في القائمة...",
     "ui.inline.search_or_type_new_brand": "ابحث أو أضف علامة تجارية جديدة...",
     "ui.inline.search_or_type_new_category": "ابحث أو أضف تصنيفاً جديداً...",
@@ -267,15 +332,18 @@ const translations: Record<Language, Record<string, string>> = {
     "ui.inline.search_values": "البحث في القيم...",
     "ui.inline.searching": "جارٍ البحث...",
     "ui.inline.select_an_employee": "اختر الموظف",
-    "ui.inline.select_an_employee_and_enter_an_amount_greater_t": "اختر الموظف وأدخل مبلغاً أكبر من الصفر.",
+    "ui.inline.select_an_employee_and_enter_an_amount_greater_t":
+      "اختر الموظف وأدخل مبلغاً أكبر من الصفر.",
     "ui.inline.select_an_option": "اختر خياراً...",
     "ui.inline.select_an_organization_level": "اختر مستوى تنظيمياً",
     "ui.inline.select_employee": "اختر الموظف",
     "ui.inline.select_one_or_more": "اختر قيمة أو أكثر",
     "ui.inline.select_or_type_brand": "اختر أو اكتب علامة تجارية...",
     "ui.inline.select_or_type_category": "اختر أو اكتب تصنيفاً...",
-    "ui.inline.select_the_department_this_manager_is_responsibl": "يرجى اختيار القسم المسؤول عنه.",
-    "ui.inline.select_the_employee_record_linked_to_this_system": "يرجى اختيار سجل الموظف المرتبط بحساب النظام.",
+    "ui.inline.select_the_department_this_manager_is_responsibl":
+      "يرجى اختيار القسم المسؤول عنه.",
+    "ui.inline.select_the_employee_record_linked_to_this_system":
+      "يرجى اختيار سجل الموظف المرتبط بحساب النظام.",
     "ui.inline.select_values": "اختر عدة قيم",
     "ui.inline.sign_in": "تسجيل الدخول",
     "ui.inline.sign_out": "تسجيل الخروج",
@@ -293,18 +361,23 @@ const translations: Record<Language, Record<string, string>> = {
     "ui.inline.switch_to_comfort_mode": "التبديل إلى الوضع المريح",
     "ui.inline.tamper_evident_audit_ledger": "سجل الرقابة غير القابل للتلاعب",
     "ui.inline.tasks": "مهام مسجلة",
-    "ui.inline.the_username_or_password_is_incorrect": "اسم المستخدم أو كلمة المرور غير صحيحة.",
-    "ui.inline.this_account_is_not_currently_linked_to_an_emplo": "هذا الحساب غير مرتبط بسجل موظف حالياً.",
+    "ui.inline.the_username_or_password_is_incorrect":
+      "اسم المستخدم أو كلمة المرور غير صحيحة.",
+    "ui.inline.this_account_is_not_currently_linked_to_an_emplo":
+      "هذا الحساب غير مرتبط بسجل موظف حالياً.",
     "ui.inline.this_file_type_is_not_supported": "نوع الملف غير مدعوم.",
-    "ui.inline.this_page_is_available_to_department_managers_an": "هذه الصفحة متاحة لمديري الأقسام والإدارة المالية.",
-    "ui.inline.token_does_not_match_cryptographic_signature_rec": "الرمز لا يطابق البصمة المشفرة المسجلة لهذا الموظف.",
+    "ui.inline.this_page_is_available_to_department_managers_an":
+      "هذه الصفحة متاحة لمديري الأقسام والإدارة المالية.",
+    "ui.inline.token_does_not_match_cryptographic_signature_rec":
+      "الرمز لا يطابق البصمة المشفرة المسجلة لهذا الموظف.",
     "ui.inline.total_assets": "إجمالي الأصول والعهد",
     "ui.inline.total_net_payroll": "إجمالي الرواتب الصافية",
     "ui.inline.total_net_payroll.9fdd79": "إجمالي الرواتب المصروفة",
     "ui.inline.totals": "الإجمالي",
     "ui.inline.type_employee_name_or_id": "اكتب اسم الموظف أو الكود للبحث...",
     "ui.inline.type_employee_name_or_id.a7afeb": "اكتب اسم الموظف أو الكود...",
-    "ui.inline.unable_to_reach_the_application_server_please_tr": "تعذر الاتصال بخادم التطبيق. حاول مرة أخرى.",
+    "ui.inline.unable_to_reach_the_application_server_please_tr":
+      "تعذر الاتصال بخادم التطبيق. حاول مرة أخرى.",
     "ui.inline.unable_to_read_the_selected_file": "تعذرت قراءة الملف المحدد.",
     "ui.inline.under_warranty": "تحت الضمان الساري",
     "ui.inline.used_reserved": "مستخدم / محجوز",
@@ -314,12 +387,16 @@ const translations: Record<Language, Record<string, string>> = {
     "ui.inline.user_management": "إدارة المستخدمين",
     "ui.inline.username": "اسم المستخدم",
     "ui.inline.vacation_requests": "طلبات الإجازة",
-    "ui.inline.vacation_requests_annual_allowance": "طلبات الإجازة والحد السنوي",
-    "ui.inline.valid_authentic_credential": "بطاقة هوية معتمدة وأصلية (VERIFIED VALID)",
-    "ui.inline.validating_cryptographic_signature": "جاري فحص التوقيع الرقمي...",
+    "ui.inline.vacation_requests_annual_allowance":
+      "طلبات الإجازة والحد السنوي",
+    "ui.inline.valid_authentic_credential":
+      "بطاقة هوية معتمدة وأصلية (VERIFIED VALID)",
+    "ui.inline.validating_cryptographic_signature":
+      "جاري فحص التوقيع الرقمي...",
     "ui.inline.verify_authenticity": "التحقق من صحة البطاقة",
     "ui.inline.what_s_new": "ما الجديد؟",
-    "ui.inline.window_minimized_to_top_bar": "تم تصغير النافذة إلى الشريط السفلي.",
+    "ui.inline.window_minimized_to_top_bar":
+      "تم تصغير النافذة إلى الشريط السفلي.",
     "ui.inline.year": "السنة",
     "ui.inline.you": "أنت",
     // Brand & App
@@ -371,7 +448,8 @@ const translations: Record<Language, Record<string, string>> = {
     "action.later": "لاحقاً",
     "action.network_error": "تعذر الاتصال بالشبكة.",
     "org.title": "الهيكل التنظيمي",
-    "org.subtitle": "إدارة المحافظ والبرامج والمشاريع والمناطق والمسؤولين عنها.",
+    "org.subtitle":
+      "إدارة المحافظ والبرامج والمشاريع والمناطق والمسؤولين عنها.",
     "org.hierarchy_hint":
       "استعرض المحافظ والبرامج والمشاريع والمناطق، واضغط على أي مستوى لرؤية موظفيه.",
     "org.edit_structure": "تعديل الهيكل",
@@ -379,8 +457,19 @@ const translations: Record<Language, Record<string, string>> = {
     "org.save_structure": "حفظ الهيكل",
     "org.discard_changes_confirm": "هل تريد إلغاء التعديلات غير المحفوظة؟",
     "org.discard_changes": "إلغاء التغييرات",
-    "org.empty_view_prompt": "لم تتم إضافة محافظ بعد. فعّل التعديل لإضافة الهيكل.",
+    "org.empty_view_prompt":
+      "لم تتم إضافة محافظ بعد. فعّل التعديل لإضافة الهيكل.",
     "org.view_employees": "عرض الموظفين",
+    "org.collapse_section": "طي القسم",
+    "org.expand_section": "توسيع القسم",
+    "org.collapse_all": "طي الكل",
+    "org.expand_all": "توسيع الكل",
+    "org.export_xlsx": "تصدير XLSX",
+    "org.export_sheet": "الهيكل التنظيمي",
+    "org.export_level": "المستوى",
+    "org.export_name": "الاسم",
+    "org.export_path": "المسار التنظيمي",
+    "org.export_error": "تعذر تصدير الهيكل التنظيمي.",
     "org.employee_count": "{count} موظف",
     "org.unnamed_level": "مستوى بدون اسم",
     "org.assign_employees": "تعيين موظفين",
@@ -400,8 +489,14 @@ const translations: Record<Language, Record<string, string>> = {
       "سيتم نقل الموظفين المحددين إلى هذا المستوى عند الحفظ.",
     "org.employee_already_selected": "تم اختيار هذا الموظف بالفعل.",
     "org.employee_already_assigned": "هذا الموظف مرتبط بهذا المستوى بالفعل.",
+    "org.employee_already_added": "مضاف بالفعل",
     "org.remove_selected_employee": "إزالة الموظف المحدد",
     "org.employee_assign_error": "تعذر تعيين الموظفين لهذا المستوى.",
+    "org.unassign_employee": "إلغاء الإسناد",
+    "org.unassign_employee_confirm":
+      "هل تريد إلغاء إسناد {name} من هذا المستوى التنظيمي؟",
+    "org.employee_unassigning": "جارٍ إلغاء الإسناد...",
+    "org.employee_unassign_error": "تعذر إلغاء إسناد الموظف من هذا المستوى.",
     "org.portfolio": "المحفظة",
     "org.program": "البرنامج",
     "org.area": "المنطقة",
@@ -480,6 +575,13 @@ const translations: Record<Language, Record<string, string>> = {
     "employee.select_managed_projects": "اختر مشروعاً أو أكثر",
     "employee.organization_unit": "الارتباط التنظيمي",
     "employee.select_organization_unit": "اختر أي مستوى تنظيمي",
+    "employee.filter_region": "المنطقة",
+    "employee.filter_program": "البرنامج",
+    "employee.filter_project": "المشروع",
+    "employee.filter_portfolio": "المحفظة",
+    "employee.all_regions": "جميع المناطق",
+    "employee.all_programs": "جميع البرامج",
+    "employee.all_portfolios": "جميع المحافظ",
     "employee.managed_organization_units": "المستويات التي يديرها",
     "employee.select_managed_organization_units": "اختر المستويات التي يديرها",
     "employee.all_sections": "جميع الأقسام",
@@ -733,33 +835,43 @@ const translations: Record<Language, Record<string, string>> = {
     "asset.showing_count_prefix": "عرض",
     "asset.showing_count_between": "من إجمالي",
     "asset.showing_count_suffix": "أصل تقني",
-    "asset.serials_unique_note": "جميع الأرقام التسلسلية فريدة ومسجلة بسجل الرقابة",
+    "asset.serials_unique_note":
+      "جميع الأرقام التسلسلية فريدة ومسجلة بسجل الرقابة",
     "asset.example_device_name": "مثال: MacBook Pro 16 M3 Max",
-    "asset.specs_placeholder": "المعالج، الذاكرة العشوائية، السعة التخزينية، حجم الشاشة...",
-    "asset.notes_placeholder": "ملاحظات حول حالة الجهاز وملحقاته (الشاحن، الحقيبة، المحول)...",
-    "asset.receipt_description": "إقرار رسمي بتسليم واستلام العهد والأصول التقنية، معد للطباعة الفورية وتوقيع الموظف وإدارة الموارد البشرية.",
+    "asset.specs_placeholder":
+      "المعالج، الذاكرة العشوائية، السعة التخزينية، حجم الشاشة...",
+    "asset.notes_placeholder":
+      "ملاحظات حول حالة الجهاز وملحقاته (الشاحن، الحقيبة، المحول)...",
+    "asset.receipt_description":
+      "إقرار رسمي بتسليم واستلام العهد والأصول التقنية، معد للطباعة الفورية وتوقيع الموظف وإدارة الموارد البشرية.",
     "asset.print_receipt_a4": "طباعة الإقرار (A4)",
     "asset.receipt_title": "نموذج إقرار استلام عهدة تقنية",
     "asset.recipient_name": "اسم الموظف المستلم",
     "asset.receipt_assets": "الأصول والأجهزة المسلمة",
     "asset.receipt_acknowledgment_title": "إقرار وتعهد المستلم:",
-    "asset.receipt_acknowledgment": "أقر أنا الموظف المذكور أعلاه بأنني قد استلمت الأجهزة والمعدات التقنية الموضحة في هذا الإقرار بحالة سليمة وجاهزة للاستخدام، وأتعهد بالمحافظة عليها واستخدامها في مهام العمل المؤسسي المكلف بها، وإعادتها فور طلب الإدارة أو عند انتهاء علاقة العمل.",
+    "asset.receipt_acknowledgment":
+      "أقر أنا الموظف المذكور أعلاه بأنني قد استلمت الأجهزة والمعدات التقنية الموضحة في هذا الإقرار بحالة سليمة وجاهزة للاستخدام، وأتعهد بالمحافظة عليها واستخدامها في مهام العمل المؤسسي المكلف بها، وإعادتها فور طلب الإدارة أو عند انتهاء علاقة العمل.",
     "asset.employee_signature": "توقيع الموظف المستلم",
     "asset.hr_signature": "توقيع مسؤول الموارد البشرية والعهد",
-    "asset.confirm_delete": "هل أنت متأكد من رغبتك في حذف العهدة \"{name}\" ذات الرقم التسلسلي ({serialNumber})؟ سيتم تسجيل هذه العملية بسجل الرقابة.",
+    "asset.confirm_delete":
+      'هل أنت متأكد من رغبتك في حذف العهدة "{name}" ذات الرقم التسلسلي ({serialNumber})؟ سيتم تسجيل هذه العملية بسجل الرقابة.',
     "asset.no_specs": "لم تُضف مواصفات تقنية",
     "asset.select_existing": "اختيار موجود",
     "asset.new_category_short": "تصنيف جديد",
     "asset.new_brand_short": "علامة تجارية جديدة",
     "asset.enter_category_name": "أدخل اسم التصنيف الجديد...",
     "asset.enter_brand_name": "أدخل اسم العلامة التجارية الجديدة...",
-    "asset.example_specs": "مثال: M3 Pro، ذاكرة 36GB، قرص SSD بسعة 1TB، شاحن USB-C بقدرة 140W...",
-    "asset.example_notes": "مثال: حالة ممتازة، مع الشاحن والغطاء الواقي والحقيبة...",
-    "asset.receipt_department": "قسم تقنية المعلومات والشؤون الإدارية - منظومة اقرأ",
+    "asset.example_specs":
+      "مثال: M3 Pro، ذاكرة 36GB، قرص SSD بسعة 1TB، شاحن USB-C بقدرة 140W...",
+    "asset.example_notes":
+      "مثال: حالة ممتازة، مع الشاحن والغطاء الواقي والحقيبة...",
+    "asset.receipt_department":
+      "قسم تقنية المعلومات والشؤون الإدارية - منظومة اقرأ",
     "asset.brand_category": "الشركة والتصنيف",
     "asset.condition_and_accessories": "الحالة والملحقات",
     "asset.good_condition_with_charger": "سليم مع الشاحن",
-    "asset.receipt_acknowledgment_modal": "أقر أنا الموقع أدناه بأنني استلمت الأجهزة والعهد التقنية الموضحة أعلاه بحالة جيدة وسليمة وصالحة للعمل، وأتعهد بالمحافظة عليها واستخدامها في نطاق مهام عملي الرسمي لدى منظومة اقرأ، والالتزام بإعادتها فور طلب الإدارة أو عند انتهاء فترة الخدمة أو التكليف.",
+    "asset.receipt_acknowledgment_modal":
+      "أقر أنا الموقع أدناه بأنني استلمت الأجهزة والعهد التقنية الموضحة أعلاه بحالة جيدة وسليمة وصالحة للعمل، وأتعهد بالمحافظة عليها واستخدامها في نطاق مهام عملي الرسمي لدى منظومة اقرأ، والالتزام بإعادتها فور طلب الإدارة أو عند انتهاء فترة الخدمة أو التكليف.",
     "asset.it_hr_signature": "مسؤول تقنية المعلومات / الموارد البشرية",
     "asset.official_stamp": "الختم والاعتماد الرسمي",
     "common.unique": "فريد",
@@ -902,11 +1014,14 @@ const translations: Record<Language, Record<string, string>> = {
     "card.test_verify": "اختبار التحقق الفوري",
   },
   en: {
-    "ui.inline.a_voucher_already_exists_for_this_employee_and_m": "A voucher already exists for this employee and month.",
-    "ui.inline.a_voucher_cannot_be_issued_until_this_employee_s": "A voucher cannot be issued until this employee's department payroll row is approved.",
+    "ui.inline.a_voucher_already_exists_for_this_employee_and_m":
+      "A voucher already exists for this employee and month.",
+    "ui.inline.a_voucher_cannot_be_issued_until_this_employee_s":
+      "A voucher cannot be issued until this employee's department payroll row is approved.",
     "ui.inline.academic_credentials": "Academic Credentials",
     "ui.inline.academic_credentials_skills": "Academic Credentials & Skills",
-    "ui.inline.academic_degree_certification_skills": "Academic Degree, Certification & Skills",
+    "ui.inline.academic_degree_certification_skills":
+      "Academic Degree, Certification & Skills",
     "ui.inline.account_status_updated": "Account status updated.",
     "ui.inline.actions": "Actions",
     "ui.inline.activate_account": "Activate account",
@@ -922,43 +1037,52 @@ const translations: Record<Language, Record<string, string>> = {
     "ui.inline.all_custodians": "All Custodians",
     "ui.inline.all_employees": "All employees",
     "ui.inline.all_employees.e292d9": "All Employees",
-    "ui.inline.all_schema_fields_validated_sensitive_records_en": "All schema fields validated, sensitive records encrypted at rest.",
-    "ui.inline.all_schema_fields_validated_sensitive_records_en.2a27ea": "All schema fields validated, sensitive records encrypted at rest.",
+    "ui.inline.all_schema_fields_validated_sensitive_records_en":
+      "All schema fields validated, sensitive records encrypted at rest.",
+    "ui.inline.all_schema_fields_validated_sensitive_records_en.2a27ea":
+      "All schema fields validated, sensitive records encrypted at rest.",
     "ui.inline.all_statuses": "All statuses",
     "ui.inline.all_statuses.802f9e": "All Statuses",
     "ui.inline.all_types": "All Types",
     "ui.inline.amount": "Amount",
     "ui.inline.annual_limit_days": "Annual limit (days)",
-    "ui.inline.annual_limit_must_be_a_whole_number_from_0_to_36": "Annual limit must be a whole number from 0 to 365.",
+    "ui.inline.annual_limit_must_be_a_whole_number_from_0_to_36":
+      "Annual limit must be a whole number from 0 to 365.",
     "ui.inline.approve": "Approve",
     "ui.inline.approve_payroll": "Approve payroll",
     "ui.inline.approved": "Approved",
     "ui.inline.approved_leaves": "Approved Leaves",
-    "ui.inline.are_you_sure_you_want_to_close_this_administrati": "Are you sure you want to close this administrative session? Changes are stored in the MongoDB database.",
+    "ui.inline.are_you_sure_you_want_to_close_this_administrati":
+      "Are you sure you want to close this administrative session? Changes are stored in the MongoDB database.",
     "ui.inline.assigned_tasks": "assigned tasks",
     "ui.inline.audit_logged": "Audit Logged",
-    "ui.inline.audit_logged.208f59": "Audit Logged",
     "ui.inline.audit_mutation_diff": "Audit Mutation Diff",
-    "ui.inline.audited_mutations_checked_with_valid_hmac_signat": "audited mutations checked with valid HMAC signatures.",
+    "ui.inline.audited_mutations_checked_with_valid_hmac_signat":
+      "audited mutations checked with valid HMAC signatures.",
     "ui.inline.auditing": "Auditing...",
     "ui.inline.authorize_payroll_voucher": "Authorize Payroll Voucher",
     "ui.inline.authorize_voucher": "Authorize Voucher",
-    "ui.inline.automatically_navigate_to_the_custody_registrati": "Automatically navigate to the custody registration page upon creating employee.",
-    "ui.inline.automatically_open_the_custody_registration_moda": "Automatically open the custody registration modal upon creating employee.",
+    "ui.inline.automatically_navigate_to_the_custody_registrati":
+      "Automatically navigate to the custody registration page upon creating employee.",
+    "ui.inline.automatically_open_the_custody_registration_moda":
+      "Automatically open the custody registration modal upon creating employee.",
     "ui.inline.back": "Back",
     "ui.inline.back_to_directory": "Back to Directory",
     "ui.inline.back_to_employee_directory": "Back to Employee Directory",
     "ui.inline.back_to_payroll": "Back to Payroll",
     "ui.inline.batch_import_employee_records": "Batch import employee records.",
     "ui.inline.bulk_csv_employee_data_import": "Bulk CSV Employee Data Import",
-    "ui.inline.calculated_from_the_approved_payroll_row_includi": "Calculated from the approved payroll row, including advances and other deductions.",
+    "ui.inline.calculated_from_the_approved_payroll_row_includi":
+      "Calculated from the approved payroll row, including advances and other deductions.",
     "ui.inline.calculated_total": "Calculated Total:",
     "ui.inline.cancel": "Cancel",
     "ui.inline.cancel_back": "Cancel & Back",
-    "ui.inline.card_qr_code_authenticity_validator": "Card QR Code Authenticity Validator",
+    "ui.inline.card_qr_code_authenticity_validator":
+      "Card QR Code Authenticity Validator",
     "ui.inline.clear": "Clear",
     "ui.inline.clear.8d6afa": "Clear",
-    "ui.inline.click_to_select_csv_file_or_drag_and_drop": "Click to select CSV file or drag and drop",
+    "ui.inline.click_to_select_csv_file_or_drag_and_drop":
+      "Click to select CSV file or drag and drop",
     "ui.inline.close": "Close",
     "ui.inline.close_application": "Close application",
     "ui.inline.close_form": "Close Form",
@@ -968,13 +1092,18 @@ const translations: Record<Language, Record<string, string>> = {
     "ui.inline.coming_soon": "COMING SOON",
     "ui.inline.compensation_security": "Compensation & Security",
     "ui.inline.confirm_employee_deletion": "Confirm Employee Deletion",
-    "ui.inline.could_not_connect_to_the_online_database": "Could not connect to the online database.",
-    "ui.inline.could_not_load_the_approved_payroll_row": "Could not load the approved payroll row.",
-    "ui.inline.create_sign_in_accounts_and_manage_access_roles_": "Create sign-in accounts and manage access roles and account status.",
+    "ui.inline.could_not_connect_to_the_online_database":
+      "Could not connect to the online database.",
+    "ui.inline.could_not_load_the_approved_payroll_row":
+      "Could not load the approved payroll row.",
+    "ui.inline.create_sign_in_accounts_and_manage_access_roles_":
+      "Create sign-in accounts and manage access roles and account status.",
     "ui.inline.cryptographic_qr_token": "Cryptographic QR Token",
     "ui.inline.cryptographic_signature": "Cryptographic Signature:",
-    "ui.inline.cryptographic_signature_matches_the_active_emplo": "Cryptographic signature matches the active employee record stored in the database.",
-    "ui.inline.cryptographically_chained_audit_trail_verifying_": "Cryptographically chained audit trail verifying mutations against system master secrets.",
+    "ui.inline.cryptographic_signature_matches_the_active_emplo":
+      "Cryptographic signature matches the active employee record stored in the database.",
+    "ui.inline.cryptographically_chained_audit_trail_verifying_":
+      "Cryptographically chained audit trail verifying mutations against system master secrets.",
     "ui.inline.custom_permissions": "Custom permissions",
     "ui.inline.dark": "Dark",
     "ui.inline.dates": "Dates",
@@ -985,36 +1114,48 @@ const translations: Record<Language, Record<string, string>> = {
     "ui.inline.delete_custody_asset": "Delete Custody Asset",
     "ui.inline.delete_record": "Delete Record",
     "ui.inline.department_submission": "Department submission",
-    "ui.inline.digital_cryptographic_qr_token": "Digital Cryptographic QR Token:",
-    "ui.inline.discover_the_latest_features_improvements_and_fi": "Discover the latest features, improvements, and fixes in IQRA HR Portal.",
+    "ui.inline.digital_cryptographic_qr_token":
+      "Digital Cryptographic QR Token:",
+    "ui.inline.discover_the_latest_features_improvements_and_fi":
+      "Discover the latest features, improvements, and fixes in IQRA HR Portal.",
     "ui.inline.download_file": "Download file",
     "ui.inline.download_template": "Download Template",
     "ui.inline.downloading": "Downloading...",
     "ui.inline.draft_saved": "Draft saved.",
-    "ui.inline.e_g_curriculum_design_standardized_testing_revie": "e.g. Curriculum design, standardized testing review, teacher mentoring, monthly compliance reports...",
-    "ui.inline.e_g_curriculum_development_periodic_testing_revi": "e.g. Curriculum development, periodic testing review, staff mentoring, monthly administrative reports...",
+    "ui.inline.e_g_curriculum_design_standardized_testing_revie":
+      "e.g. Curriculum design, standardized testing review, teacher mentoring, monthly compliance reports...",
+    "ui.inline.e_g_curriculum_development_periodic_testing_revi":
+      "e.g. Curriculum development, periodic testing review, staff mentoring, monthly administrative reports...",
     "ui.inline.edit": "Edit",
     "ui.inline.edit_user_account": "Edit user account",
     "ui.inline.email_address": "Email address",
     "ui.inline.employee_advance_payments": "Employee Advance Payments",
     "ui.inline.employee_file": "employee-file",
     "ui.inline.employee_record": "Employee record",
-    "ui.inline.employee_record_updated_successfully": "Employee record updated successfully.",
-    "ui.inline.employee_records_exported_successfully": "Employee records exported successfully.",
+    "ui.inline.employee_record_updated_successfully":
+      "Employee record updated successfully.",
+    "ui.inline.employee_records_exported_successfully":
+      "Employee records exported successfully.",
     "ui.inline.employee_s": "Employee(s)",
     "ui.inline.employee_status": "Employee status",
     "ui.inline.employment_assignment": "Employment & Assignment",
-    "ui.inline.employment_department_work_hours": "Employment, Department & Work Hours",
-    "ui.inline.employment_schedule_assignment": "Employment, Schedule & Assignment",
+    "ui.inline.employment_department_work_hours":
+      "Employment, Department & Work Hours",
+    "ui.inline.employment_schedule_assignment":
+      "Employment, Schedule & Assignment",
     "ui.inline.employment_type": "Employment type",
     "ui.inline.encrypted_at_rest": "Encrypted at rest",
     "ui.inline.english": "English",
-    "ui.inline.enter_your_account_credentials_to_access_the_por": "Enter your account credentials to access the portal.",
+    "ui.inline.enter_your_account_credentials_to_access_the_por":
+      "Enter your account credentials to access the portal.",
     "ui.inline.exit_app": "Exit App",
     "ui.inline.failed_to_delete_employee": "Failed to delete employee.",
-    "ui.inline.failed_to_export_employee_records": "Failed to export employee records.",
-    "ui.inline.failed_to_save_employee_check_server_response_or": "Failed to save employee. Check server response or role permissions.",
-    "ui.inline.file_size_must_not_exceed_4_mb": "File size must not exceed 4 MB.",
+    "ui.inline.failed_to_export_employee_records":
+      "Failed to export employee records.",
+    "ui.inline.failed_to_save_employee_check_server_response_or":
+      "Failed to save employee. Check server response or role permissions.",
+    "ui.inline.file_size_must_not_exceed_4_mb":
+      "File size must not exceed 4 MB.",
     "ui.inline.filter_brand": "Filter brand...",
     "ui.inline.filter_by_employee": "Filter by employee...",
     "ui.inline.filter_category": "Filter category...",
@@ -1025,25 +1166,32 @@ const translations: Record<Language, Record<string, string>> = {
     "ui.inline.generate_voucher": "Generate Voucher",
     "ui.inline.hrs": "hrs",
     "ui.inline.hrs_wk": "hrs/wk",
-    "ui.inline.import_failed_see_detailed_errors_below": "Import failed. See detailed errors below:",
+    "ui.inline.import_failed_see_detailed_errors_below":
+      "Import failed. See detailed errors below:",
     "ui.inline.import_records": "Import Records",
     "ui.inline.in_custody": "In Custody",
     "ui.inline.inactive": "Inactive",
-    "ui.inline.inspect_and_cryptographically_verify_credentials": "Inspect and cryptographically verify credentials from an employee ID badge.",
-    "ui.inline.instant_encryption_applied_to_all_incoming_salar": "Instant encryption applied to all incoming salary & ID records.",
+    "ui.inline.inspect_and_cryptographically_verify_credentials":
+      "Inspect and cryptographically verify credentials from an employee ID badge.",
+    "ui.inline.instant_encryption_applied_to_all_incoming_salar":
+      "Instant encryption applied to all incoming salary & ID records.",
     "ui.inline.invalid_or_compromised_badge": "INVALID OR COMPROMISED BADGE",
-    "ui.inline.job_duties_enter_comma_separated_tasks": "Job Duties (enter comma-separated tasks)",
-    "ui.inline.job_duties_list_comma_separated_tasks": "Job Duties List (comma-separated tasks)",
+    "ui.inline.job_duties_enter_comma_separated_tasks":
+      "Job Duties (enter comma-separated tasks)",
+    "ui.inline.job_duties_list_comma_separated_tasks":
+      "Job Duties List (comma-separated tasks)",
     "ui.inline.last_sign_in": "Last sign-in",
     "ui.inline.late_arrivals": "Late Arrivals",
     "ui.inline.latest": "LATEST",
-    "ui.inline.leave_blank_to_keep_the_current_password": "Leave blank to keep the current password",
+    "ui.inline.leave_blank_to_keep_the_current_password":
+      "Leave blank to keep the current password",
     "ui.inline.ledger_integrity_report": "Ledger Integrity Report:",
     "ui.inline.level": "Level",
     "ui.inline.light": "Light",
     "ui.inline.linked_employee_record": "Linked employee record",
     "ui.inline.loading": "Loading...",
-    "ui.inline.loading_department_payroll_data": "Loading department payroll data...",
+    "ui.inline.loading_department_payroll_data":
+      "Loading department payroll data...",
     "ui.inline.loading_payroll": "Loading payroll...",
     "ui.inline.loading_users": "Loading users...",
     "ui.inline.log_attendance": "Log Attendance",
@@ -1052,32 +1200,44 @@ const translations: Record<Language, Record<string, string>> = {
     "ui.inline.maximize_fullscreen": "Maximize / Fullscreen",
     "ui.inline.maximum_file_size_4_mb": "Maximum file size: 4 MB.",
     "ui.inline.minimize_window": "Minimize Window",
-    "ui.inline.monthly_advance_limit_of_base_salary": "Monthly advance limit (% of base salary)",
+    "ui.inline.monthly_advance_limit_of_base_salary":
+      "Monthly advance limit (% of base salary)",
     "ui.inline.monthly_department_payroll": "Monthly department payroll",
     "ui.inline.never": "Never",
-    "ui.inline.new_employee_created_encrypted": "New employee created & encrypted.",
+    "ui.inline.new_employee_created_encrypted":
+      "New employee created & encrypted.",
     "ui.inline.new_request": "New request",
     "ui.inline.new_user_account": "New user account",
     "ui.inline.next": "Next",
-    "ui.inline.no_advances_for_this_employee_in_this_month": "No advances for this employee in this month.",
-    "ui.inline.no_approved_payroll_row_for_this_employee_and_mo": "No approved payroll row for this employee and month. Approve the department sheet first.",
-    "ui.inline.no_department_submissions_for_this_month": "No department submissions for this month.",
+    "ui.inline.no_advances_for_this_employee_in_this_month":
+      "No advances for this employee in this month.",
+    "ui.inline.no_approved_payroll_row_for_this_employee_and_mo":
+      "No approved payroll row for this employee and month. Approve the department sheet first.",
+    "ui.inline.no_department_submissions_for_this_month":
+      "No department submissions for this month.",
     "ui.inline.no_employees_found": "No employees found.",
-    "ui.inline.no_employees_found_for_this_department": "No employees found for this department.",
+    "ui.inline.no_employees_found_for_this_department":
+      "No employees found for this department.",
     "ui.inline.no_matching_options": "No matching options",
     "ui.inline.no_matching_options_found": "No matching options found",
-    "ui.inline.no_records_were_imported_check_the_file_format_a": "No records were imported. Check the file format and row data.",
+    "ui.inline.no_records_were_imported_check_the_file_format_a":
+      "No records were imported. Check the file format and row data.",
     "ui.inline.no_requests_for_this_year": "No requests for this year.",
-    "ui.inline.no_results_for_this_date_range": "No results for this date range.",
-    "ui.inline.no_specific_job_duties_registered_for_this_emplo": "No specific job duties registered for this employee yet.",
-    "ui.inline.no_technical_assets_assigned_to_this_employee_cl": "No technical assets assigned to this employee. Click below to register new hardware.",
+    "ui.inline.no_results_for_this_date_range":
+      "No results for this date range.",
+    "ui.inline.no_specific_job_duties_registered_for_this_emplo":
+      "No specific job duties registered for this employee yet.",
+    "ui.inline.no_technical_assets_assigned_to_this_employee_cl":
+      "No technical assets assigned to this employee. Click below to register new hardware.",
     "ui.inline.no_user_accounts_found": "No user accounts found.",
     "ui.inline.not_linked": "Not linked",
     "ui.inline.note": "Note",
     "ui.inline.note_optional": "Note (optional)",
     "ui.inline.of": "of",
-    "ui.inline.or_paste_raw_csv_text_directly": "Or paste raw CSV text directly:",
-    "ui.inline.or_pick_an_employee_from_the_directory_to_test": "Or pick an employee from the directory to test:",
+    "ui.inline.or_paste_raw_csv_text_directly":
+      "Or paste raw CSV text directly:",
+    "ui.inline.or_pick_an_employee_from_the_directory_to_test":
+      "Or pick an employee from the directory to test:",
     "ui.inline.organization_level_s": "Organization level(s)",
     "ui.inline.other": "Other",
     "ui.inline.other_deductions": "Other deductions",
@@ -1086,32 +1246,46 @@ const translations: Record<Language, Record<string, string>> = {
     "ui.inline.paid_vouchers": "Paid Vouchers",
     "ui.inline.password": "Password",
     "ui.inline.employee_deleted": "Employee {id} deleted.",
-    "ui.inline.confirm_delete_employee": "Are you sure you want to delete \"{name}\" ({id})? The action will be recorded in the audit log.",
-    "ui.inline.import_success": "Successfully imported and encrypted {count} employee records!",
-    "ui.inline.advance_limit_help": "{limit}% of base salary for this month. The total is automatically deducted when creating the salary voucher.",
-    "ui.inline.salary_advance_limit_help": "Limit {limit}% of base salary; this month's total is deducted automatically.",
-    "ui.inline.approved_payroll_loaded": "Loaded from the approved department payroll{notes}",
+    "ui.inline.confirm_delete_employee":
+      'Are you sure you want to delete "{name}" ({id})? The action will be recorded in the audit log.',
+    "ui.inline.import_success":
+      "Successfully imported and encrypted {count} employee records!",
+    "ui.inline.advance_limit_help":
+      "{limit}% of base salary for this month. The total is automatically deducted when creating the salary voucher.",
+    "ui.inline.salary_advance_limit_help":
+      "Limit {limit}% of base salary; this month's total is deducted automatically.",
+    "ui.inline.approved_payroll_loaded":
+      "Loaded from the approved department payroll{notes}",
     "ui.inline.annual_vacation_balance": "Annual vacation allowance — {year}",
-    "ui.inline.add_as_new_option": "Add \"{value}\" as new option",
+    "ui.inline.add_as_new_option": 'Add "{value}" as new option',
     "ui.inline.new_password_optional": "New password (optional)",
-    "ui.inline.passwords_must_contain_at_least_10_characters": "Passwords must contain at least 10 characters.",
+    "ui.inline.passwords_must_contain_at_least_10_characters":
+      "Passwords must contain at least 10 characters.",
     "ui.inline.payroll_approved": "Payroll approved.",
     "ui.inline.payroll_month": "Payroll month",
-    "ui.inline.payroll_rejected_and_returned_to_the_department": "Payroll rejected and returned to the department.",
-    "ui.inline.payroll_submitted_to_finance_for_review": "Payroll submitted to Finance for review.",
+    "ui.inline.payroll_rejected_and_returned_to_the_department":
+      "Payroll rejected and returned to the department.",
+    "ui.inline.payroll_submitted_to_finance_for_review":
+      "Payroll submitted to Finance for review.",
     "ui.inline.pending": "Pending",
     "ui.inline.pending_authorization": "Pending Authorization",
-    "ui.inline.pending_requests_reserve_days_until_reviewed": "Pending requests reserve days until reviewed.",
-    "ui.inline.percentage_must_be_between_0_and_100": "Percentage must be between 0 and 100.",
+    "ui.inline.pending_requests_reserve_days_until_reviewed":
+      "Pending requests reserve days until reviewed.",
+    "ui.inline.percentage_must_be_between_0_and_100":
+      "Percentage must be between 0 and 100.",
     "ui.inline.personal_contact_information": "Personal & Contact Information",
     "ui.inline.personal_information": "Personal Information",
-    "ui.inline.please_fill_in_required_fields_full_name_and_job": "Please fill in required fields: Full Name and Job Title.",
-    "ui.inline.prepare_the_monthly_sheet_save_a_draft_or_submit": "Prepare the monthly sheet, save a draft, or submit it to Finance for approval.",
+    "ui.inline.please_fill_in_required_fields_full_name_and_job":
+      "Please fill in required fields: Full Name and Job Title.",
+    "ui.inline.prepare_the_monthly_sheet_save_a_draft_or_submit":
+      "Prepare the monthly sheet, save a draft, or submit it to Finance for approval.",
     "ui.inline.prepared_by": "Prepared by",
     "ui.inline.preparing_high_res_pdf": "Preparing High-Res PDF...",
     "ui.inline.previous": "Previous",
-    "ui.inline.print_ready_300_dpi_credential_card_with_full_ba": "Print-ready 300 DPI credential card with full background colors, gradients, and cryptographic QR code.",
-    "ui.inline.print_ready_300_dpi_high_resolution_credential_w": "Print-ready 300 DPI high-resolution credential with tamper-evident QR verification.",
+    "ui.inline.print_ready_300_dpi_credential_card_with_full_ba":
+      "Print-ready 300 DPI credential card with full background colors, gradients, and cryptographic QR code.",
+    "ui.inline.print_ready_300_dpi_high_resolution_credential_w":
+      "Print-ready 300 DPI high-resolution credential with tamper-evident QR verification.",
     "ui.inline.print_statement": "Print Statement",
     "ui.inline.processing": "Processing...",
     "ui.inline.profile_photo_preview": "Profile photo preview",
@@ -1122,7 +1296,8 @@ const translations: Record<Language, Record<string, string>> = {
     "ui.inline.record_daily_attendance_log": "Record Daily Attendance Log",
     "ui.inline.recorded": "Recorded",
     "ui.inline.recorded_by": "Recorded by",
-    "ui.inline.register_custody_assets_immediately_after_creati": "Register Custody Assets Immediately After Creation",
+    "ui.inline.register_custody_assets_immediately_after_creati":
+      "Register Custody Assets Immediately After Creation",
     "ui.inline.reject": "Reject",
     "ui.inline.reject_and_return": "Reject and return",
     "ui.inline.rejected": "Rejected",
@@ -1132,23 +1307,28 @@ const translations: Record<Language, Record<string, string>> = {
     "ui.inline.report_settings": "Report settings",
     "ui.inline.reports": "Reports",
     "ui.inline.restore": "Restore",
-    "ui.inline.restricted_payroll_compensation_records": "Restricted Payroll & Compensation Records",
+    "ui.inline.restricted_payroll_compensation_records":
+      "Restricted Payroll & Compensation Records",
     "ui.inline.returned": "Returned",
     "ui.inline.review_notes": "Review notes",
     "ui.inline.role": "Role",
     "ui.inline.role_and_permissions": "Role and permissions",
     "ui.inline.rows_per_page": "Rows per page",
-    "ui.inline.salary_oversight_requires_elevated_permissions_p": "Salary oversight requires elevated permissions (Payroll Officer or Super Admin). Your current role does not have authorization.",
+    "ui.inline.salary_oversight_requires_elevated_permissions_p":
+      "Salary oversight requires elevated permissions (Payroll Officer or Super Admin). Your current role does not have authorization.",
     "ui.inline.save": "Save",
     "ui.inline.save_account": "Save account",
     "ui.inline.save_draft": "Save draft",
     "ui.inline.save_limit": "Save limit",
     "ui.inline.saved_file": "Saved file",
-    "ui.inline.search_by_employee_voucher_or_period": "Search by employee, voucher, or period...",
-    "ui.inline.search_by_name_or_employee_id": "Search by name or employee ID...",
+    "ui.inline.search_by_employee_voucher_or_period":
+      "Search by employee, voucher, or period...",
+    "ui.inline.search_by_name_or_employee_id":
+      "Search by name or employee ID...",
     "ui.inline.search_employee_or_reason": "Search employee or reason...",
     "ui.inline.search_employees": "Search employees",
-    "ui.inline.search_employees_ids_job_titles": "Search employees, IDs, job titles...",
+    "ui.inline.search_employees_ids_job_titles":
+      "Search employees, IDs, job titles...",
     "ui.inline.search_options": "Search options...",
     "ui.inline.search_or_type_new_brand": "Search or type new brand...",
     "ui.inline.search_or_type_new_category": "Search or type new category...",
@@ -1158,15 +1338,18 @@ const translations: Record<Language, Record<string, string>> = {
     "ui.inline.search_values": "Search values...",
     "ui.inline.searching": "Searching...",
     "ui.inline.select_an_employee": "Select an employee",
-    "ui.inline.select_an_employee_and_enter_an_amount_greater_t": "Select an employee and enter an amount greater than zero.",
+    "ui.inline.select_an_employee_and_enter_an_amount_greater_t":
+      "Select an employee and enter an amount greater than zero.",
     "ui.inline.select_an_option": "Select an option...",
     "ui.inline.select_an_organization_level": "Select an organization level",
     "ui.inline.select_employee": "Select employee",
     "ui.inline.select_one_or_more": "Select one or more",
     "ui.inline.select_or_type_brand": "Select or type brand...",
     "ui.inline.select_or_type_category": "Select or type category...",
-    "ui.inline.select_the_department_this_manager_is_responsibl": "Select the department this manager is responsible for.",
-    "ui.inline.select_the_employee_record_linked_to_this_system": "Select the employee record linked to this system account.",
+    "ui.inline.select_the_department_this_manager_is_responsibl":
+      "Select the department this manager is responsible for.",
+    "ui.inline.select_the_employee_record_linked_to_this_system":
+      "Select the employee record linked to this system account.",
     "ui.inline.select_values": "Select values",
     "ui.inline.sign_in": "Sign in",
     "ui.inline.sign_out": "Sign out",
@@ -1184,19 +1367,26 @@ const translations: Record<Language, Record<string, string>> = {
     "ui.inline.switch_to_comfort_mode": "Switch to Comfort Mode",
     "ui.inline.tamper_evident_audit_ledger": "Tamper-Evident Audit Ledger",
     "ui.inline.tasks": "tasks",
-    "ui.inline.the_username_or_password_is_incorrect": "The username or password is incorrect.",
-    "ui.inline.this_account_is_not_currently_linked_to_an_emplo": "This account is not currently linked to an employee.",
-    "ui.inline.this_file_type_is_not_supported": "This file type is not supported.",
-    "ui.inline.this_page_is_available_to_department_managers_an": "This page is available to department managers and Finance.",
-    "ui.inline.token_does_not_match_cryptographic_signature_rec": "Token does not match cryptographic signature recorded for this employee.",
+    "ui.inline.the_username_or_password_is_incorrect":
+      "The username or password is incorrect.",
+    "ui.inline.this_account_is_not_currently_linked_to_an_emplo":
+      "This account is not currently linked to an employee.",
+    "ui.inline.this_file_type_is_not_supported":
+      "This file type is not supported.",
+    "ui.inline.this_page_is_available_to_department_managers_an":
+      "This page is available to department managers and Finance.",
+    "ui.inline.token_does_not_match_cryptographic_signature_rec":
+      "Token does not match cryptographic signature recorded for this employee.",
     "ui.inline.total_assets": "Total Assets",
     "ui.inline.total_net_payroll": "Total net payroll",
     "ui.inline.total_net_payroll.9fdd79": "Total Net Payroll",
     "ui.inline.totals": "Totals",
     "ui.inline.type_employee_name_or_id": "Type employee name or ID...",
     "ui.inline.type_employee_name_or_id.a7afeb": "Type employee name or ID...",
-    "ui.inline.unable_to_reach_the_application_server_please_tr": "Unable to reach the application server. Please try again.",
-    "ui.inline.unable_to_read_the_selected_file": "Unable to read the selected file.",
+    "ui.inline.unable_to_reach_the_application_server_please_tr":
+      "Unable to reach the application server. Please try again.",
+    "ui.inline.unable_to_read_the_selected_file":
+      "Unable to read the selected file.",
     "ui.inline.under_warranty": "Under Warranty",
     "ui.inline.used_reserved": "Used / reserved",
     "ui.inline.user": "User",
@@ -1205,9 +1395,11 @@ const translations: Record<Language, Record<string, string>> = {
     "ui.inline.user_management": "User management",
     "ui.inline.username": "Username",
     "ui.inline.vacation_requests": "Vacation requests",
-    "ui.inline.vacation_requests_annual_allowance": "Vacation Requests & Annual Allowance",
+    "ui.inline.vacation_requests_annual_allowance":
+      "Vacation Requests & Annual Allowance",
     "ui.inline.valid_authentic_credential": "VALID & AUTHENTIC CREDENTIAL",
-    "ui.inline.validating_cryptographic_signature": "Validating Cryptographic Signature...",
+    "ui.inline.validating_cryptographic_signature":
+      "Validating Cryptographic Signature...",
     "ui.inline.verify_authenticity": "Verify Authenticity",
     "ui.inline.what_s_new": "What's new?",
     "ui.inline.window_minimized_to_top_bar": "Window minimized to top bar.",
@@ -1276,10 +1468,21 @@ const translations: Record<Language, Record<string, string>> = {
     "org.empty_view_prompt":
       "No portfolios have been added yet. Enable editing to add the structure.",
     "org.view_employees": "View employees",
+    "org.collapse_section": "Collapse section",
+    "org.expand_section": "Expand section",
+    "org.collapse_all": "Collapse all",
+    "org.expand_all": "Expand all",
+    "org.export_xlsx": "Export XLSX",
+    "org.export_sheet": "Organization structure",
+    "org.export_level": "Level",
+    "org.export_name": "Name",
+    "org.export_path": "Organization path",
+    "org.export_error": "Could not export the organization structure.",
     "org.employee_count": "{count} employees",
     "org.unnamed_level": "Unnamed level",
     "org.assign_employees": "Assign employees",
-    "org.save_before_assigning": "Save structure changes before assigning employees",
+    "org.save_before_assigning":
+      "Save structure changes before assigning employees",
     "org.include_descendants": "Include employees in levels below",
     "org.stats_total": "Total employees",
     "org.stats_active": "Active",
@@ -1296,9 +1499,16 @@ const translations: Record<Language, Record<string, string>> = {
     "org.employee_already_selected": "This employee is already selected.",
     "org.employee_already_assigned":
       "This employee is already assigned to this level.",
+    "org.employee_already_added": "Already added",
     "org.remove_selected_employee": "Remove selected employee",
     "org.employee_assign_error":
       "Could not assign employees to this organization level.",
+    "org.unassign_employee": "Unassign",
+    "org.unassign_employee_confirm":
+      "Are you sure you want to unassign {name} from this organizational level?",
+    "org.employee_unassigning": "Unassigning...",
+    "org.employee_unassign_error":
+      "Could not unassign this employee from the organization level.",
     "org.portfolio": "Portfolio",
     "org.program": "Program",
     "org.area": "Area",
@@ -1378,6 +1588,13 @@ const translations: Record<Language, Record<string, string>> = {
     "employee.select_managed_projects": "Select one or more projects",
     "employee.organization_unit": "Organization assignment",
     "employee.select_organization_unit": "Select any organization level",
+    "employee.filter_region": "Region",
+    "employee.filter_program": "Program",
+    "employee.filter_project": "Project",
+    "employee.filter_portfolio": "Portfolio",
+    "employee.all_regions": "All regions",
+    "employee.all_programs": "All programs",
+    "employee.all_portfolios": "All portfolios",
     "employee.managed_organization_units": "Organization levels managed",
     "employee.select_managed_organization_units":
       "Select the levels this employee manages",
@@ -1633,38 +1850,49 @@ const translations: Record<Language, Record<string, string>> = {
     "asset.assigned_employee": "Assigned employee",
     "asset.manage_custody": "Manage custody",
     "asset.loading": "Loading custody asset records...",
-    "asset.no_matching_assets": "No custody assets match the current search criteria.",
+    "asset.no_matching_assets":
+      "No custody assets match the current search criteria.",
     "asset.open_employee_custody": "Open employee custody",
     "asset.showing_count_prefix": "Showing",
     "asset.showing_count_between": "of",
     "asset.showing_count_suffix": "technical assets",
-    "asset.serials_unique_note": "All serial numbers are unique and recorded in the audit log",
+    "asset.serials_unique_note":
+      "All serial numbers are unique and recorded in the audit log",
     "asset.example_device_name": "Example: MacBook Pro 16 M3 Max",
-    "asset.specs_placeholder": "Processor, RAM, storage capacity, screen size...",
-    "asset.notes_placeholder": "Notes about the device condition and accessories (charger, bag, adapter)...",
-    "asset.receipt_description": "An official receipt for the handover and acceptance of technical assets, ready to print and sign by the employee and Human Resources.",
+    "asset.specs_placeholder":
+      "Processor, RAM, storage capacity, screen size...",
+    "asset.notes_placeholder":
+      "Notes about the device condition and accessories (charger, bag, adapter)...",
+    "asset.receipt_description":
+      "An official receipt for the handover and acceptance of technical assets, ready to print and sign by the employee and Human Resources.",
     "asset.print_receipt_a4": "Print receipt (A4)",
     "asset.receipt_title": "Technical Asset Handover Receipt",
     "asset.recipient_name": "Receiving employee",
     "asset.receipt_assets": "Assigned assets and devices",
     "asset.receipt_acknowledgment_title": "Employee acknowledgment:",
-    "asset.receipt_acknowledgment": "I, the employee named above, acknowledge receiving the devices and technical equipment listed in this receipt in good condition and ready for use. I agree to take proper care of them, use them only for my assigned work duties, and return them when requested by management or when my employment ends.",
+    "asset.receipt_acknowledgment":
+      "I, the employee named above, acknowledge receiving the devices and technical equipment listed in this receipt in good condition and ready for use. I agree to take proper care of them, use them only for my assigned work duties, and return them when requested by management or when my employment ends.",
     "asset.employee_signature": "Receiving employee signature",
     "asset.hr_signature": "Human Resources and assets officer signature",
-    "asset.confirm_delete": "Are you sure you want to delete asset \"{name}\" with serial number ({serialNumber})? This operation will be recorded in the audit log.",
+    "asset.confirm_delete":
+      'Are you sure you want to delete asset "{name}" with serial number ({serialNumber})? This operation will be recorded in the audit log.',
     "asset.no_specs": "No technical specifications provided",
     "asset.select_existing": "Select existing",
     "asset.new_category_short": "New category",
     "asset.new_brand_short": "New brand",
     "asset.enter_category_name": "Enter a new category name...",
     "asset.enter_brand_name": "Enter a new brand name...",
-    "asset.example_specs": "Example: M3 Pro, 36GB RAM, 1TB SSD, 140W USB-C charger...",
-    "asset.example_notes": "Example: Excellent condition, charger, protective case, and bag included...",
-    "asset.receipt_department": "Information Technology and Administration Department - Iqra System",
+    "asset.example_specs":
+      "Example: M3 Pro, 36GB RAM, 1TB SSD, 140W USB-C charger...",
+    "asset.example_notes":
+      "Example: Excellent condition, charger, protective case, and bag included...",
+    "asset.receipt_department":
+      "Information Technology and Administration Department - Iqra System",
     "asset.brand_category": "Brand and category",
     "asset.condition_and_accessories": "Condition and accessories",
     "asset.good_condition_with_charger": "Good condition with charger",
-    "asset.receipt_acknowledgment_modal": "I, the undersigned, acknowledge receiving the devices and technical assets listed above in good, working condition. I agree to take proper care of them, use them only for my official duties at Iqra, and return them when requested by management or when my service or assignment ends.",
+    "asset.receipt_acknowledgment_modal":
+      "I, the undersigned, acknowledge receiving the devices and technical assets listed above in good, working condition. I agree to take proper care of them, use them only for my official duties at Iqra, and return them when requested by management or when my service or assignment ends.",
     "asset.it_hr_signature": "Information Technology / Human Resources Officer",
     "asset.official_stamp": "Official stamp and approval",
     "common.unique": "Unique",
@@ -1686,14 +1914,16 @@ const translations: Record<Language, Record<string, string>> = {
     "form.academic_degree_placeholder": "Bachelor's, Master's, Doctorate...",
     "form.certificate_issuer_placeholder": "Issuing university or institute",
     "form.college_specialty_placeholder": "College / specialization",
-    "form.skills_placeholder": "Technical and practical skills, separated by commas...",
+    "form.skills_placeholder":
+      "Technical and practical skills, separated by commas...",
     "form.english_beginner": "Beginner",
     "form.english_elementary": "Elementary",
     "form.english_intermediate": "Intermediate",
     "form.english_upper_intermediate": "Upper Intermediate",
     "form.english_fluent": "Advanced / Fluent",
     "form.salary_placeholder": "Example: $4,500 / month",
-    "salary.edit_permission_required": "Payroll officer permission is required to edit this field",
+    "salary.edit_permission_required":
+      "Payroll officer permission is required to edit this field",
 
     // Job duties
     "duties.title": "Assigned Job Duties",
@@ -1754,7 +1984,8 @@ const translations: Record<Language, Record<string, string>> = {
     "attendance.notes_placeholder": "Attendance notes or explanation",
     "attendance.hours": "Working hours",
     "attendance.loading": "Loading attendance records...",
-    "attendance.no_records": "No attendance records match the selected filters.",
+    "attendance.no_records":
+      "No attendance records match the selected filters.",
 
     // Payroll
     "salary.statement": "Iqra HR Payroll Statement",

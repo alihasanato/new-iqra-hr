@@ -87,16 +87,16 @@ export function useOrganizationPage() {
       children: [],
     };
     if (!parentId) {
-      setNodes((current) => [...current, created]);
+      setNodes((current) => [created, ...current]);
       return;
     }
-    const append = (items: OrganizationNode[]): OrganizationNode[] =>
+    const insertFirst = (items: OrganizationNode[]): OrganizationNode[] =>
       items.map((node) =>
         node.id === parentId
-          ? { ...node, children: [...(node.children ?? []), created] }
-          : { ...node, children: append(node.children ?? []) },
+          ? { ...node, children: [created, ...(node.children ?? [])] }
+          : { ...node, children: insertFirst(node.children ?? []) },
       );
-    setNodes((current) => append(current));
+    setNodes((current) => insertFirst(current));
   };
 
   const removeNode = (nodeId: string) => {
@@ -157,6 +157,21 @@ export function useOrganizationPage() {
     dispatchAppDataRefresh();
   };
 
+  const unassignEmployee = async (
+    nodeId: string,
+    employeeId: string,
+  ): Promise<void> => {
+    const response = await authFetch(
+      `/api/organization/${encodeURIComponent(nodeId)}/employees/${encodeURIComponent(employeeId)}`,
+      { method: "DELETE" },
+    );
+    const data = await response.json();
+    if (!response.ok) {
+      throw new Error(data.error || t("org.employee_unassign_error"));
+    }
+    dispatchAppDataRefresh();
+  };
+
   const cancelEditing = () => {
     setNodes(savedNodes);
     setError("");
@@ -178,6 +193,7 @@ export function useOrganizationPage() {
     removeNode,
     save,
     assignEmployees,
+    unassignEmployee,
     cancelEditing,
   };
 }
